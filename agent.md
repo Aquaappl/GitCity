@@ -2,7 +2,7 @@
 
 A 3D town in the browser, with a look like Cities: Skylines, that grows with the owner's GitHub commits. It runs on GitHub Pages.
 
-What we want:
+## What we want
 
 - Growth follows the number of commits, not dates. How far a town has grown is fixed by the commits; where and what gets built is random.
 - Realistic buildings, trees, roads, terrain and freeways. Many different kinds of buildings. Nothing toy-like, no simple shapes such as circles as town plans.
@@ -12,3 +12,30 @@ What we want:
 - Fine steps of daylight, well-made weather and seasons.
 - English is the default language of the repository and the files; the page also supports other major languages.
 - Updates come as pull requests.
+
+## How it works
+
+The README explains the rules and lists every file. This is how the parts hand over to each other:
+
+1. `build.mjs` joins `src/` in a fixed order into one module script. All files share one scope: no imports between them, no two top-level names alike. A new file must be added to the list in `build.mjs`.
+2. `load()` in `main.js` reads `data.json`, or makes up a sample history. `tally()` replays it into `progress = {g, debt, loss}`: `g` counts commits, a break moves part of `g` to `debt`, and commits count double while there is debt.
+3. `target()` turns progress into a growth step: `CAP * (commits / NEED[difficulty]) ^ 0.8`. `CAP` is the number of steps the town has.
+4. `makeWorldSoon()` in `world.js` lays out the whole town in advance: terrain, `network()` for the roads, lots along the roads, and `events`, the ordered list of steps. Each step is a new building or a bigger one on a lot. Every random choice uses `rnd(id, k)`, so a seed always gives the same town.
+5. `rebuild(N)` in `buildings.js` draws the town at step `N`. For each lot it picks an entry of `TYPES` by size, level, place and weight, and the entry adds instanced boxes, roofs, posts and trees. It runs again for every step of the growth animation, so entries must be cheap.
+6. `status()` in `main.js` sets weather, trains and disaster from the streak and the idle days. `sky.js` draws them, and `ruins()` puts rubble, fire and smoke on the lots that were lost.
+7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. The graphics level drops by itself on slow devices.
+
+## How to change it
+
+- **Building:** add to the list of an era in `src/eras/`: `{n: name, s: lot sizes "S", "N", "L", v: [from level, to level], p: weight or (lot, town) => weight, f: h => {...}}`. `h` has the lot size, stable random numbers `h.r(i)` and the drawing functions defined in `buildLot()`. The street is at +z. `park: true` marks open spaces such as squares and gardens. Every size and level a town can reach needs several choices.
+- **Wall:** `FACADE.push({id, cw, fh, glsl})` adds a facade style, drawn per pixel by the wall material in `render.js`. Ids must be unique across all files.
+- **Town:** add an entry to `CITY` with roads, side streets, water, hills, centres, landmarks, climate and disasters. Give it a difficulty in `cityMeta` and a place in `GROUPS` (`main.js`), and a name in all languages in `i18n.js`.
+- **Real city:** make its data with `tools/geo/` first. Keep the OpenStreetMap credit.
+- **Landmark:** add a function to `M` that draws with the `Kit` from `landmarks-1.js`, and list it in the `marks` of its town as `[order, "English|日本語", x, z, clear radius, function, rotation]`. The higher the order (0 to about 1,600), the later it is built.
+- **Rules:** the numbers are at the top of `settings.js`. Keep the tables in both READMEs in step with them.
+
+## How to check it
+
+- Run `node build.mjs` and open `dist/index.html`. The settings panel previews weather, seasons, streaks, long breaks and extra commits.
+- In the browser console, `town.openCity("edo", 7, 0)` opens a town with a seed, `town.at(0.5)` shows it at a stage from 0 to 1, and `town.setHour(18)` changes the time of day.
+- Look at the result at street level and from above, early and fully grown, by day and by night, with more than one seed.

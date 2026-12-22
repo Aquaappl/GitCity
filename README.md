@@ -26,6 +26,60 @@ GitHub pauses scheduled workflows in a public repository after 60 days without a
 
 The number behind the town is GitHub's contribution count, the same as in your profile's green calendar. It includes pull requests, issues and reviews. Private contributions count only if you show them on your profile.
 
+## How it works
+
+```
+your commits ──> GitHub Actions, every six hours ──> data.json ─┐
+src/ ──────────> node build.mjs ─────────────────> index.html ──┴──> GitHub Pages ──> your browser builds the town
+```
+
+1. **Collect.** `tools/history.sh` asks GitHub how many contributions you made on each day and writes them to `data.json`: `{"user": "you", "days": [["2026-12-01", 5], ...]}`.
+2. **Build the page.** `build.mjs` joins the files in `src/` into one `index.html`. There is no framework. Only three.js is loaded from a CDN.
+3. **Count.** The browser goes through your history from the first day. Every commit adds progress, and every break of a week or more takes some away. The result is the share of the town that is built.
+4. **Lay out the town.** Terrain and main roads come from the plan of the town. A random seed made from your user name decides the side streets, which lot is built on when, and what stands there. The same seed always gives the same town, and **Grow it differently** picks a new one.
+5. **Build.** Every step puts up a building on a new lot or replaces one with a bigger one. Roads open with the first building beside them, and landmarks at fixed points on the way. On your next visit only the new part is built before your eyes.
+6. **Bring it to life.** Daylight follows your clock, seasons follow the date and the climate of the place, and traffic follows your commits of the last 30 days.
+
+### Difficulty
+
+| Level | Commits to finish | Towns |
+| --- | --- | --- |
+| 1 | 150 | Ancient Egypt, Medieval Town, Wild West |
+| 2 | 300 | Alpine Town, Fjord Town, Roman Port, Edo Castle Town |
+| 3 | 600 | Valley Town, Tropical Island, Moon Base |
+| 4 | 1,000 | Plains City, Mars Colony |
+| 5 | 1,700 | Inland City, Harbor City, Desert City, Old River Town |
+| 6 | 2,800 | Delta City, Floating City |
+| 7 | 4,500 | Sydney, Cairo, Rome, Barcelona, Rio de Janeiro |
+| 8 | 7,500 | Osaka, Singapore, Paris, Los Angeles, San Francisco |
+| 9 | 12,000 | Seoul, Hong Kong, Dubai, London, Chicago, Future City |
+| 10 | 20,000 | Tokyo, Shanghai, New York |
+
+The first commits build a little more than later ones: half the commits make about 57% of the town. All your commits count in every town, so you can switch at any time. On your first visit the page picks an original town that suits your pace.
+
+### Streaks and breaks
+
+| Days in a row | Railway | In towns without a railway |
+| --- | --- | --- |
+| 3 | 1 train with 2 cars | parade of 16 |
+| 7 | 2 trains with 4 cars | parade of 34 |
+| 14 | 4 trains with 6 cars | parade of 64 |
+
+| Days without commits | What happens |
+| --- | --- |
+| 2 | clouds |
+| 3 | rain, or snow where it is cold |
+| 4 | thunderstorm or snowstorm |
+| 7 | disaster, 6% of the progress is lost |
+| 14 | 16% lost |
+| 30 | 35% lost |
+| 60 | 50% lost |
+| 120 | 65% lost, the most a single break can take |
+
+Between these days the loss rises evenly. On the Moon and Mars, dust takes the place of clouds and rain.
+
+After a break every commit counts double until the loss is made good.
+
 ## Try it on your computer
 
 You need [Node.js](https://nodejs.org).
@@ -41,19 +95,29 @@ tools/history.sh YOUR_NAME > dist/data.json
 npx serve dist
 ```
 
-## Change it
+## What each file does
 
-| Where | What |
+| File | Job |
 | --- | --- |
-| `src/settings.js` | Difficulty, weather, trains, damage after breaks, default town |
-| `src/towns.js`, `src/eras/` | Towns, buildings and landmarks by era |
-| `src/landmarks-*.js` | Landmarks of the original towns and the real cities |
-| `src/network.js`, `src/world.js` | Roads, terrain, lots, freeways, railway |
-| `src/render.js`, `src/shapes.js`, `src/sky.js` | Materials, trees, light, weather, disasters |
-| `src/i18n.js` | Languages |
+| `.github/workflows/deploy.yml` | Runs every six hours and after every change on `main`: builds the page, fetches the history, publishes both |
+| `tools/history.sh` | Fetches the contributions of one user from GitHub |
+| `build.mjs` | Joins `src/` into `dist/index.html` |
+| `src/page.html` | The page around the town: panels, buttons, styles |
+| `src/settings.js` | Difficulty, weather, trains, damage after breaks, default town, small helpers |
+| `src/i18n.js` | All texts in nine languages |
+| `src/main.js` | Counts commits, turns them into growth, runs the picture loop, the camera and the buttons |
+| `src/towns.js` | Plans of the original towns and the real cities |
+| `src/geodata.js` | Real roads, water and hills of the 18 real cities |
+| `src/eras/` | Building types by era: `modern`, `edo`, `europe` (Rome, Middle Ages), `desert` (Egypt, Wild West), `future`, `space`. Also the plans of the past, future and space towns and of two original towns |
+| `src/landmarks-*.js` | Landmarks: 1 to 3 hold the building kit and shared ones, the others are sorted by region |
+| `src/network.js` | Joins main roads and side streets into one road network |
+| `src/world.js` | Lays out a town: terrain, roads, lots, order of growth, freeways, railway, trees |
+| `src/buildings.js` | Picks and draws the building for every lot, moves cars, people and trains |
+| `src/render.js`, `src/shapes.js` | Materials for walls, windows, roofs and roads, trees, basic shapes |
+| `src/sky.js` | Daylight, seasons, weather, disasters |
 | `tools/geo/` | Scripts that turned OpenStreetMap roads into `src/geodata.js` |
 
-Add `?city=paris&seed=7` to the address to open a certain town. Please send changes as pull requests.
+To add a building, a town or a landmark, read [agent.md](agent.md). Add `?city=paris&seed=7` to the address to open a certain town. Please send changes as pull requests.
 
 ## Credits
 
