@@ -1,0 +1,22 @@
+// ───────── Landmarks that need their own geometry ─────────
+// Arcade: open arches between piers, with a cornice above every storey
+FACADE.push({id:57,cw:1.35,fh:2.05,glsl:`float cwm=w/cols,rx=(fx-.5)*cwm,ry=(fy-.5)*2.05,ar=.32*cwm,op=max(step(abs(rx),ar)*step(ry,0.)*step(-.86,ry),(1.-smoothstep(ar-.03,ar+.03,length(vec2(rx,ry))))*step(0.,ry));op=mix(op,.42,far);
+  float pil=bx(fx,-.02,.09,wx)+bx(fx,.91,1.02,wx),cor=bx(fy,.88,.985,wy);diffuseColor.rgb*=.86+.16*nn(vec2(u*3.,vP.y*3.))+.2*pil*(1.-op)+.22*cor;diffuseColor.rgb*=mix(1.,.16+.1*fy,op);em+=vec3(1.,.55,.2)*op*uLit*.35*(1.-fy);`});
+// Shell of ribs that all rise from one foot; two mirrored halves meet at the ridge
+const shell = (k,x,z,L,h,w,dir,col) => { const P = [], n = 12, m = 8, R = u => [0,h*(.16+.84*Math.sin(u*PI*.5)**.9),dir*lerp(-L*.42,L*.5,u**1.15)], F = s => [s*w,0,dir*-L*.04], S = (s,u,v) => { const a = R(u), b = F(s), q = Math.sin(v*PI)*.24*w; return [x+lerp(a[0],b[0],v)+s*q*1.25,.02+lerp(a[1],b[1],v**1.25)+q*.55,z+lerp(a[2],b[2],v)]; };
+  for(const s of [-1,1]) for(let i=0;i<n;i++) for(let j=0;j<m;j++){ const a=S(s,i/n,j/m),b=S(s,(i+1)/n,j/m),c=S(s,(i+1)/n,(j+1)/m),d=S(s,i/n,(j+1)/m); P.push(...a,...b,...c,...a,...c,...d,...a,...c,...b,...a,...d,...c); }
+  const g = rawGeo(P); return g; };
+Object.assign(M,{
+  sails:k => { const sail = "#e9e4d6", base = "#b79a7c", glass = "#33454d"; k.b(0,-3,0,17,4.4,27,base).b(0,1.4,1,15.4,.7,23,base); for(let i=0;i<8;i++) k.b(0,-3+i*.55,-13.6-(8-i)*.42,13.5,.55,.9,"#bfa386"); k.b(0,-1.2,0,17.3,.35,27.3,"#8d765e");
+    const hall = (x,s,rot) => { [[7.2,9.6*s,5.2*s,3.6*s,1],[2.6,11.8*s,6.4*s,4.2*s,1],[-2.8,9*s,5*s,3.6*s,1],[-7.4,7*s,3.6*s,3.2*s,-1]].forEach(([z,L,h,w,d]) => { const g = shell(k,0,0,L,h*1.55,w,d); k.g(g.rotateY(rot),sail,x+z*s*Math.sin(rot),2.1,z*s*Math.cos(rot)); k.g(new THREE.ConeGeometry(w*.8,h*1.05,3,1).scale(1,1,.16).rotateX(d*.28).rotateY(rot),glass,x+(z+d*L*.12)*s*Math.sin(rot),2.1+h*.5,(z+d*L*.12)*s*Math.cos(rot)); }); };
+    hall(3.7,1,.05); hall(-3.9,.82,-.07); k.g(shell(k,0,0,4.6,4,1.7,1),sail,-6.4,2.1,-10).g(shell(k,0,0,3.8,3.2,1.5,-1),sail,-6.4,2.1,-12.6); for(let i=0;i<12;i++) k.b(-8.4,.2,-11+i*2,.12,1,1.4,"#2a3338").b(8.4,.2,-11+i*2,.12,1,1.4,"#2a3338"); k.light(3.7,5,9,10,0xffe8c8).light(-3.9,4,7,8,0xffe8c8); },
+  colosseum:k => { const c = "#c4ac84", in_ = "#b59c74", n = 44, A = 10.6, B = 8.8, seg = (i,r0,y,h,t,st,col) => { const a = (i+.5)/n*2*PI, x = A*r0*cos(a), z = B*r0*sin(a), tx = -A*r0*sin(a), tz = B*r0*cos(a), L = hypot(tx,tz)*2*PI/n+.08; k.b(x,y,z,t,h,L,col,st,atan2(tx,tz),.3); };
+    k.g(new THREE.CylinderGeometry(1,1,.35,48).scale(A+2.4,1,B+2.4),"#a89c86",0,.05,0);
+    for(let i=0;i<n;i++){ const tall = i<20||i>38, half = i===20||i===38; seg(i,1,0,tall?6.15:half?4.1:0.01,.75,57,c); if(tall){ seg(i,1,6.15,1.9,.7,9,c); seg(i,1.012,8,.28,.9,0,"#d2bd96"); } seg(i,.86,0,4.1+(hash(i,7)*.5),.6,57,in_); }
+    const steps = []; for(let i=0;i<=16;i++){ const t = i/16, r = lerp(.44,.85,t), y = .5+3.7*t; steps.push([r,y]); if(i<16) steps.push([r,y+3.7/16]); } k.lathe([...steps].reverse(),"#a8946f",0,A,B).lathe(steps,"#a8946f",0,A,B);
+    k.g(new THREE.CylinderGeometry(.44,.44,.1,40).scale(A,1,B),"#8d7a5c",0,.35,0); for(let i=-4;i<=4;i++){ const L = Math.sqrt(1-(i/5)**2)*A*.8; k.b(0,.36,i*.72,L,.62,.16,"#9c8763"); } for(const s of [-1,1]) for(let j=0;j<5;j++){ const y = 1.2+j*.62; if(j%2) k.torus(0,0,0,1,.02,"#8f7b58",PI/2); } k.warm = "#ffb060"; k.light(0,2,0,12,0xffb060); },
+  forum:k => { const c = "#cbbfa6", d = "#a3967e"; k.b(0,-.4,0,18,.5,30,"#a59b80").b(-2,.1,0,3.4,.06,29,"#8f8878"); const col_ = (x,z,h) => k.b(x,.1,z,.85,.3,.85,c).c(x,.4,z,.3,.26,h,c,10).b(x,.4+h,z,.72,.26,.72,c); 
+    for(let i=0;i<8;i++) col_(4.4+(i%4)*1.25,-11+floor(i/4)*3.6,4.6); k.b(6.3,5.25,-11,4.8,.7,.8,c).b(3,-.1,-9.2,9.4,1,6.4,d); for(let i=0;i<3;i++) col_(-6.4,-6+i*1.25,4.4); k.b(-6.4,5.05,-4.75,.8,.6,3.4,c);
+    for(let i=0;i<14;i++){ const h = .4+hash(i,31)*(hash(i,32)<.3?3.4:1.1); k.c(1.4+(i%2)*3,.1,-3+floor(i/2)*2,.27,.24,h,c,8); } for(let i=0;i<10;i++) k.b(3.2+hash(i,33)*4.4,.1,-3+hash(i,34)*13,1+hash(i,35)*2.4,.3+hash(i,36)*1.5,.5+hash(i,37),d,0,floor(hash(i,38)*2)*PI/2);
+    for(const s of [-1,1]) k.b(-2+s*1.9,.1,10.6,1.5,4.2,1.8,c).b(-2+s*3.7,.1,10.6,1,2.7,1.6,c); k.b(-2,3.7,10.6,2.4,.7,1.8,c).b(-2,4.3,10.6,8.4,1.4,1.9,"#d3c7ae").b(-2,5.7,10.6,8.8,.3,2.2,c); for(let i=0;i<9;i++) k.b(-8+hash(i,41)*2.6,.1,-1+i*1.3,.9+hash(i,42)*1.4,.3+hash(i,43)*.9,.6,d); k.b(7.4,.1,7.4,2.6,5,7,"#b08a66",9).b(-7.6,.1,8.6,2.4,3.2,4,"#b08a66",9); },
+});

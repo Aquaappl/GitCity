@@ -1,0 +1,145 @@
+// ───────── Post-processing: ambient occlusion, cloud shadows, mist, bloom, depth of field, grading ─────────
+const post = (() => {
+  const cam = new THREE.OrthographicCamera(-1,1,1,-1,0,1), sc = new THREE.Scene(), tri = new THREE.Mesh(new THREE.PlaneGeometry(2,2)); tri.frustumCulled = false; sc.add(tri);
+  const V = "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}", mat = (f,u) => new THREE.ShaderMaterial({vertexShader:V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false}), T_ = () => ({value:null}), px = {value:new THREE.Vector2()};
+  let rt, ao, ds = [];
+  const aoM = mat(`varying vec2 v;uniform sampler2D D;uniform mat4 ip;uniform vec2 px;uniform float sc;
+    vec3 P(vec2 u){vec4 q=ip*vec4(vec3(u,texture2D(D,u).x)*2.-1.,1.);return q.xyz/q.w;}
+    void main(){vec3 p=P(v);float d0=-p.z;if(d0>900.){gl_FragColor=vec4(1.);return;}
+      vec3 a=P(v+vec2(px.x,0.))-p,b=p-P(v-vec2(px.x,0.)),c=P(v+vec2(0.,px.y))-p,e=p-P(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e));
+      float r=sc*2.6/d0,o=0.,w=0.,rot=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283;
+      for(int i=0;i<14;i++){float f=(float(i)+.5)/14.,g=float(i)*2.4+rot;vec2 q=vec2(cos(g)*px.x/px.y,sin(g))*r*sqrt(f);vec3 s=P(v+q)-p;float l=length(s);o+=max(0.,dot(s,n)/(l+.001)-.08)*smoothstep(7.,1.5,l);w+=1.;}
+      float A=clamp(1.-1.75*o/w,0.,1.);gl_FragColor=vec4(mix(A,1.,smoothstep(250.,620.,d0)),0.,0.,1.);}`,{D:T_(),ip:{value:null},px:{value:new THREE.Vector2()},sc:{value:1}});
+  const dn = mat("varying vec2 v;uniform sampler2D A;uniform vec2 px;uniform float th;void main(){vec3 c=texture2D(A,v).rgb*4.;c+=texture2D(A,v+px*vec2(1.,1.)).rgb+texture2D(A,v+px*vec2(-1.,1.)).rgb+texture2D(A,v+px*vec2(1.,-1.)).rgb+texture2D(A,v-px).rgb;c/=8.;c=min(c,vec3(12.));gl_FragColor=vec4(c,1.);}",{A:T_(),px,th:{value:0}});
+  const out = mat(`varying vec2 v;uniform sampler2D A,D,O,B0,B1,B2,B3,B4;uniform vec2 px,opx;uniform float foc,nr,fr,bl,dof,ex,mist,shade,t,cover;uniform mat4 ivp;uniform vec3 hor;
+    float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}
+    float Z(vec2 u){float d=texture2D(D,u).x*2.-1.;return 2.*nr*fr/(fr+nr-d*(fr-nr));}
+    void main(){float z=Z(v);vec3 c=texture2D(A,v).rgb;float o=0.,w=0.;for(int x=-1;x<=2;x++)for(int y=-1;y<=2;y++){vec2 u=v+(vec2(float(x),float(y))-.5)*opx;float k=1./(1.+abs(Z(u)-z)*.6);o+=texture2D(O,u).x*k;w+=k;}
+      c*=mix(vec3(.10,.12,.2),vec3(1.),o/w);
+      if(z<1500.){vec4 q=ivp*vec4(vec3(v,texture2D(D,v).x)*2.-1.,1.);vec3 w3=q.xyz/q.w;
+        if(shade>.01){vec2 p=(w3.xz+w3.y*.6)*.0052+t*vec2(.014,.006);float f=vn(p)*.6+vn(p*2.3+4.)*.28+vn(p*5.1)*.12;c*=1.-shade*smoothstep(.56-cover*.35,.7-cover*.3,f)*smoothstep(1500.,500.,z);}
+        if(mist>.01){float m=mist*exp(-max(w3.y,0.)/(9.+8.*vn(w3.xz*.012+t*.02)))*(1.-exp(-z*.0055))*(.55+.75*vn(w3.xz*.009-t*.012));c=mix(c,hor*1.08,clamp(m,0.,.92));}}
+      float cc=dof*smoothstep(.14,.95,abs(z-foc)/foc)*step(z,1700.);vec3 b0=texture2D(B0,v).rgb,b1=texture2D(B1,v).rgb;c=mix(c,mix(b0,b1,smoothstep(.5,1.,cc)*.7),min(cc*1.5,1.)*.85);
+      vec3 g=max(b0-1.,0.)*.4+max(b1-.85,0.)*.6+max(texture2D(B2,v).rgb-.6,0.)*.7+max(texture2D(B3,v).rgb-.45,0.)*.7+max(texture2D(B4,v).rgb-.4,0.)*.6;c+=g*bl;c*=ex;
+      float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.1),0.);vec2 q=v-.5;c*=1.-dot(q,q)*.42;gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      {vec3 g_=pow(max(gl_FragColor.rgb,0.),vec3(1./2.2));g_=mix(g_,g_*g_*(3.-2.*g_),.12);float y_=dot(g_,vec3(.2126,.7152,.0722));g_=mix(vec3(y_),g_,.92);g_*=mix(vec3(.97,.995,1.03),vec3(1.025,1.,.965),smoothstep(.15,.75,y_));gl_FragColor.rgb=pow(max(g_,0.),vec3(2.2));}
+      #include <colorspace_fragment>
+    }`,{A:T_(),D:T_(),O:T_(),B0:T_(),B1:T_(),B2:T_(),B3:T_(),B4:T_(),px,opx:{value:new THREE.Vector2()},foc:{value:100},nr:{value:1.5},fr:{value:2600},bl:{value:1},dof:{value:1},ex:{value:1},mist,shade,t:U.uTime,cover:skyU.cover,hor:skyU.hor,ivp:{value:new THREE.Matrix4()}});
+  const pass = (m,t) => { tri.material = m; renderer.setRenderTarget(t); renderer.render(sc,cam); };
+  return {size(w,h,q){ if(rt){ rt.dispose(); ao.dispose(); ds.forEach(d => d.dispose()); } const O = {type:THREE.HalfFloatType}; rt = new THREE.WebGLRenderTarget(w,h,{...O,samples:4}); rt.depthTexture = new THREE.DepthTexture(w,h,THREE.UnsignedIntType); const k = q>1?1:2; ao = new THREE.WebGLRenderTarget(floor(w/k),floor(h/k),{depthBuffer:false}); ds = [2,4,8,16,32].map(k => new THREE.WebGLRenderTarget(max(1,floor(w/k)),max(1,floor(h/k)),{...O,depthBuffer:false})); },
+    render(){ renderer.setRenderTarget(rt); renderer.render(scene,camera); const sh = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
+      aoM.uniforms.D.value = rt.depthTexture; aoM.uniforms.ip.value = camera.projectionMatrixInverse; aoM.uniforms.px.value.set(1/ao.width,1/ao.height); aoM.uniforms.sc.value = .5/Math.tan(camera.fov*PI/360); pass(aoM,ao);
+      let a = rt; for(const d of ds){ dn.uniforms.A.value = a.texture; px.value.set(1/a.width,1/a.height); pass(dn,d); a = d; }
+      const u = out.uniforms; u.A.value = rt.texture; u.D.value = rt.depthTexture; u.O.value = ao.texture; ds.forEach((d,i) => u["B"+i].value = d.texture); u.opx.value.set(1/ao.width,1/ao.height); u.foc.value = camera.position.distanceTo(ctl.target); u.ivp.value.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).invert(); u.bl.value = .35+lampU.value*.75; u.dof.value = clamp(.5-u.foc.value/70,0,.4); pass(out,null); renderer.shadowMap.needsUpdate = sh; }};
+})();
+
+// ───────── Commits → growth ─────────
+let user = "octocat", history_ = [], total = 0, extra = 0, streak = 0, idle = 0, recent = 0, yearly = 0, sampleData = false, T = 0, anim = null, shown = 0, from = 0, quality = innerWidth<700?1:2, autoQ = true;
+const dayNo = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d)/864e5; }, today = () => { const t = new Date(); return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5; };
+const damage = gap => { let v = 0; for(let i=0;i<DAMAGE.length;i++) if(gap>=DAMAGE[i][0]){ const [d,p] = DAMAGE[i], n = DAMAGE[i+1]; v = n?lerp(p,n[1],min(1,(gap-d)/(n[0]-d))):p; } return v; };
+// Replay the whole history: a gap of a week or more costs progress, and commits after it count double until the loss is made good
+let progress = {g:0,debt:0,loss:0};
+function tally(){
+  let g = 0, debt = 0, last = null; const hit = gap => { const v = damage(gap); if(v){ const l = g*v; g -= l; debt += l; } return v; }, add = n => { const b = min(n,debt); g += n+b; debt -= b; };
+  for(const [d,n] of history_){ if(last!==null) hit(d-last); add(n); last = d; } const gap = curIdle(); let loss = 0; if(extra){ if(damage(gap)) hit(gap); add(extra); if($("ix").value!=="auto") loss = hit(gap); } else loss = hit(gap); progress = {g,debt,loss};
+}
+// Commits that count for a town after n more of them. A finished town loses its share too, however many commits are left over
+const need = C => NEED[C.diff], effective = (C,n=0) => { const b = min(n,progress.debt), g = progress.g+n+b, s = g+progress.debt-b; return s>0?min(s,need(C))*g/s:0; };
+const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), target = () => step_(effective(W.C)), toCommits = n => need(W.C)*(n/W.CAP)**1.25;
+const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
+function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
+async function load(){ if(location.protocol!=="file:") try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.ok){ const d = await r.json(); if(Array.isArray(d.days)) return d; } }catch(e){} return sample(); }
+function digest(d){
+  user = d.user; sampleData = !!d.sample; history_ = d.days.filter(x => x[1]>0).map(x => [dayNo(x[0]),x[1]]).sort((a,b) => a[0]-b[0]); total = history_.reduce((s,x) => s+x[1],0);
+  const now = today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
+  recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
+}
+// The difficulty that suits this person: about two years of work at the current pace
+const fitDiff = () => { const n = max(total*1.4,yearly*2,120); let b = 1; for(let i=1;i<=10;i++) if(abs(Math.log(NEED[i]/n))<abs(Math.log(NEED[b]/n))) b = i; return b; };
+const curIdle = () => $("ix").value==="auto"?idle:+$("ix").value, curStreak = () => $("sx").value!=="auto"?+$("sx").value:$("ix").value!=="auto"&&+$("ix").value>1?0:streak, curWx = () => { if($("wx").value!=="auto") return +$("wx").value; const i = extra&&$("ix").value==="auto"?0:curIdle(); return i>=WEATHER.storm?3:i>=WEATHER.rain?2:i>=WEATHER.cloudy?1:0; };
+const DIS_TEMP = {typhoon:14,hurricane:14,tornado:9,fire:6};                    // too cold for these: something else strikes
+const DIS_WX = {quake:[.5],typhoon:[1,1,.5],hurricane:[1,1,.5],flood:[1,.9],tornado:[.95,.25,.7],sand:[.3],fire:[.35],volcano:[.75],blizzard:[1,0,0,1],meteor:[0],blackout:[0]};
+function status(){
+  const C = W.C, i = extra&&$("ix").value==="auto"?0:curIdle(), hitNow = i>=DAMAGE[0][0]; tally(); ruinTo = progress.debt>0?step_(min(need(C),progress.g+progress.debt)):0;
+  disaster.goal = hitNow?(i>=30?1:i>=14?.8:.55):0; if(hitNow){ const ok = C.dis.filter(k => C.world||(DIS_TEMP[k]??-99)<W.clima.temp), l = ok.length?ok:[W.clima.cold?"blizzard":"flood"]; disaster.kind = l[(floor(i/30)+floor((idle+seed)/7))%l.length]; } else if(disaster.power<.02) disaster.kind = null;
+  const w = curWx(), s = curStreak(), t = TRAIN.filter(x => s>=x[0]).at(-1), pr = !!C.parade; clima = W.clima; const auto = hitNow&&$("wx").value==="auto", dw = DIS_WX[disaster.kind]; let g;
+  if(auto) g = dw; else if(C.world) g = [0,0,0,0,[0,.35,.7,1][w]]; else if(clima.cold) g = [[0],[.75],[.92,0,0,.55],[1,0,0,1]][w]; else g = [[0],[.75],[.92,.75],[1,1,1]][w]; ["cover","rain","storm","snow","dust"].forEach((k,j) => goal[k] = g[j]||0);
+  trains = t&&!pr&&W.rail?t[1]:0; coaches = t?t[2]:0; paraders = pr&&t?[16,34,64][TRAIN.indexOf(t)]:0; if(W.railG) W.railG.visible = trains>0; renderer.shadowMap.needsUpdate = true; setFleet(target(),recent);
+  $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
+  msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
+  $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):"";
+}
+function hud(){
+  const N = min(floor(shown),W.CAP), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
+  $("name").textContent = `${cityName(W.type)} · ${tr("r"+i)}`; $("place").textContent = user; document.title = `${user} · ${cityName(W.type)} | GitCity`;
+  $("next").textContent = f>=1?tr("full"):mk&&mk.at<=nAt?tr("next",{n:num(missing(mk.at)),x:markName(mk.name)}):tr("next",{n:num(missing(nAt)),x:tr("r"+(i+1))}); $("prog").firstChild.style.width = f*100+"%";
+  $("pop").textContent = num(pop); $("bld").textContent = num(built); $("tot").textContent = num(total+extra);
+}
+function paintTown(){ rebuild(shown,width()); hud(); }
+function growTo(a,sec){ from = a; const end = target()+width(); if(still||sec<=0){ shown = end; anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,end}; } }
+function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.map(m => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"); a.textContent = markName(m.name); c.textContent = N>=m.at?tr("view"):tr("at",{n:num(missing(m.at))}); b.append(a,c); b.disabled = N<m.at; b.onclick = () => look(m); return b; })); }
+
+const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
+const GROUPS = [["radial","harbor","valley","delta","plains","alpine","island","desert","oldtown","fjord"],["tokyo","osaka","seoul","shanghai","hongkong","singapore","sydney","dubai","cairo","rome","barcelona","paris","london","ny","chicago","la","sf","rio"],["egypt","roman","medieval","edo","west"],["moon","mars","ocean","future"]];
+function listTowns(){ const fd = fitDiff(); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => k!==kind&&switchTo(k,seed,7); return b; })); d.append(h,q); return d; })); }
+// The direction, near a three-quarter view of its front, from which the fewest tall buildings stand in front of a landmark
+const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
+  if(W.rail) for(let s=0;s<W.rail.len;s+=5){ W.rail.at(s,tmpP); if(hypot(tmpP[0]-m.x,tmpP[2]-m.z)<D) near.push([tmpP[0]-m.x,tmpP[2]-m.z,tmpP[1]+4,1.5]); }
+  for(const o of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.1,-2.1,2.7,3.14]){ const a = a0+o, s = sin(a), c = cos(a); let n = abs(o)*1.2; for(const [x,z,h,r] of near){ const t = x*s+z*c, d = abs(x*c-z*s); if(t<4||t>D*.92||d>r+3+t*.12) continue; const e = lerp(y*.35,y*.5+D*.42,t/(D*.9)); if(h>e) n += 3; else if(h>e*.75) n += .6; } if(W.ground(m.x+s*D*.9,m.z+c*D*.9)>y*.5+D*.42-6) n += 20; if(n<best[0]) best = [n,a]; } return best[1]; };
+function look(m){ ctl.autoRotate = false; const h = new THREE.Box3().setFromObject(m.g), y = min(70,h.max.y), D = clamp(y*1.55+20,36,125), a = clearView(m,D,y,(m.rot||0)+.42), to = new THREE.Vector3(m.x+sin(a)*D*.9,y*.5+D*.42,m.z+cos(a)*D*.9), ta = new THREE.Vector3(m.x,y*.32,m.z); if(still){ camera.position.copy(to); ctl.target.copy(ta); } else fly = {t:0,a:camera.position.clone(),b:to,c:ctl.target.clone(),d:ta}; }
+function frameCity(){
+  const N = max(60,target()), F = W.C.focus||[0,0], H = W.C.hubs[0], ev_ = W.events.slice(0,N), cx = ev_.length?ev_.reduce((s,e) => s+e[1].x,0)/ev_.length:H[0], cz = ev_.length?ev_.reduce((s,e) => s+e[1].z,0)/ev_.length:H[1], ds = ev_.map(e => hypot(e[1].x-cx,e[1].z-cz)).sort((a,b) => a-b), R = ds.length?ds[floor(ds.length*.9)]:40, por = clamp(1.25/(innerWidth/innerHeight),1,1.8), D = clamp((R*1.12+46)*por,90,400); fly = null;
+  const vo = disaster.goal>0&&disaster.kind==="volcano"&&(W.C.peaks||[]).find(p => p[4]===1), base = vo?atan2(cx-vo[0],cz-vo[1])+.12:.473;
+  // Look from the side with the fewest hills in the way, and climb only if there is none
+  const blocked = (dir,h) => { const X = cx+D*.92*sin(dir), Z = cz+D*.92*cos(dir), Y = D*h; let n = 0; for(const q of [-.62,-.3,0,.3,.62]) for(let t=0;t<.9;t+=.06){ const x = lerp(X,cx+q*D*cos(dir)*.95,t), z = lerp(Z,cz-q*D*sin(dir)*.95,t); if(W.ground(x,z)>Y*(1-t)-(t<.12?12:3)) n++; } return n; };
+  let best = [1e9,base,.4]; for(const h of vo?[.3,.4]:[.4,.52,.66]){ for(const o of vo?[0]:[0,.4,-.4,.8,-.8,1.3,-1.3,1.9,-1.9,2.6,-2.6,3.14]){ const n = blocked(base+o,h)+abs(o)*.3+(h-.4)*9; if(n<best[0]) best = [n,base+o,h]; } if(best[0]<2) break; }
+  if(vo){ const q = min(.42,130/hypot(cx-vo[0],cz-vo[1])); ctl.target.set(lerp(cx,vo[0],q),vo[3]*.36,lerp(cz,vo[1],q)); camera.position.set(cx+D*.95*sin(best[1]),D*.34,cz+D*.95*cos(best[1])); } else { ctl.target.set(cx,0,cz+R*.12); camera.position.set(cx+D*.92*sin(best[1]),D*best[2],cz+D*.92*cos(best[1])); } shadowFit();
+}
+function shadowFit(){ const D = camera.position.distanceTo(ctl.target), e = clamp(D*.86+20,50,330), c = sun.shadow.camera; if(abs(c.right-e)/e<.12) return; Object.assign(c,{left:-e,right:e,top:e,bottom:-e,near:60,far:1300}); c.updateProjectionMatrix(); dirty = true; }
+let kind = "", seed = 1; const seedOf = s => { let h = 7; for(const c of s) h = Math.imul(h,31)+c.charCodeAt(0)|0; return abs(h)%99991; }, save = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} }, read = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
+function enter(type,sd,world,sec,keepView){
+  kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
+  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); save("town-city",type); save("town-seed",sd); save("town-seen",kind+":"+target()); renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
+}
+// Lay out the next town while the current one stays on screen; only the latest request counts
+let busy = false, queued = null;
+async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b); if(queued){ w.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
+function resize(){ const dpr = min(devicePixelRatio,quality>1?2:quality?1.5:1); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); if(quality) post.size(floor(innerWidth*dpr),floor(innerHeight*dpr),quality); }
+const setQ = q => { quality = q; resize(); };
+let sx0 = 0, sz0 = 0, avg = 0;
+function step(dt,real=dt){
+  T += dt; U.uTime.value = T; renderer.info.reset(); const L = W.C.limit*1.1;
+  if(fly){ fly.t += dt/1.6; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
+  ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
+  shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
+  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(from,anim.end,k*k*(3-2*k)); const done = k===1; if(done) anim = null; paintTown(); }
+  weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
+  camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
+}
+let prev = 0;
+function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
+  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.4),raw>.1?.15:.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on slow devices
+  step(min(raw,.1),min(raw,1.5)); }
+
+// ───────── Controls ─────────
+function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
+for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
+$("dice").onclick = () => switchTo(kind,floor(Math.random()*99991),7);
+$("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
+$("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
+$("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
+const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
+addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+renderer.domElement.tabIndex = 0; ctl.listenToKeyEvents(renderer.domElement); ctl.keyPanSpeed = 26;
+$("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n = +b.dataset.add; extra = n?extra+n:0; if(!n) for(const k of ["ix","sx","wx"]) $(k).value = "auto"; refresh(n>10?4:n?1.5:0); });
+addEventListener("resize",resize);
+
+translate(); digest(await load()); tally(); resize(); clockNow();
+{ const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed"); const seen = (read("town-seen")||"").split(":");
+  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); enter(t,s,await makeWorldSoon(t,s),0);
+  // On a return visit, build only what is new since last time
+  const N = target(), a = +seen[1]; if(seen[0]===t&&a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
+window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ anim = null; shown = target()+width(); paintTown(); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
+requestAnimationFrame(t => { prev = t; loop(t+1); });

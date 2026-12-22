@@ -1,0 +1,37 @@
+// ───────── Road network: cut every polyline where it crosses another, then split into junctions and edges ─────────
+function network(C,hwNear,flat,blocked){
+  const lines = C.roads.map(r => ({p:r.p,w:r.w||C.road,keep:!!r.keep}));
+  // Side streets: a warped grid whose points snap to nearby main roads, which gives clean T junctions
+  const mg = new Grid(14); lines.forEach((l,i) => { for(let k=1;k<l.p.length;k++){ const a=l.p[k-1],b=l.p[k]; if(max(abs(a[0]),abs(a[1]))<420) mg.add((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1])/2+(C.geo?15:8),[a,b,i]); } });
+  const snap = (x,z,R0) => { let best = R0||(C.geo?14:7), r = null; for(const [a,b,i] of mg.at(x,z)){ const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),X=a[0]+dx*t,Z=a[1]+dz*t,d=hypot(x-X,z-Z); if(d<best){ best=d; r=[X,Z,i]; } } return r; };
+  lines.forEach((l,i) => { if(!C.roads[i].snap) return; for(const k of [0,l.p.length-1]){ const q = l.p[k]; let best = 16, r = null; for(const [a,b,j] of mg.at(q[0],q[1])) if(j!==i){ const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz||1),0,1),X=a[0]+dx*t,Z=a[1]+dz*t,d=hypot(q[0]-X,q[1]-Z); if(d<best){ best=d; r=[X,Z]; } } if(r) l.p[k?"push":"unshift"](r); } });
+  (C.lattice||[]).forEach((L,li) => { const c = cos(L.a), s = sin(L.a), pts = new Map(), n = 26, O = L.o||[rnd(li,70)*L.sx,rnd(li,71)*L.sz];
+    for(let i=-n;i<=n;i++) for(let j=-n;j<=n;j++){ const u=i*L.sx+O[0],v=j*L.sz+O[1]; let x=u*c-v*s,z=u*s+v*c; x += (sn(x/34+li*9,z/34)-.5)*2*L.warp; z += (sn(x/34+50,z/34+li*9)-.5)*2*L.warp; if(!L.ext(x,z)||C.water(x,z)>-3.5||!flat(x,z)) continue; const q = snap(x,z); pts.set(i+","+j,q||[x,z,-1]); }
+    for(let i=-n;i<=n;i++) for(let j=-n;j<=n;j++){ const a = pts.get(i+","+j); if(!a) continue; for(const [di,dj] of [[1,0],[0,1]]){ const b = pts.get((i+di)+","+(j+dj)); if(!b||(a[2]>=0&&(a[2]===b[2]||(C.geo&&b[2]>=0)))||rnd(i*97+j,72+di+li*3)<.07) continue; const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,d=hypot(b[0]-a[0],b[1]-a[1]); if(d<6||C.water(mx,mz)>-3.5||!L.ext(mx,mz)) continue; lines.push({p:dense([a,b],9),w:C.road}); } } });
+  const segs = [], sg = new Grid(16); lines.forEach((l,li) => { for(let k=1;k<l.p.length;k++){ const s = {a:l.p[k-1],b:l.p[k],li,k,cut:[0,1]}, m = [(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2]; s.i = segs.length; segs.push(s); sg.add(m[0],m[1],hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])/2+1,s); } });
+  for(const cell of sg.m.values()) for(let i=0;i<cell.length;i++) for(let j=i+1;j<cell.length;j++){ const p=cell[i],q=cell[j]; if(p.li===q.li&&abs(p.k-q.k)<2) continue; const x1=p.b[0]-p.a[0],z1=p.b[1]-p.a[1],x2=q.b[0]-q.a[0],z2=q.b[1]-q.a[1],D=x1*z2-z1*x2; if(abs(D)<1e-6) continue; const ox=q.a[0]-p.a[0],oz=q.a[1]-p.a[1],t=(ox*z2-oz*x2)/D,u=(ox*z1-oz*x1)/D,e1=.6/hypot(x1,z1),e2=.6/hypot(x2,z2); if(t>-e1&&t<1+e1&&u>-e2&&u<1+e2){ p.cut.push(clamp(t,0,1)); q.cut.push(clamp(u,0,1)); } }
+  const nodes = [], ng = new Grid(4), node = (x,z) => { for(const n of ng.at(x,z)) if(hypot(n.x-x,n.z-z)<1.3) return n; const n = {x,z,e:[],id:nodes.length}; nodes.push(n); ng.add(x,z,1.4,n); return n; };
+  const seen = new Set(); let raw = [];
+  for(const s of segs){ const c = s.cut.sort((a,b) => a-b); let prev = null; for(const t of c){ const n = node(lerp(s.a[0],s.b[0],t),lerp(s.a[1],s.b[1],t)); if(prev&&prev!==n){ const k = min(prev.id,n.id)+"_"+max(prev.id,n.id), L = lines[s.li]; if(!seen.has(k)){ seen.add(k); raw.push({a:prev,b:n,w:L.w,keep:L.keep}); } } prev = n; } }
+  // Drop side streets that run along under a freeway, climb a hillside or cross a landmark
+  raw = raw.filter(r => { if(r.keep) return true; const x=(r.a.x+r.b.x)/2,z=(r.a.z+r.b.z)/2; return !(hwNear(x,z)<(r.w===2?3:4.6)&&hwNear(r.a.x,r.a.z)<7&&hwNear(r.b.x,r.b.z)<7)&&(r.w===2&&!C.geo||flat(x,z)||C.water(x,z)>-4)&&!blocked(x,z,r.w); });
+  raw.forEach(r => { r.a.e.push(r); r.b.e.push(r); });
+  const edges = [], used = new Set();
+  const walk = (n,r) => { const pts = [n], w = r.w, keep = r.keep; let cur = r, at = n; for(;;){ used.add(cur); at = cur.a===at?cur.b:cur.a; pts.push(at); if(at.e.length!==2||at===n) break; const nx = at.e[0]===cur?at.e[1]:at.e[0]; if(used.has(nx)||nx.w!==w||nx.keep!==keep) break; cur = nx; } edges.push({a:n,b:at,p:pts.map(q => [q.x,q.z]),w,keep}); };
+  for(const n of nodes) if(n.e.length!==2||n.e[0].w!==n.e[1].w||n.e[0].keep!==n.e[1].keep) for(const r of n.e) if(!used.has(r)) walk(n,r);
+  for(const r of raw) if(!used.has(r)) walk(r.a,r);
+  let live = edges.filter(e => e.a!==e.b||e.p.length>3);
+  for(let k=0;k<2;k++){ const deg = new Map(); live.forEach(e => { for(const n of [e.a,e.b]) deg.set(n,(deg.get(n)||0)+1); }); live = live.filter(e => { const L = e.p.reduce((s,p,i) => i?s+hypot(p[0]-e.p[i-1][0],p[1]-e.p[i-1][1]):0,0); return e.keep||!((deg.get(e.a)===1||deg.get(e.b)===1)&&L<9); }); }
+  nodes.forEach(n => n.e = []); live.forEach(e => { e.L = [0]; for(let i=1;i<e.p.length;i++) e.L.push(e.L[i-1]+hypot(e.p[i][0]-e.p[i-1][0],e.p[i][1]-e.p[i-1][1])); e.len = e.L.at(-1); e.hw = e.w===2?3.15:e.w===6?1.6:1.65; e.a.e.push(e); e.b.e.push(e); });
+  // Join separate pieces of the network with short link roads so that the whole town can grow
+  const finish = e => { e.L = [0]; for(let i=1;i<e.p.length;i++) e.L.push(e.L[i-1]+hypot(e.p[i][0]-e.p[i-1][0],e.p[i][1]-e.p[i-1][1])); e.len = e.L.at(-1); e.hw = e.w===2?3.15:e.w===6?1.6:1.65; e.a.e.push(e); e.b.e.push(e); };
+  for(;;){ let c = 0; const N = nodes.filter(n => n.e.length); N.forEach(n => n.c = -1); const size = []; for(const n of N) if(n.c<0){ const q = [n]; n.c = c; let k = 0; while(q.length){ const m = q.pop(); k++; for(const e of m.e) for(const o of [e.a,e.b]) if(o.c<0){ o.c = c; q.push(o); } } size.push(k); c++; }
+    if(c<2) break; const big = size.indexOf(max(...size)); let best = 1e9, pr = null; for(const a of N) if(a.c!==big) for(const b of N) if(b.c===big){ const d = hypot(a.x-b.x,a.z-b.z); if(d<best){ const k = d*(1+(C.water((a.x+b.x)/2,(a.z+b.z)/2)>-2?1.2:0)+(flat((a.x+b.x)/2,(a.z+b.z)/2)?0:1.5)); if(k<best){ best=k; pr=[a,b]; } } }
+    if(!pr||best>170){ for(const n of N) if(n.c!==big){ n.e.forEach(e => e.dead = true); n.e = []; } live = live.filter(e => !e.dead); break; }
+    const e = {a:pr[0],b:pr[1],p:dense([[pr[0].x,pr[0].z],[pr[1].x,pr[1].z]],9),w:C.road,keep:false}; finish(e); live.push(e); }
+  return {nodes:nodes.filter(n => n.e.length),edges:live};
+}
+const along = (e,s,o) => { let i = 1; while(i<e.L.length-1&&e.L[i]<s) i++; const a=e.p[i-1],b=e.p[i],d=e.L[i]-e.L[i-1]||1,t=(s-e.L[i-1])/d; o[0]=lerp(a[0],b[0],t);o[1]=lerp(a[1],b[1],t);o[2]=(b[0]-a[0])/d;o[3]=(b[1]-a[1])/d; return o; };
+class Path{ constructor(p,loop=true){ this.p = p; this.loop = loop; this.L = [0]; for(let i=1;i<p.length;i++) this.L.push(this.L[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1],p[i][2]-p[i-1][2])); this.len = this.L.at(-1); }
+  at(s,o){ if(this.loop) s = ((s%this.len)+this.len)%this.len; else { s = ((s%(2*this.len))+2*this.len)%(2*this.len); if(s>this.len) s = 2*this.len-s; } let a = 0, b = this.L.length-1; while(b-a>1){ const m = (a+b)>>1; this.L[m]<=s?a=m:b=m; } const t = (s-this.L[a])/(this.L[b]-this.L[a]||1), p = this.p[a], q = this.p[b]; o[0]=lerp(p[0],q[0],t);o[1]=lerp(p[1],q[1],t);o[2]=lerp(p[2],q[2],t); return o; } }
+const offset = (p,o,y) => p.map((q,i) => { const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1; return [q[0]-dz/l*o,y,q[1]+dx/l*o]; });

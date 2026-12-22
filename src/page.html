@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="theme-color" content="#141d26">
+<title>GitCity</title>
+<meta name="description" content="A 3D town that grows with every commit you make on GitHub">
+<meta property="og:title" content="GitCity">
+<meta property="og:description" content="A 3D town that grows with every commit you make on GitHub">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141d26'/%3E%3Cpath d='M5 27V15h6v12zm8 0V6h7v21zm9 0V12h5v15z' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+:root{--bg:rgba(20,29,38,.88);--fg:#f2f5f4;--dim:#b3c0c4;--ac:#ffc857}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fb4cc}
+body{font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans","Noto Sans JP",sans-serif;color:var(--fg);font-size:0.875rem;line-height:1.5}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;background:var(--bg);border-radius:10px;color-scheme:dark}
+#info{top:max(12px,env(safe-area-inset-top));left:12px;padding:12px 16px;width:18.75rem;max-width:calc(100vw - 24px)}
+h1{margin:0;font-size:1.375rem;line-height:1.3;overflow-wrap:anywhere}
+h2{margin:0;font-size:0.875rem}
+#place{margin:0;color:var(--dim)}
+#next{margin:2px 0 0;font-size:0.8125rem}
+#prog{height:4px;border-radius:2px;background:#ffffff26;margin:8px 0;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--ac)}
+dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;margin:0;font-variant-numeric:tabular-nums}
+dt{color:var(--dim)}dd{margin:0;font-weight:700;white-space:nowrap}
+#state{margin:8px 0 0}
+#alert{margin:6px 0 0;font-weight:700;color:#ff9d7a}
+#note{margin:6px 0 0;color:var(--ac);font-size:0.75rem}
+#state:empty,#note:empty,#alert:empty{display:none}
+#bar{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px;max-width:calc(100vw - 24px)}
+#clock{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.7rem;font-weight:700;line-height:1.3}
+#clock small{display:block;font-weight:400;color:var(--dim);font-size:0.75rem}
+input[type=range]{width:min(240px,22vw);min-width:46px;height:32px;accent-color:var(--ac)}
+button,select{font:inherit;font-weight:700;min-height:2.4rem;border:0;border-radius:7px;padding:0 12px;background:#ffffff1f;color:var(--fg);cursor:pointer;white-space:nowrap}
+select{max-width:9.4rem}
+@supports (appearance:base-select){select,::picker(select){appearance:base-select}select{display:inline-flex;align-items:center;justify-content:space-between;gap:.4rem}::picker(select){background:#141d26;color:var(--fg);border:1px solid #ffffff30;border-radius:8px;padding:4px;margin-block:4px;max-height:50dvh}option{padding:.35rem .6rem;border-radius:5px;font-weight:400}option:checked{background:#ffffff1f;font-weight:700}option:hover,option:focus-visible{background:#ffffff2b}}
+button:hover,select:hover{background:#ffffff33}
+button[aria-expanded=true],button[aria-pressed=true]{background:var(--ac);color:#1c2229}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+.panel{right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 4.2rem);padding:14px 16px;display:grid;gap:10px;width:19.375rem;max-width:calc(100vw - 24px);max-height:calc(100dvh - 6.9rem);overflow:auto;overscroll-behavior:contain}
+.panel[hidden]{display:none}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel p{margin:0;font-size:0.75rem;color:var(--dim)}
+.row{display:flex;gap:8px}.row button{flex:1}
+.list{display:grid;gap:4px}
+.list button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:2.15rem;font-weight:400;text-align:left;white-space:normal}
+.list span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.75;font-size:0.75rem}
+.list .fit::before{content:"★ ";color:var(--ac)}
+.list [aria-pressed=true] .fit::before{color:inherit}
+#toast{left:50%;top:18%;transform:translateX(-50%);padding:10px 20px;font-size:1.125rem;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+#credit{position:fixed;left:14px;bottom:8px;font-size:0.6875rem;color:#fff;text-shadow:0 0 3px #000}
+#credit a{color:inherit}
+#err{inset:0;margin:auto;width:min(420px,90vw);height:max-content;padding:20px}
+@media(max-width:35em){.panel{background:#141d26;z-index:2}h1{font-size:1.125rem}#info{width:15.6rem;padding:10px 13px;font-size:0.8125rem}#bar{gap:6px;padding:8px}button{padding:0 9px}#toast{top:40%}#credit{bottom:auto;top:2px;left:14px;font-size:0.625rem}#info{top:18px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head>
+<body>
+<section id="info" class="hud">
+  <h1 id="name">GitCity</h1><p id="place"></p><div id="prog"><i></i></div>
+  <dl><dt data-t="pop"></dt><dd id="pop">0</dd><dt data-t="bld"></dt><dd id="bld">0</dd><dt data-t="tot"></dt><dd id="tot">0</dd><dt data-t="stk"></dt><dd id="stk"></dd></dl>
+  <p id="next"></p><p id="state"></p><p id="alert"></p><p id="note"></p>
+</section>
+<div id="toast" class="hud" role="status"></div>
+<div id="town" class="hud panel" hidden>
+  <button id="dice" data-t="reroll"></button>
+  <h2 data-t="marks"></h2><div id="marks" class="list"></div>
+  <p data-t="legend"></p>
+  <div id="types" style="display:grid;gap:10px"></div>
+</div>
+<div id="lab" class="hud panel" hidden>
+  <label><span data-t="language"></span><select id="lx"></select></label>
+  <label><span data-t="quality"></span><select id="qx"><option value="auto" data-t="auto"></option><option value="2" data-t="q2"></option><option value="1" data-t="q1"></option><option value="0" data-t="q0"></option></select></label>
+  <label><span data-t="season"></span><select id="ex"><option value="auto" data-t="auto"></option><option value="0" data-t="spring"></option><option value="1" data-t="summer"></option><option value="2" data-t="autumn"></option><option value="3" data-t="winter"></option></select></label>
+  <label><span data-t="weather"></span><select id="wx"><option value="auto" data-t="auto"></option><option value="0" data-t="w0"></option><option value="1" data-t="w1"></option><option value="2" data-t="w2"></option><option value="3" data-t="w3"></option></select></label>
+  <label><span data-t="streakSel"></span><select id="sx"><option value="auto" data-t="auto"></option><option>0</option><option>3</option><option>7</option><option>14</option></select></label>
+  <label><span data-t="idleSel"></span><select id="ix"><option value="auto" data-t="auto"></option><option>0</option><option>2</option><option>4</option><option>7</option><option>14</option><option>30</option><option>60</option></select></label>
+  <div class="row"><button data-add="10">+10</button><button data-add="500">+500</button><button data-add="0" data-t="reset"></button></div>
+  <button id="replay" data-t="replay"></button>
+  <p data-t="labNote"></p>
+</div>
+<div id="bar" class="hud">
+  <button id="townBtn" aria-expanded="false" aria-controls="town" data-t="towns"></button>
+  <span id="clock"></span>
+  <input id="time" type="range" min="0" max="24" step="0.05">
+  <button id="now" data-t="now"></button>
+  <button id="labBtn" aria-expanded="false" aria-controls="lab" data-t="lab"></button>
+</div>
+<div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<script type="module">
+/* script */
+</script>
+</body>
+</html>
