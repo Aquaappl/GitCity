@@ -1,9 +1,9 @@
 // ───────── Buildings ─────────
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
-function buildLot(l,N,w){
+function buildLot(l,N,w,head){
   let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!v) return;
-  const C = W.C, g = still?1:clamp((N-l.ev[v]+1)/w,0,1), ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
+  const C = W.C, g = anim&&l.ev[v]>whole?clamp((head-l.ev[v]+1)/w,0,1):1, ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
   const B = (lx,y,lz,sx,sy,sz,col,st=0,sd=seed) => W.boxes.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot,sx,max(.01,sy),sz,col,sd,st);
   const T = (lx,lz,k) => { const h = hash(id*9+k,33), e = (.7+h*.45)*(v>1?1:ease); if(!C.world) W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,e,e*1.15,e,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); };
   built++; const floors = FLOORS[v]; pop += l.park?0:v<2?3:C.style==="edo"||C.style==="past"?v*7:C.style==="space"?v*4:floors*(l.com?6:9);
@@ -22,20 +22,21 @@ function buildLot(l,N,w){
         PG:(lx,y,lz,sx,h,sz,col) => put(W.squares,lx,y,lz,0,sx,h,sz,H(col)),
         LO:(k,lx,y,lz,sx,h,sz,col,st=0,sd=seed) => put(W.lofts[k],lx,y,lz,0,sx,h,sz,H(col),sd,st,0),
         DM:(lx,y,lz,dia,h,col,st=0,sd=seed) => put(W.domes,lx,y,lz,0,dia,h,dia,H(col),sd,st,0),
-        VT:(lx,y,lz,sx,h,sz,col,st=0,turn) => put(W.vaults,lx,y,lz,turn?PI/2:0,turn?sz:sx,h,turn?sx:sz,H(col),seed,st,0),
+        VT:(lx,y,lz,span,h,len,col,st=0,turn) => put(W.vaults,lx,y,lz,turn?PI/2:0,span,h,len,H(col),seed,st,0),   // turn: the vault runs along x
         T:(lx,lz,k=0,sc=1) => { if(C.world) return; const h = hash(id*9+k,33), g = (.7+h*.45)*sc*(v>1?1:ease); W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,g,g*1.15,g,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); },
         car:(lx,lz,a=0,i=0) => { const p = W.C.world?ROVER:CAR, k = pick(p,rnd(id,260+i)); put(W.boxes,lx,.28,lz,a,.76,.27,1.66,k,0,0); put(W.boxes,lx,.55,lz-.06*cos(a),a,.62,.24,.86,hex("#1a222a"),0,0); }
       }); return; } }
   // No entry fits: a plain block, so that a lot never stays empty
   const h = min(FLOORS[v],4)*FH*ease; if(l.park){ built--; B(0,0,0,w0*.9,.12,l.d*.9,GRASS); T(0,0,1); } else { B(0,0,0,w0*.86,h,l.d*.76,pick(C.flat,q),1); B(0,h,0,w0*.4,.5,1.2,STONE); }
 }
-// Rebuild every instance for growth step N; w is how many steps one construction animation lasts
-function rebuild(N,w){
+// Rebuild every instance for growth step N; w is how many steps one construction animation lasts.
+// head is N while the town grows, then runs w steps further, so that the last buildings are finished too
+function rebuild(N,w,head){
   const L = [W.boxes,W.cyls,W.posts,W.roofs,W.hips,W.squares,W.east,W.domes,W.vaults,...W.lofts,W.lotTrees]; for(const i of L) i.n = 0; pop = built = 0;
-  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w); }
+  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w,head); }
   if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
   W.streetTrees.m.count = upto(W.trees,p => p[3]<=N); const lamps = upto(W.lamps,p => p[3]<=N); W.poles.m.count = W.pools.m.count = lamps; W.bulbs.geometry.setDrawRange(0,lamps); W.parkedM.m.count = upto(W.parked,p => p[3]<=N); W.wildM.forEach((m,k) => m.m.count = upto(W.wild[k],p => p[3]>N));
-  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at?1-(1-clamp((N-m.at)/max(4,w*3),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
+  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
   renderer.shadowMap.needsUpdate = true;
 }
 let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"),2600); }
@@ -43,17 +44,21 @@ let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.
 // ───────── Traffic, people, trains ─────────
 let fleet = [], trains = 0, coaches = 0, paraders = 0;
 function setFleet(N,recent){
+  const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
   fleet = []; let id = 0; const calm = disaster.power>0?.45:1, mk = o => { const k = id++; return {...o,k,col:(W.C.world?ROVER:CAR)[floor(hash(k,52)*(W.C.world?ROVER:CAR).length)],big:hash(k,53)<.1,f:.88+hash(k,51)*.24}; };
   if(W.C.car){ W.paths.forEach(([p,n,v]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v})); }); W.enter.forEach(([p,n0]) => { const n = n0||Math.round(clamp(6+floor(recent/8)+floor(N/200),6,18)*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
   if(W.air) W.air.forEach((p,j) => { const n = clamp(floor(N/160)-j,0,10); for(let i=0;i<n;i++) fleet.push(mk({p,s:i/n*p.len+hash(id,50)*5,v:13,air:true})); });
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
   for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
+  for(const c of fleet) if(c.p) c.f = 1;                    // one speed per lane: nobody drives through the car in front
 }
 // Small street users follow open blocks. Buses use the local vehicle routing.
 function streetLife(t,N,flood){
   if(W.C.types!=="modern"||!W.C.car) return;
   if(!W.life){
-    const edges=W.edges.filter(e=>e.len>17&&e.at<Infinity).sort((a,b)=>a.at-b.at);
+    // Roads with a hairpin bend have no clear pavement to follow
+    const chord=(e,s)=>{ const [x,z]=along(e,s-1.5,P4); along(e,s+1.5,P4); return hypot(P4[0]-x,P4[1]-z); };
+    const edges=W.edges.filter(e=>e.len>17&&e.at<Infinity&&e.L.slice(1,-1).every(s=>chord(e,s)>2.5)).sort((a,b)=>a.at-b.at);
     const mesh=new Inst(W.root,unitBox(),new THREE.MeshStandardMaterial(),1800,false,false);
     const wheels=new Inst(W.root,new THREE.TorusGeometry(.14,.024,4,10).rotateY(PI/2),mesh.m.material,160,false,false);
     W.life={mesh,wheels,edges};
@@ -66,11 +71,16 @@ function streetLife(t,N,flood){
     if(e.at>N||count>=150) break;
     if(hypot(camera.position.x-e.a.x,camera.position.z-e.a.z)>115+e.len||camera.position.y>130) continue;
     const bike=e.w===2&&e.i%2===0, span=e.len-9, p=(t*(bike?2.4:.85)+hash(e.i,74)*2*span)%(2*span);
-    const dir=p<span?1:-1;
-    const [x,z,u,v]=along(e,4.5+min(p,2*span-p),P4);
+    // At each end a bike rides a half circle to the other side; a walker stays on the same pavement and turns round
+    const dir=p<span?1:-1, k=min(p,2*span-p), end=k<span/2?-1:1, turn=bike?W.C.side:1, wide=bike?e.hw-.21:.03;
+    const reach=min(bike?wide:.4,span/PI), q=min(k,span-k)/reach, a=min(q,PI/2);
+    const s=4.5+span/2+end*(span/2-reach*(max(q,PI/2)-cos(a)));
+    // Take the direction over a short stretch, so that nobody jumps where the road bends
+    const [x,z]=along(e,s,P4), [x0,z0]=along(e,s-1.5,P4), [x1,z1]=along(e,s+1.5,P4);
     if(W.C.water(x,z)>-1) continue;
-    const r=atan2(u*dir,v*dir), off=W.C.side*(bike?e.hw-.21:e.hw+.33);
-    const X=x+v*dir*off,Z=z-u*dir*off,y=bike?.47:.35;
+    const l=hypot(x1-x0,z1-z0)||1, dx=(x1-x0)/l, dz=(z1-z0)/l;
+    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.33))+turn*dir*wide*sin(a);
+    const X=x+dz*off,Z=z-dx*off,y=bike?.47:.35,u=sin(r),v=cos(r);
     mesh.put(X,y,Z,r,.21,.29,.15,PEOPLE[e.i%PEOPLE.length]);
     mesh.put(X,y+.3,Z,r,.15,.16,.15,hex("#bd9271"));
     for(const q of [-1,1]){
@@ -109,6 +119,7 @@ function drive(t,dt){
   for(const c of fleet){
     if(c.p){ const s = c.s+t*c.v*c.f; c.p.at(s,P0); c.p.at(s+.9,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2]; if(hypot(dx,dz)>3) continue; if(c.air){ W.drones.put(P0[0],P0[1],P0[2],atan2(dx,dz),1.15,1.15,1.15,[1,1,1]); if(night) beams.put(P0[0],P0[1]-.3,P0[2],0,1.1,1,1.1,[.6,.8,1]); continue; } let k = 1; const q = ((s%c.p.len)+c.p.len)%c.p.len; if(c.fade) k = clamp(min(q,c.p.len-q)/3,.01,1); put(P0[0],P0[1]+(C.neon&&!c.air?.25:0),P0[2],atan2(dx,dz),c,(P1[1]-P0[1])/.9,k); continue; }
     // In town, vehicles wander from road to road, using only the ones that are open
+    if(c.e.at>N) continue;                                   // its road is not open yet during the replay
     const signal = c.dir>0?c.e.endSignal:c.e.startSignal;
     const stop = signal?.red ? c.e.len-signal.stop-vehicleRadius(c) : Infinity;
     // Vehicles past the line clear the intersection. Never push a vehicle backwards.
