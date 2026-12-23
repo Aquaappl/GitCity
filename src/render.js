@@ -90,7 +90,7 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
   .replace("#include <color_fragment>",`#include <color_fragment>
     float win=0.;vec3 em=vec3(0.);float st=floor(vS.y+.5);
     if(st>.5){
-      if(vNn.y>${cyl?".96":".5"}){if(st!=5.&&st!=8.){vec2 e=vSc.xz*.5-abs(vP.xz);float ed=smoothstep(.2,.12,${cyl?"vSc.x*.5-length(vP.xz)":"min(e.x,e.y)"});vec3 rf=st==7.?vec3(.13,.2,.1):vec3(.27,.275,.28);diffuseColor.rgb=mix(rf*(.7+.4*h3(vec3(floor(vS.x*9.),1.,2.))+.3*nn(vP.xz*2.+vS.x*50.)),diffuseColor.rgb*.9,ed);}}
+      if(vNn.y>${cyl?".96":".5"}){if(st!=5.&&st!=8.){vec2 e=vSc.xz*.5-abs(vP.xz);float ed=1.-smoothstep(.12,.2,${cyl?"vSc.x*.5-length(vP.xz)":"min(e.x,e.y)"});vec3 rf=st==7.?vec3(.13,.2,.1):vec3(.27,.275,.28);diffuseColor.rgb=mix(rf*(.7+.4*h3(vec3(floor(vS.x*9.),1.,2.))+.3*nn(vP.xz*2.+vS.x*50.)),diffuseColor.rgb*.9,ed);}}
       else if(abs(vNn.y)<${cyl?".97":".5"}){
         ${cyl?"float face=1.,w=3.1416*vSc.x,u=atan(vP.x,vP.z)*vSc.x*.5;bool sd=false;":"bool sd=abs(vNn.x)>.5;float u=sd?vP.z:vP.x,w=sd?vSc.z:vSc.x,face=sd?(vNn.x>0.?1.:2.):(vNn.z>0.?3.:4.);"}
         if(st!=5.&&st!=8.&&st!=7.)diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.74);
@@ -132,6 +132,13 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
           float inr=${cyl?".55":"mix(room(vec2(fx*rw,fy*fh),vec2(rw,fh),rd,tone),.5,far)"};
           vec3 gl=st==3.||st==7.${FACADE.filter(f => f.glass).map(f => `||st==${f.id}.`).join("")}?mix(vec3(.38,.5,.58),vec3(.56,.56,.5),fract(vS.x*5.)):vec3(.3,.36,.41);if(st==7.)gl=mix(vec3(.3,.44,.52),vec3(.55,.56,.54),fract(vS.x*3.));
           diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*shade*win),mix(vec3(.5,.47,.42)*inr*.55,gl,.55)*(1.-.45*shade),win);
+          // Street-level occlusion and cooler sky reflections above the roof line.
+          if(st>=44.){
+            float height=clamp(vP.y/max(vSc.y,.01),0.,1.);
+            float sky=smoothstep(.12,.98,height)*(1.-uLit);
+            diffuseColor.rgb*=.76+.16*smoothstep(0.,2.,vP.y)+.12*height;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.57,.7),sky*win*.28);
+          }
           em+=lc*win*on*wash*cur*step(.02,uLit)*(.3+.55*tone)*(1.-shade*.5)*(.25+1.35*inr);
           if(st==7.){float p=5.+floor(vS.x*4.),l=bx(fract((fl+fy)/p),0.,.035,fwidth(vP.y)/p/fh);vec3 nc=vS.x<.5?vec3(.05,.8,1.):vS.x<.8?vec3(1.,.15,.55):vec3(.5,1.,.35);l*=step(.55,fract(vS.x*7.7));nc=mix(nc,vec3(.7,.85,1.),.55);em+=nc*l*uLit*1.6;}
         }
