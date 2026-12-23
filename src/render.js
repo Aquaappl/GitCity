@@ -9,6 +9,7 @@ const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0xffffff,.0012);
 const camera = new THREE.PerspectiveCamera(46,1,1.5,2600);
 const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
+renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
 const U = {uN:{value:0},uLit:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
