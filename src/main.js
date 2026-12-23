@@ -133,7 +133,21 @@ $("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("
 $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
 const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
-addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+// ───────── Photo ─────────
+// The controls give way to the picture. It is drawn once at a larger size and saved on this device only; the view, the town and the graphics level stay as they are
+const caption = () => [cityName(kind),[$("who").checked?user:"",$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")];
+let turning = false;
+function photoMode(on){ if(on===!$("photo").hidden) return; if(on){ showPanel(null); turning = ctl.autoRotate; ctl.autoRotate = false; } else ctl.autoRotate = turning; document.body.classList.toggle("photo",on); $("photo").hidden = $("cap").hidden = !on; $("cap").textContent = caption().join("\n"); $(on?"take":"labBtn").focus(); }
+function takePhoto(){
+  const k = min(max(1.5,2560/max(innerWidth,innerHeight)),renderer.capabilities.maxTextureSize/max(innerWidth,innerHeight)), w = floor(innerWidth*k), h = floor(innerHeight*k), c = document.createElement("canvas"), g = c.getContext("2d"), fail = () => toast(tr("picFail")); c.width = w; c.height = h;
+  try{ renderer.setPixelRatio(1); renderer.setSize(w,h,false); if(quality) post.size(w,h,quality); step(0); g.drawImage(renderer.domElement,0,0); }catch(e){ return fail(); }finally{ resize(); step(0); }
+  const u = min(w,h)/100, font = getComputedStyle(document.body).fontFamily, [a,b] = caption(), put = (s,x,y,px,bold,align) => { g.font = `${bold?700:400} ${px*u}px ${font}`; g.textAlign = align; g.fillText(s,x,y); };
+  const dark = g.createLinearGradient(0,h-15*u,0,h); dark.addColorStop(0,"#0000"); dark.addColorStop(1,"#0008"); g.fillStyle = dark; g.fillRect(0,h-15*u,w,15*u);
+  g.fillStyle = "#fff"; g.shadowColor = "#000a"; g.shadowBlur = u; const m = h>w?1.5:1; put(b,2.2*u,h-2.4*u,2.1*m,false,"left"); put(a,2.2*u,h-(2.4+3*m)*u,3.6*m,true,"left"); if(!$("credit").hidden) put($("credit").textContent,w-2.2*u,h-2.4*u,h>w?2.2:1.5,false,"right"); $("cap").textContent = caption().join("\n");
+  c.toBlob(f => { if(!f) return fail(); const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = `gitcity-${kind}-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,"")}.jpg`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href),60000); },"image/jpeg",.93);
+}
+$("shoot").onclick = () => photoMode(true); $("endPhoto").onclick = () => photoMode(false); $("take").onclick = takePhoto; $("who").onchange = () => $("cap").textContent = caption().join("\n");
+addEventListener("keydown",e => { if(e.key!=="Escape") return; if(!$("photo").hidden) return photoMode(false); const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
 // On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
 { const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
 new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));
