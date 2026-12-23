@@ -91,7 +91,7 @@ function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.
 
 const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
 const GROUPS = [["radial","harbor","valley","delta","plains","alpine","island","desert","oldtown","fjord"],["tokyo","osaka","seoul","shanghai","hongkong","singapore","sydney","dubai","cairo","rome","barcelona","paris","london","ny","chicago","la","sf","rio"],["egypt","roman","medieval","edo","west"],["moon","mars","ocean","future"]];
-function listTowns(){ const fd = fitDiff(); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => k!==kind&&switchTo(k,seed,7); return b; })); d.append(h,q); return d; })); }
+function listTowns(){ const fd = fitDiff(); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => k!==kind&&pickTown(k,seed); return b; })); d.append(h,q); return d; })); }
 // The direction, near a three-quarter view of its front, from which the fewest tall buildings stand in front of a landmark
 const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
   if(W.rail) for(let s=0;s<W.rail.len;s+=5){ W.rail.at(s,tmpP); if(hypot(tmpP[0]-m.x,tmpP[2]-m.z)<D) near.push([tmpP[0]-m.x,tmpP[2]-m.z,tmpP[1]+4,1.5]); }
@@ -107,10 +107,14 @@ function frameCity(){
 }
 function shadowFit(){ const D = camera.position.distanceTo(ctl.target), e = clamp(D*.86+20,50,330), c = sun.shadow.camera; if(abs(c.right-e)/e<.12) return; Object.assign(c,{left:-e,right:e,top:e,bottom:-e,near:60,far:1300}); c.updateProjectionMatrix(); dirty = true; }
 let kind = "", seed = 1; const seedOf = s => { let h = 7; for(const c of s) h = Math.imul(h,31)+c.charCodeAt(0)|0; return abs(h)%99991; }, save = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} }, read = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+// What a visitor picked, and the last growth step seen of each town: {"user/town/seed": step}. The older form "town:step" belongs to the saved seed
+const choose = (t,s) => { if(!sampleData){ save("town-city",t); save("town-seed",s); } }, visitKey = (t,s) => [user,t,s].join("/");
+const visits = () => { const v = read("town-seen")||"", [t,n] = v.split(":"); if(CITY[t]) return {[visitKey(t,read("town-seed"))]:+n}; try{ return {...JSON.parse(v)}; }catch(e){ return {}; } };
+function saveVisit(){ if(sampleData||copyDay!==null||extra||$("ix").value!=="auto") return; const v = visits(), k = visitKey(kind,seed); delete v[k]; v[k] = target(); save("town-seen",JSON.stringify(Object.fromEntries(Object.entries(v).slice(-30)))); }
 function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
 function enter(type,sd,world,sec,keepView){
   kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
-  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); if(!sampleData){ save("town-city",type); save("town-seed",sd); save("town-seen",kind+":"+target()); } renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
+  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); saveVisit(); renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
@@ -135,7 +139,7 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
 // ───────── Controls ─────────
 function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
 for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
-$("dice").onclick = () => switchTo(kind,floor(Math.random()*99991),7);
+const pickTown = (k,s) => { choose(k,s); switchTo(k,s,7); }; $("dice").onclick = () => pickTown(kind,floor(Math.random()*99991));
 $("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
 $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
@@ -146,9 +150,10 @@ $("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n
 addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
-{ const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed"); const seen = (read("town-seen")||"").split(":");
-  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); enter(t,s,await makeWorldSoon(t,s),0);
+{ const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed");
+  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); const a = visits()[visitKey(t,s)]; if(!q.has("city")&&!q.has("seed")) choose(t,s);   // the town that was chosen automatically stays the same when the pace changes
+  enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
-  const N = target(), a = +seen[1]; if(seen[0]===t&&a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
+  const N = target(); if(a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
 window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ anim = null; shown = target()+width(); paintTown(); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
 requestAnimationFrame(t => { prev = t; loop(t+1); });
