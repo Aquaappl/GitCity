@@ -77,7 +77,7 @@ function* worldSteps(type,seed){
   const E = edges.filter(e => e.a.d<1e8); w.edges = E;
   // The road from the first interchange to the centre is open from the start
   let hn = r0, hd = 1e9; for(const n of nodes) if(n.d<1e8){ const d = hypot(n.x-hub[0],n.z-hub[1]); if(d<hd){ hd=d; hn=n; } }
-  const inPath = []; for(let n=hn;n.pe;){ const e = n.pe; inPath.push(...(e.a===n?e.p:[...e.p].reverse()).slice(n===hn?0:1)); e.keep = true; n = e.a===n?e.b:e.a; }
+  for(let n=hn;n.pe;){ const e = n.pe; e.keep = true; n = e.a===n?e.b:e.a; }
   // Ramps are visible from step zero. Follow the actual street around bends
   // and across short edges instead of extrapolating the crossing tangent.
   function landing(c,dir){
@@ -88,7 +88,7 @@ function* worldSteps(type,seed){
       e.keep = true;
       const dist = dir>0 ? e.len-s : s;
       const [x,z,tx,tz] = along(e,s+dir*min(dist,left),T);
-      if(left<=dist) return [x,z];
+      if(left<=dist) return [x,z,e,s+dir*left,dir];
       left -= dist;
       const n = dir>0 ? e.b : e.a;
       let best = .5, next;
@@ -99,7 +99,7 @@ function* worldSteps(type,seed){
         const dot = sign*dir*(dx*tx+dz*tz);
         if(dot>best){ best = dot; next = a; }
       }
-      if(!next) return [x,z];
+      if(!next) return [x,z,e,dir>0?e.len:0,dir];
       e = next;
       dir = e.a===n ? 1 : -1;
       s = dir>0 ? 0 : e.len;
@@ -192,10 +192,13 @@ function* worldSteps(type,seed){
 
   yield;
   // ── Where vehicles drive
-  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); } });
-    for(const r of ramps) if(r.c!==ix[0]){ const p = r.p.map((q,i) => [q[0],r.y[i]+.02,q[2]]); w.enter.push([new Path((r.sx*r.sz*d>0)?p:[...p].reverse()),2]); } for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
-    if(ix.length&&inPath.length>3){ const c = ix[0], h = c.h, city = [...inPath].reverse(), side = (() => { const p = hwAt(h,c.s), q = city[min(city.length-1,4)]; return (q[0]-c.x)*p.nx+(q[1]-c.z)*p.nz>0?1:-1; })(), lane = (sx,sz) => { const o = []; for(let k=0;k<34;k++){ const p = hwAt(h,c.s+sx*(Lr+k*9)); o.push([p.x+p.nx*sz*4.1,p.y+.02,p.z+p.nz*sz*4.1]); } return o; }, art = o => offset(dense(city,4),o,.16);
-      for(const sz of [-1,1]){ const f = d*-sz, get = (sx) => { const r = ramps.find(q => q.c===c&&q.sx===sx&&q.sz===sz); return r.p.map((p,i) => [p[0],r.y[i]+.02,p[2]]); }; w.enter.push([new Path([...lane(-f,sz).reverse(),...get(-f),...art(-.8*d)]),0]); w.enter.push([new Path([...[...art(.8*d)].reverse(),...get(f).reverse(),...lane(f,sz)]),0]); } } }
+  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; w.ramps = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); if(q===o.at(-1)) (h.lane||(h.lane = {}))[s] = w.paths.at(-1); } });
+    for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
+    // Between town and freeway: up one ramp from the kerb lane of the street, along the outer freeway lane, and down the opposite ramp of the same side into the street
+    for(const c of ix) for(const sz of [-1,1]){ const f = d*-sz, m = hwAt(c.h,c.s), [,,e,s,dir] = c.ends[(c.ux*m.nx+c.uz*m.nz)*sz>0?1:0]; along(e,s,T); const k = (e.w===2?2.2:.72)*d*dir, kx = T[3]*k*dir, kz = -T[2]*k*dir;
+      const ramp = (sx,q) => ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz).p.map(p => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,lerp(.15,hwAt(c.h,c.s+sx*Lr*(1-p[1])).y+.02,1-smooth(.1,.97,p[1])),p[2]+kz*g]; });
+      const up = new Path(ramp(f,-dir).reverse(),false), down = new Path(ramp(-f,dir),false), road = c.h.lane[sz], lane = road[0], near = q => { let b = 1e9, a = 0; for(let u=0;u<lane.len;u+=.5){ lane.at(u,P0); const g = hypot(P0[0]-q[0],P0[2]-q[2]); if(g<b){ b = g; a = u; } } return a; }, from = near(up.p.at(-1)), run = (near(down.p[0])-from+lane.len)%lane.len;
+      const r = {i:E.length+w.ramps.length,w:1,up,road,lane,from,run,down,len:up.len+run+down.len,to:{e,s:dir>0?s:e.len-s,dir},most:c===ix[0]?18:min(8,floor(48/ix.length))}; w.ramps.push(r); (e.exits||(e.exits=[])).push({r,s:dir>0?e.len-s:s,dir:-dir}); } }
   yield;
   // ── Railway
   if(rail){ const clear = rail.map(p => { let y = 4.4; for(const h of C.hw){ const dd = lineD(p[0],p[1],h.p)-h.h; if(dd<20){ let k = 0, m = 1e9; h.p.forEach((q,i) => { const v = hypot(q[0]-p[0],q[1]-p[1]); if(v<m){ m=v; k=i; } }); y = max(y,lerp(4.4,h.ys[k]+4.4,smooth(20,7,dd))); } } return y; }); let q = rail.map((p,i) => { let s=0,n=0; for(let k=-5;k<=5;k++){ const j = C.rail.closed?(i+k+rail.length)%rail.length:clamp(i+k,0,rail.length-1); s+=clear[j];n++; } return [p[0],max(s/n,clear[i]*.92),p[1]]; }); if(C.rail.closed&&hypot(q[0][0]-q.at(-1)[0],q[0][2]-q.at(-1)[2])>.01) q.push(q[0]); w.rail = new Path(q,C.rail.closed); w.railG = new THREE.Group(); root.add(w.railG); const rb = new Ribbon(); rb.add(q,1.15,5,0,.5); rb.mesh(w.railG).castShadow = true;
