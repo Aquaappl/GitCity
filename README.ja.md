@@ -101,6 +101,7 @@ npx serve dist
 | --- | --- |
 | `.github/workflows/deploy.yml` | 6時間ごとと `main` の変更時に動き、ページの作成、履歴の取得、公開を行う |
 | `tools/history.sh` | 1人分のコントリビューションをGitHubから取得する |
+| `tools/check/` | プルリクエストの検査。ビルド、翻訳、成長の計算、ブラウザなしでの全都市の生成 |
 | `build.mjs` | `src/` を `dist/index.html` にまとめる |
 | `src/page.html` | 街のまわりの画面(パネル、ボタン、見た目) |
 | `src/settings.js` | 難易度、天気、電車、休んだときの被害、最初の街などの設定と、共通の小さな関数 |

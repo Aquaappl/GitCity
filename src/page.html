@@ -65,6 +65,7 @@ body:has(#err) .hud:not(#err){display:none}
 .panel:focus-visible{outline-offset:-3px}
 #toast{left:50%;top:18%;transform:translateX(-50%);padding:10px 20px;font-size:1.125rem;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+.hud[hidden]{display:none!important}#err button{display:block;margin-top:14px}
 #credit{position:fixed;left:14px;bottom:8px;font-size:0.6875rem;color:#fff;text-shadow:0 0 3px #000}
 #credit a{color:inherit}
 #err{inset:0;margin:auto;width:min(420px,90vw);height:max-content;padding:20px}
@@ -110,7 +111,15 @@ body:has(#err) .hud:not(#err){display:none}
   <p data-t="labNote"></p>
 </div>
 <div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
-<script type="module">
+<script>
+// The town needs three.js from the network. Shown when it, or the page's own module, cannot be loaded
+function noStart(){
+  const i = {ja:1,ko:4,es:5,fr:6,de:7,pt:8}[(navigator.language||"en").slice(0,2)]||(/^zh/i.test(navigator.language)?/hant|tw|hk|mo/i.test(navigator.language)?3:2:0), p = document.createElement("p"), b = document.createElement("button");
+  p.id = "err"; p.className = "hud"; p.setAttribute("role","alert"); p.textContent = ["The 3D library could not be loaded. Check your connection.","3Dライブラリを読み込めませんでした。通信状況を確認してください。","无法加载 3D 库。请检查网络连接。","無法載入 3D 程式庫。請檢查網路連線。","3D 라이브러리를 불러오지 못했습니다. 네트워크 연결을 확인하세요.","No se pudo cargar la biblioteca 3D. Comprueba tu conexión.","Impossible de charger la bibliothèque 3D. Vérifiez votre connexion.","Die 3D-Bibliothek konnte nicht geladen werden. Bitte die Verbindung prüfen.","Não foi possível carregar a biblioteca 3D. Verifique a sua ligação."][i];
+  b.textContent = ["Try again","再試行","重试","重試","다시 시도","Reintentar","Réessayer","Erneut versuchen","Tentar de novo"][i]; b.onclick = () => location.reload(); p.append(b); document.getElementById("info").hidden = document.getElementById("bar").hidden = true; document.body.append(p);
+}
+</script>
+<script type="module" onerror="noStart()">
 /* script */
 </script>
 </body>

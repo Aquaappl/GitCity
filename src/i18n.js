@@ -50,6 +50,7 @@ const TEXT = {
   rebuild:["Rebuilding: contributions count double","復興中:活動の効果が2倍","重建中:贡献效果翻倍","重建中:貢獻效果加倍","재건 중: 기여 효과 2배","Reconstrucción: las contribuciones valen doble","Reconstruction : les contributions comptent double","Wiederaufbau: Beiträge zählen doppelt","Reconstrução: contribuições valem o dobro"],
   since:["Since your last visit: {x}","前回から:{x}","上次访问以来:{x}","上次造訪以來:{x}","지난 방문 이후: {x}","Desde tu última visita · {x}","Depuis votre dernière visite · {x}","Seit dem letzten Besuch: {x}","Desde a sua última visita · {x}"],
   fresh:["{n} new","新築{n}件","新建 {n} 处","新建 {n} 處","신축 {n}곳","nuevos: {n}","nouveaux : {n}","{n} neu","novos: {n}"],bigger:["{n} bigger","建て替え{n}件","扩建 {n} 处","擴建 {n} 處","증축 {n}곳","ampliados: {n}","agrandis : {n}","{n} größer","ampliados: {n}"],
+  parks:["{n} parks","公園{n}か所","公园 {n} 处","公園 {n} 處","공원 {n}곳","{n} parques","{n} parcs","{n} Parks","{n} parques"],
   done:["{x} completed","{x} 完成","{x} 建成","{x} 建成","{x} 완공","{x}: terminado","{x} : terminé","{x} fertig","{x}: concluído"],
   nogl:["This browser cannot show 3D graphics (WebGL), so the town cannot be displayed.","このブラウザでは3D表示(WebGL)が使えないため、街を表示できません。","此浏览器不支持 3D(WebGL),无法显示城市。","此瀏覽器不支援 3D(WebGL),無法顯示城市。","이 브라우저는 3D(WebGL)를 지원하지 않아 도시를 표시할 수 없습니다.","Este navegador no admite gráficos 3D (WebGL).","Ce navigateur ne prend pas en charge la 3D (WebGL).","Dieser Browser unterstützt keine 3D-Grafik (WebGL).","Este navegador não suporta gráficos 3D (WebGL)."],
   g0:["Original towns","オリジナルの街","原创城市","原創城市","오리지널 도시","Ciudades originales","Villes originales","Eigene Städte","Cidades originais"],
@@ -75,6 +76,7 @@ const CITY_NAME = {
 const langCode = l => { l = (l||"en").toLowerCase(); if(l.startsWith("zh")) return /hant|tw|hk|mo/.test(l)?"zh-Hant":"zh-Hans"; return Object.keys(LANGS).find(k => l.split("-")[0]===k)||"en"; };
 let lang = "en"; { let s = null; try{ s = localStorage.getItem("town-lang"); }catch(e){} lang = LANGS[s]?s:langCode((navigator.languages||[navigator.language])[0]); }
 const row = r => r[Object.keys(LANGS).indexOf(lang)]||r[0];
-const ONE = {contributions:"contribution",contribuciones:"contribución","contribuições":"contribuição","Beiträge":"Beitrag"};
-const tr = (k,v) => row(TEXT[k]).replace(/\{(\w)\}/g,(m,x) => v&&v[x]!==undefined?v[x]:m).replace(/(^|\D)1 (contributions|contribuciones|contribuições|Beiträge)/,(m,a,w) => a+"1 "+ONE[w]), cityName = k => row(CITY_NAME[k]);
+const ONE = {contributions:"contribution",contribuciones:"contribución","contribuições":"contribuição","Beiträge":"Beitrag",parks:"park",parques:"parque",parcs:"parc",Parks:"Park"};
+const ONE_ = RegExp(`(^|\\D)1 (${Object.keys(ONE).join("|")})\\b`);
+const tr = (k,v) => row(TEXT[k]).replace(/\{(\w)\}/g,(m,x) => v&&v[x]!==undefined?v[x]:m).replace(ONE_,(m,a,w) => a+"1 "+ONE[w]), cityName = k => row(CITY_NAME[k]);
 const markName = s => { const [en,ja] = s.split("|"); return lang==="ja"&&ja||en; }, num = n => n.toLocaleString(lang);
