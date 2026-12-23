@@ -53,7 +53,9 @@ function setFleet(N,recent){
 function streetLife(t,N,flood){
   if(W.C.types!=="modern"||!W.C.car) return;
   if(!W.life){
-    const edges=W.edges.filter(e=>e.len>17&&e.at<Infinity).sort((a,b)=>a.at-b.at);
+    // Roads with a hairpin bend have no clear pavement to follow
+    const chord=(e,s)=>{ const [x,z]=along(e,s-1.5,P4); along(e,s+1.5,P4); return hypot(P4[0]-x,P4[1]-z); };
+    const edges=W.edges.filter(e=>e.len>17&&e.at<Infinity&&e.L.slice(1,-1).every(s=>chord(e,s)>2.5)).sort((a,b)=>a.at-b.at);
     const mesh=new Inst(W.root,unitBox(),new THREE.MeshStandardMaterial(),1800,false,false);
     const wheels=new Inst(W.root,new THREE.TorusGeometry(.14,.024,4,10).rotateY(PI/2),mesh.m.material,160,false,false);
     W.life={mesh,wheels,edges};
@@ -66,11 +68,16 @@ function streetLife(t,N,flood){
     if(e.at>N||count>=150) break;
     if(hypot(camera.position.x-e.a.x,camera.position.z-e.a.z)>115+e.len||camera.position.y>130) continue;
     const bike=e.w===2&&e.i%2===0, span=e.len-9, p=(t*(bike?2.4:.85)+hash(e.i,74)*2*span)%(2*span);
-    const dir=p<span?1:-1;
-    const [x,z,u,v]=along(e,4.5+min(p,2*span-p),P4);
+    // At each end a bike rides a half circle to the other side; a walker stays on the same pavement and turns round
+    const dir=p<span?1:-1, k=min(p,2*span-p), end=k<span/2?-1:1, turn=bike?W.C.side:1, wide=bike?e.hw-.21:.03;
+    const reach=min(bike?wide:.4,span/PI), q=min(k,span-k)/reach, a=min(q,PI/2);
+    const s=4.5+span/2+end*(span/2-reach*(max(q,PI/2)-cos(a)));
+    // Take the direction over a short stretch, so that nobody jumps where the road bends
+    const [x,z]=along(e,s,P4), [x0,z0]=along(e,s-1.5,P4), [x1,z1]=along(e,s+1.5,P4);
     if(W.C.water(x,z)>-1) continue;
-    const r=atan2(u*dir,v*dir), off=W.C.side*(bike?e.hw-.21:e.hw+.33);
-    const X=x+v*dir*off,Z=z-u*dir*off,y=bike?.47:.35;
+    const l=hypot(x1-x0,z1-z0)||1, dx=(x1-x0)/l, dz=(z1-z0)/l;
+    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.33))+turn*dir*wide*sin(a);
+    const X=x+dz*off,Z=z-dx*off,y=bike?.47:.35,u=sin(r),v=cos(r);
     mesh.put(X,y,Z,r,.21,.29,.15,PEOPLE[e.i%PEOPLE.length]);
     mesh.put(X,y+.3,Z,r,.15,.16,.15,hex("#bd9271"));
     for(const q of [-1,1]){
