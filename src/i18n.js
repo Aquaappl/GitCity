@@ -3,6 +3,9 @@
 const LANGS = {en:"English",ja:"日本語","zh-Hans":"简体中文","zh-Hant":"繁體中文",ko:"한국어",es:"Español",fr:"Français",de:"Deutsch",pt:"Português"};
 const TEXT = {
   sample:["Sample data. Publish the site to see your own town.","見本の街です。公開すると自分の街になります","这是示例城市,发布后会变成你的城市","這是範例城市,發布後會變成你的城市","샘플 도시입니다. 공개하면 내 도시가 됩니다","Datos de ejemplo. Publica el sitio para ver tu ciudad.","Données d’exemple. Publiez le site pour voir votre ville.","Beispieldaten. Veröffentliche die Seite, um deine Stadt zu sehen.","Dados de exemplo. Publique o site para ver a sua cidade."],
+  stale:["The latest data could not be loaded. This is the town as of {d}.","最新のデータを読み込めませんでした。{d}時点の街です","无法加载最新数据,显示的是 {d} 的城市","無法載入最新資料,顯示的是 {d} 的城市","최신 데이터를 불러오지 못했습니다. {d} 기준 도시입니다","No se pudieron cargar los datos más recientes. Así estaba la ciudad el {d}.","Impossible de charger les dernières données. Voici la ville telle qu’elle était le {d}.","Die neuesten Daten konnten nicht geladen werden. So sah die Stadt am {d} aus.","Não foi possível carregar os dados mais recentes. A cidade é mostrada como estava em {d}."],
+  failed:["The data for this town could not be loaded.","街のデータを読み込めませんでした。","无法加载城市数据。","無法載入城市資料。","도시 데이터를 불러오지 못했습니다.","No se pudieron cargar los datos de la ciudad.","Impossible de charger les données de la ville.","Die Daten der Stadt konnten nicht geladen werden.","Não foi possível carregar os dados da cidade."],
+  retry:["Try again","もう一度試す","重试","重試","다시 시도","Reintentar","Réessayer","Erneut versuchen","Tentar de novo"],
   pop:["Population","人口","人口","人口","인구","Población","Habitants","Einwohner","População"],
   bld:["Buildings","建物","建筑","建築","건물","Edificios","Bâtiments","Gebäude","Edifícios"],
   tot:["Commits","累計","提交","提交","커밋","Commits","Commits","Commits","Commits"],
