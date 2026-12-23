@@ -22,7 +22,7 @@ function buildLot(l,N,w){
         PG:(lx,y,lz,sx,h,sz,col) => put(W.squares,lx,y,lz,0,sx,h,sz,H(col)),
         LO:(k,lx,y,lz,sx,h,sz,col,st=0,sd=seed) => put(W.lofts[k],lx,y,lz,0,sx,h,sz,H(col),sd,st,0),
         DM:(lx,y,lz,dia,h,col,st=0,sd=seed) => put(W.domes,lx,y,lz,0,dia,h,dia,H(col),sd,st,0),
-        VT:(lx,y,lz,sx,h,sz,col,st=0,turn) => put(W.vaults,lx,y,lz,turn?PI/2:0,turn?sz:sx,h,turn?sx:sz,H(col),seed,st,0),
+        VT:(lx,y,lz,span,h,len,col,st=0,turn) => put(W.vaults,lx,y,lz,turn?PI/2:0,span,h,len,H(col),seed,st,0),   // turn: the vault runs along x
         T:(lx,lz,k=0,sc=1) => { if(C.world) return; const h = hash(id*9+k,33), g = (.7+h*.45)*sc*(v>1?1:ease); W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,g,g*1.15,g,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); },
         car:(lx,lz,a=0,i=0) => { const p = W.C.world?ROVER:CAR, k = pick(p,rnd(id,260+i)); put(W.boxes,lx,.28,lz,a,.76,.27,1.66,k,0,0); put(W.boxes,lx,.55,lz-.06*cos(a),a,.62,.24,.86,hex("#1a222a"),0,0); }
       }); return; } }
