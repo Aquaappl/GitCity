@@ -65,7 +65,7 @@ function streetLife(t,N,flood){
   for(const e of edges){
     if(e.at>N||count>=150) break;
     if(hypot(camera.position.x-e.a.x,camera.position.z-e.a.z)>115+e.len||camera.position.y>130) continue;
-    const bike=e.i%3===0, span=e.len-9, p=(t*(bike?2.4:.85)+hash(e.i,74)*2*span)%(2*span);
+    const bike=e.w===2&&e.i%2===0, span=e.len-9, p=(t*(bike?2.4:.85)+hash(e.i,74)*2*span)%(2*span);
     const dir=p<span?1:-1;
     const [x,z,u,v]=along(e,4.5+min(p,2*span-p),P4);
     if(W.C.water(x,z)>-1) continue;
@@ -83,8 +83,13 @@ function streetLife(t,N,flood){
     count++;
   }
 }
-function cityBus(c){
+function cityBus(c,night){
   const {mesh}=W.life, {x,z,r}=c;
+  if(night){
+    const u=sin(r),v=cos(r);
+    W.beams.put(x+u*3.9,.28,z+v*3.9,r,2.2,1,4.4,[.9,.82,.6]);
+    W.beams.put(x-u*1.8,.57,z-v*1.8,r,1,1,1,[1,.06,.03]);
+  }
   mesh.put(x,.29,z,r,.91,.42,3.4,hex("#167e89"));
   mesh.put(x,.71,z,r,.89,.44,3.35,hex("#263846"));
   mesh.put(x,1.15,z,r,.92,.11,3.41,hex("#e6e1cb"));
@@ -105,7 +110,7 @@ function drive(t,dt){
     c.s += dt*c.v*c.f; if(c.s>c.e.len){ const n = c.dir>0?c.e.b:c.e.a; let o = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b); if(!o.length) o = [c.e]; const e = o[floor(Math.random()*o.length)]; c.s = 0; c.dir = e===c.e?-c.dir:e.a===n?1:-1; c.e = e; }
     if(flood) continue; const e = c.e; along(e,c.dir>0?c.s:e.len-c.s,P4); const ux = P4[2]*c.dir, uz = P4[3]*c.dir, o = C.car?(e.w===2?(c.k%2?.85:2.2):.72)*-C.side:c.off, tx = P4[0]-uz*o, tz = P4[1]+ux*o;
     if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?5:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*7)); }
-    if(W.life&&c.k%16===0) cityBus(c);
+    if(W.life&&c.k%16===0) cityBus(c,night);
     else put(c.x,C.neon?.4:.15,c.z,c.r,c);
   }
   if(W.life){ W.life.mesh.done(); W.life.wheels.done(); }
