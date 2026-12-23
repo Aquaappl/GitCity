@@ -184,6 +184,7 @@ function* worldSteps(type,seed){
   yield;
   // ── Meshes: pavements, streets, freeways, lamps
   const walk = new Ribbon(), street = new Ribbon(), high = new Ribbon(), lamps = [], trees = [], parked = [], sw = C.car?.75:.12, kd = {1:1,2:8,6:6,9:9}; let acc = 0, cnt = 0; const statics = w.statics = new Inst(root,unitBox(),wallMat,5200,true);
+  street.gap = (x,y,z) => openD(x,z)<.1;                     // bridge walls stop where another road joins
   for(const e of E){ if(e.at===Infinity) continue; const deg = n => n.e.filter(x => x.at<Infinity).length, half = n => max(...n.e.map(x => x.hw)), P = y => e.p.map(p => [p[0],y,p[1]]);
     walk.add(P(.07),e.hw+sw,C.car?0:9,e.at); street.add(P(e.w===2?.135:.125),e.hw,kd[C.road===9&&e.w!==2?9:e.w],e.at,0,deg(e.a)>2&&(e.w===2||hash(e.a.id,7)<.22)?half(e.a)+.5:-1,deg(e.b)>2&&(e.w===2||hash(e.b.id,7)<.22)?half(e.b)+.5:-1);
     let run = []; const flush = () => { if(run.length>2) street.add(run,e.hw+.35,C.car?4:9,e.at,.9,-1,-1,.6); run = []; }; for(let s=0;s<=e.len;s+=2.5){ along(e,s,T); if(C.water(T[0],T[1])>-1.2){ run.push([T[0],.05,T[1]]); if(run.length%5===3&&C.water(T[0],T[1])>1) statics.put(T[0],-7,T[1],atan2(T[2],T[3]),e.hw*1.6,6.2,.9,STONE); } else flush(); } flush();

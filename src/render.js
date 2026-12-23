@@ -61,15 +61,19 @@ class Ribbon{
     let len = 0; const L = [0]; for(let i=1;i<pts.length;i++) L.push(len += hypot(pts[i][0]-pts[i-1][0],pts[i][2]-pts[i-1][2]));
     const n = pts.length, cl = n>3&&hypot(pts[0][0]-pts[n-1][0],pts[0][2]-pts[n-1][2])<.01;
     const E = pts.map((p,i) => { const a = pts[i?i-1:cl?n-2:0], b = pts[i<n-1?i+1:cl?1:n-1], dx=b[0]-a[0], dz=b[2]-a[2], q=hypot(dx,dz)||1; return [-dz/q,dx/q]; });
-    const strip = f => { const base = this.p.length/3; pts.forEach((p,i) => { for(const s of [-1,1]){ const v = f(p,E[i],s); this.p.push(...v[0]); this.n.push(...v[1]); this.u.push(v[2],L[i]); this.k.push(v[3],len,m0,m1); this.at.push(at); }
+    const strip = (f,l=pts.map((p,i) => [p,E[i],L[i],0])) => { const base = this.p.length/3; l.forEach(([p,e,v0,cut],i) => { for(const s of [-1,1]){ const v = f(p,e,s,cut); this.p.push(...v[0]); this.n.push(...v[1]); this.u.push(v[2],v0); this.k.push(v[3],len,m0,m1); this.at.push(at); }
       if(i){ const b = base+i*2; this.ix.push(b-2,b-1,b,b-1,b+1,b); } }); };
     strip((p,e,s) => [[p[0]+e[0]*w*s,p[1],p[2]+e[1]*w*s],[0,1,0],w*s,kind]);
-    if(skirt) for(const q of [-1,1]){
-      strip((p,e,s) => [[p[0]+e[0]*w*q,p[1]+(s>0?rail:-skirt),p[2]+e[1]*w*q],[e[0]*q,0,e[1]*q],0,4]);
-      strip((p,e,s) => [[p[0]+e[0]*(w-.18)*q,p[1]+(s>0?rail:0),p[2]+e[1]*(w-.18)*q],[-e[0]*q,0,-e[1]*q],0,4]);
-      strip((p,e,s) => [[p[0]+e[0]*(w-(s>0?0:.18))*q,p[1]+rail,p[2]+e[1]*(w-(s>0?0:.18))*q],[0,1,0],0,4]);
+    if(skirt) for(const q of [-1,1]) for(const l of this.walls(pts,E,w*q)){
+      strip((p,e,s,cut) => [[p[0]+e[0]*(w-cut)*q,p[1]+(s>0?rail:-skirt),p[2]+e[1]*(w-cut)*q],[e[0]*q,0,e[1]*q],0,4],l);
+      strip((p,e,s) => [[p[0]+e[0]*(w-.18)*q,p[1]+(s>0?rail:0),p[2]+e[1]*(w-.18)*q],[-e[0]*q,0,-e[1]*q],0,4],l);
+      strip((p,e,s,cut) => [[p[0]+e[0]*(w-(s>0?cut:.18))*q,p[1]+rail,p[2]+e[1]*(w-(s>0?cut:.18))*q],[0,1,0],0,4],l);
     }
   }
+  // The stretches of an edge that carry a wall: this.gap(x,y,z) is true where another road needs the way free
+  walls(pts,E,w){ const line = pts.map((p,i) => [p,E[i],0,0]); if(!this.gap) return [line]; const o = [[]], end = ([p,e]) => [p,e,0,.18];
+    line.forEach((b,i) => { const a = line[max(0,i-1)], n = max(1,Math.ceil(hypot(b[0][0]-a[0][0],b[0][2]-a[0][2])/.4)); for(let k=1;k<=n;k++){ const m = k===n?b:[b[0].map((v,j) => lerp(a[0][j],v,k/n)),b[1].map((v,j) => lerp(a[1][j],v,k/n)),0,0], l = o.at(-1); if(this.gap(m[0][0]+m[1][0]*w,m[0][1],m[0][2]+m[1][1]*w)){ if(l.length){ l.push(end(l.at(-1))); o.push([]); } } else { if(!l.length&&o.length+i>1) l.push(end(m)); l.push(m); } } });
+    return o.filter(l => l.length>3); }
   disc(x,y,z,r,kind,at){ const b = this.p.length/3, n = 14; for(let i=0;i<=n;i++){ const a = i/n*2*PI, c = i===n; this.p.push(c?x:x+cos(a)*r,y,c?z:z+sin(a)*r); this.n.push(0,1,0); this.u.push(0,0); this.k.push(kind,0,-1,-1); this.at.push(at); if(i<n) this.ix.push(b+n,b+(i+1)%n,b+i); } }
   mesh(parent){ const g = new THREE.BufferGeometry(), A = (n,a,s) => g.setAttribute(n,new THREE.Float32BufferAttribute(a,s)); A("position",this.p,3);A("normal",this.n,3);A("aU",this.u,2);A("aK",this.k,4);A("aAt",this.at,1); g.setIndex(this.ix);
     const m = new THREE.Mesh(g,roadMat); m.frustumCulled = false; m.receiveShadow = true; parent.add(m); return m; }
