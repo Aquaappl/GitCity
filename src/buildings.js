@@ -52,15 +52,32 @@ function setFleet(N,recent){
 const P0 = [0,0,0], P1 = [0,0,0], P4 = [0,0,0,0];
 function drive(t,dt){
   updateJunctions(t,U.uN.value);
+  const lanes = W.signals ? trafficQueues() : null;
   const C = W.C, cars = W.cars, beams = W.beams, N = U.uN.value, night = U.uLit.value>.05&&C.car, flood = disaster.kind==="flood"&&disaster.power>.4; cars.n = beams.n = 0; if(W.drones) W.drones.n = 0;
   const put = (x,y,z,r,c,pt=0,k=1) => { const a = C.car?(c.big?1.35:1)*k:(.85+c.f*.25), b = C.car&&c.big&&!c.air?1.5:1; cars.put(x,y,z,r,a,a*b,a*b,C.car?c.col:PEOPLE[c.k%PEOPLE.length],0,0,pt); if(night){ const u = sin(r), w = cos(r); beams.put(x+u*2.6,y+.13,z+w*2.6,r,2.2,1,4.4,c.air?[.3,.5,.7]:[.9,.82,.6]); beams.put(x-u*1.1,y+.42,z-w*1.1,r,1,1,1,[1,.06,.03]); } else if(!C.car&&U.uLit.value>.3&&c.k%3===0) beams.put(x+.2,y+.12,z,0,1.6,1,1.6,[.9,.45,.15]); };
   for(const c of fleet){
     if(c.p){ const s = c.s+t*c.v*c.f; c.p.at(s,P0); c.p.at(s+.9,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2]; if(hypot(dx,dz)>3) continue; if(c.air){ W.drones.put(P0[0],P0[1],P0[2],atan2(dx,dz),1.15,1.15,1.15,[1,1,1]); if(night) beams.put(P0[0],P0[1]-.3,P0[2],0,1.1,1,1.1,[.6,.8,1]); continue; } let k = 1; const q = ((s%c.p.len)+c.p.len)%c.p.len; if(c.fade) k = clamp(min(q,c.p.len-q)/3,.01,1); put(P0[0],P0[1]+(C.neon&&!c.air?.25:0),P0[2],atan2(dx,dz),c,(P1[1]-P0[1])/.9,k); continue; }
     // In town, vehicles wander from road to road, using only the ones that are open
     const signal = c.dir>0?c.e.endSignal:c.e.startSignal;
-    const limit = signal?.red?c.e.len-signal.stop-1:Infinity;
-    if(c.s>limit) c.s += dt*c.v*c.f; else c.s = min(limit,c.s+dt*c.v*c.f);
-    if(c.s>c.e.len){ const n = c.dir>0?c.e.b:c.e.a; let o = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b); if(!o.length) o = [c.e]; const e = o[floor(Math.random()*o.length)]; c.s = 0; c.dir = e===c.e?-c.dir:e.a===n?1:-1; c.e = e; }
+    const stop = signal?.red ? c.e.len-signal.stop-vehicleRadius(c) : Infinity;
+    // Vehicles past the line clear the intersection. Never push a vehicle backwards.
+    const limit = min(c.s>stop?Infinity:stop,lanes?c.followLimit:Infinity);
+    c.s = max(c.s,min(limit,c.s+dt*c.v*c.f));
+    if(c.s>c.e.len){
+      const n = c.dir>0?c.e.b:c.e.a;
+      const exits = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b);
+      const e = exits.length?exits[floor(Math.random()*exits.length)]:c.e;
+      const dir = e===c.e?-c.dir:e.a===n?1:-1;
+      const key = laneKey(e,dir,c), queue = lanes?.get(key);
+      const tail = queue?.at(-1);
+      if(tail && tail.s<vehicleRadius(c)+vehicleRadius(tail)+.5){
+        c.s=c.e.len;
+      } else {
+        c.s=0; c.dir=dir; c.e=e;
+        if(queue) queue.push(c);
+        else if(lanes) lanes.set(key,[c]);
+      }
+    }
     if(flood) continue; const e = c.e; along(e,c.dir>0?c.s:e.len-c.s,P4); const ux = P4[2]*c.dir, uz = P4[3]*c.dir, o = C.car?(e.w===2?(c.k%2?.85:2.2):.72)*-C.side:c.off, tx = P4[0]-uz*o, tz = P4[1]+ux*o;
     if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?5:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*7)); }
     put(c.x,C.neon?.4:.15,c.z,c.r,c);
@@ -130,4 +147,25 @@ function updateJunctions(t,N){
     }
   }
   poles.done(); lights.done();
+}
+
+const laneKey = (e,dir,c) => e.i*4+(dir>0?2:0)+(e.w===2?c.k%2:0);
+const vehicleRadius = c => (W.life&&c.k%16===0)||c.big?1.8:1;
+function trafficQueues(){
+  const lanes=new Map();
+  for(const c of fleet){
+    if(c.p) continue;
+    const key=laneKey(c.e,c.dir,c);
+    if(!lanes.has(key)) lanes.set(key,[]);
+    lanes.get(key).push(c);
+  }
+  for(const queue of lanes.values()){
+    queue.sort((a,b)=>b.s-a.s||a.k-b.k);
+    let front=null;
+    for(const c of queue){
+      c.followLimit=front?front.s-vehicleRadius(front)-vehicleRadius(c)-.5:Infinity;
+      front=c;
+    }
+  }
+  return lanes;
 }
