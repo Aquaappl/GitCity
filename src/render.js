@@ -82,7 +82,8 @@ class Inst{
   put(x,y,z,rot,sx,sy,sz,col,seed=0,style=0,pitch=0){ if(this.n>=this.cap) return; const i = this.n++, o = i*16, a = this.a, c = cos(rot), s = sin(rot);
     a[o]=c*sx;a[o+1]=0;a[o+2]=-s*sx;a[o+3]=0;a[o+4]=0;a[o+5]=sy;a[o+6]=0;a[o+7]=0;a[o+8]=s*sz;a[o+9]=pitch*sz;a[o+10]=c*sz;a[o+11]=0;a[o+12]=x;a[o+13]=y;a[o+14]=z;a[o+15]=1;
     this.c[i*3]=col[0];this.c[i*3+1]=col[1];this.c[i*3+2]=col[2]; if(this.s){this.s[i*2]=seed;this.s[i*2+1]=style;} }
-  done(){ this.m.count = this.n; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true; if(this.s) this.geo.attributes.aS.needsUpdate = true; return this; }
+  // Send only the part in use to the GPU, not the whole reserve
+  done(){ this.m.count = this.n; for(const a of [this.m.instanceMatrix,this.m.instanceColor,this.s&&this.geo.attributes.aS]) if(a){ a.clearUpdateRanges(); if(this.n){ a.addUpdateRange(0,this.n*a.itemSize); a.needsUpdate = true; } } return this; }
 }
 
 // Facade shader. 0 plain, 1 apartments, 2 ribbon windows, 3 curtain glass, 4 shops below, 5 train, 6 Edo, 7 neon future, 8 LED screen, 9 masonry, 10 factory, 11 half-timbered, 12 mud brick
