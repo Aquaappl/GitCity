@@ -105,7 +105,7 @@ function enter(type,sd,world,sec,keepView){
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
-async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b); if(queued){ w.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
+async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b,() => queued); if(queued){ w?.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
 function resize(){ const dpr = min(devicePixelRatio,quality>1?2:quality?1.5:1); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); if(quality) post.size(floor(innerWidth*dpr),floor(innerHeight*dpr),quality); }
 const setQ = q => { quality = q; resize(); };
 let sx0 = 0, sz0 = 0, avg = 0;
