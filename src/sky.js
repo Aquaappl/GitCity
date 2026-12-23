@@ -47,6 +47,11 @@ const disaster = {kind:null,power:0,goal:0}, HAZE = {sand:new THREE.Color("#c08a
 function applyLight(){
   let i = 0; while(i<SKY.length-2&&SKY[i+1][0]<=hour) i++; const a = SKY[i], b = SKY[i+1], t = (hour-a[0])/(b[0]-a[0]), f = k => lerp(a[k],b[k],t), C = W.C, moon = C.world==="moon", mars = C.world==="mars", dark = moon?0:wx.cover;
   skyU.top.value.copy(a[1]).lerp(b[1],t); skyU.hor.value.copy(a[2]).lerp(b[2],t); skyU.sunC.value.copy(a[3]).lerp(b[3],t); const lum = c => c.r*.25+c.g*.6+c.b*.15, lt = lum(skyU.top.value), lh = lum(skyU.hor.value);
+  if(!C.world){
+    const dusk = smooth(15.5,17.8,hour)*(1-smooth(17.8,19.6,hour))*(1-dark);
+    skyU.hor.value.lerp(tc.set("#ff9667"),.42*dusk);
+    skyU.top.value.lerp(tc.set("#303c78"),.35*dusk);
+  }
   for(const [c,k] of [[skyU.top.value,.4],[skyU.hor.value,.46]]){ const l = (c.r+c.g+c.b)/3; grey.setRGB(l*.92,l,l*1.1).multiplyScalar(lerp(1,k,wx.rain*.6+wx.storm*.4)); c.lerp(grey,dark*.88); }
   if(mars){ skyU.top.value.setRGB(lt*1.7,lt*1.02,lt*.62); skyU.hor.value.setRGB(lh*1.25,lh*.84,lh*.55); skyU.sunC.value.multiply(tc.setRGB(1,.86,.74)); } if(moon){ skyU.top.value.setRGB(.0015,.0015,.003); skyU.hor.value.setRGB(.004,.004,.006); skyU.sunC.value.setRGB(1,.98,.94); }
   const P = disaster.power, hz = disaster.kind==="sand"&&mars?HAZE.mars:HAZE[disaster.kind], hzK = {sand:.95,fire:.6,volcano:.7,blizzard:.6}[disaster.kind]||0, dust = max(hz?P*hzK:0,wx.dust*.6); if(dust>.01){ const h = hz||(mars?HAZE.mars:HAZE.sand); tc.copy(h).multiplyScalar(clamp(lh*1.5,.04,1)); skyU.hor.value.lerp(tc,dust); skyU.top.value.lerp(tc.multiplyScalar(.75),dust*.85); }
@@ -60,7 +65,7 @@ function applyLight(){
   skyU.star.value = moon?1:smooth(.35,0,skyU.hor.value.r+skyU.hor.value.g*.6); skyU.cover.value = dark; skyU.air.value = moon?0:1; scene.environmentIntensity = moon?.5:.85*(1-wx.storm*.2); earth.visible = moon; earth.position.set(-900,520,-1100);
   clouds.visible = !C.world; cloudU.o.value = .75+wx.cover*.25; mist.value = C.world?0:max(smooth(3.8,5.4,hour)*smooth(8.6,6.4,hour)*.5,wx.rain*.32,wx.snow*.35)*(C.sand?.3:1); shade.value = C.world?0:(day?edge:0)*(1-smooth(.55,.95,dark))*(.4-dust*.3);
   const q = Math.round(hour*60)%1440, name = tr("t"+max(0,SKY.findLastIndex(k => k[0]<=hour+.001))%15); if(applyLight.q!==q+name){ applyLight.q = q+name; $("clock").innerHTML = `${String(floor(q/60)).padStart(2,"0")}:${String(q%60).padStart(2,"0")}<small>${name}</small>`; $("time").value = hour; $("time").setAttribute("aria-valuetext",name); }
-  U.uCalm.value = day?1:.12;
+  U.uCalm.value = (day?1:.42)*(1-.45*wx.storm);
   renderer.shadowMap.needsUpdate = true;
 }
 function refreshEnv(force){ const k = [hour.toFixed(1),wx.cover.toFixed(1),wx.storm.toFixed(1),disaster.power.toFixed(1),W.type].join(); if(k===envKey||(!force&&T-envAt<.4)) return; envKey = k; envAt = T; const r = pm.fromScene(envScene,0,1,100); scene.environment = r.texture; if(envRT) envRT.dispose(); envRT = r; }
