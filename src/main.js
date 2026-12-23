@@ -35,7 +35,7 @@ const post = (() => {
 })();
 
 // ───────── Commits → growth ─────────
-let user = "octocat", history_ = [], total = 0, extra = 0, streak = 0, idle = 0, recent = 0, yearly = 0, sampleData = false, T = 0, anim = null, shown = 0, from = 0, quality = innerWidth<700?1:2, autoQ = true;
+let user = "octocat", history_ = [], total = 0, extra = 0, streak = 0, idle = 0, recent = 0, yearly = 0, sampleData = false, T = 0, anim = null, shown = 0, whole = 0, quality = innerWidth<700?1:2, autoQ = true;
 const dayNo = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d)/864e5; }, today = () => { const t = new Date(); return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5; };
 const damage = gap => { let v = 0; for(let i=0;i<DAMAGE.length;i++) if(gap>=DAMAGE[i][0]){ const [d,p] = DAMAGE[i], n = DAMAGE[i+1]; v = n?lerp(p,n[1],min(1,(gap-d)/(n[0]-d))):p; } return v; };
 // Replay the whole history: a gap of a week or more costs progress, and commits after it count double until the loss is made good
@@ -80,13 +80,14 @@ function status(){
   $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):copyDay!==null?tr("stale",{d:new Date(copyDay*864e5).toLocaleDateString(lang,{timeZone:"UTC"})}):""; if(copyDay!==null) $("note").append(retry());
 }
 function hud(){
-  const N = min(floor(shown),W.CAP), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
+  const N = min(floor(shown),target()), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
   $("name").textContent = `${cityName(W.type)} · ${tr("r"+i)}`; $("place").textContent = user; document.title = `${user} · ${cityName(W.type)} | GitCity`;
   $("next").textContent = f>=1?tr("full"):mk&&mk.at<=nAt?tr("next",{n:num(missing(mk.at)),x:markName(mk.name)}):tr("next",{n:num(missing(nAt)),x:tr("r"+(i+1))}); $("prog").firstChild.style.width = f*100+"%";
   $("pop").textContent = num(pop); $("bld").textContent = num(built); $("tot").textContent = num(total+extra);
 }
-function paintTown(){ rebuild(shown,width()); hud(); }
-function growTo(a,sec){ from = a; const end = target()+width(); if(still||sec<=0){ shown = end; anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,end}; } }
+function paintTown(){ rebuild(min(shown,target()),width(),shown); hud(); }
+// Grow from step a to what the commits have earned. Buildings up to step `whole` stand already; the ones still under construction go on
+function growTo(a,sec){ whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
 function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.map(m => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"); a.textContent = markName(m.name); c.textContent = N>=m.at?tr("view"):tr("at",{n:num(missing(m.at))}); b.append(a,c); b.disabled = N<m.at; b.onclick = () => look(m); return b; })); }
 
 const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
@@ -127,7 +128,7 @@ function step(dt,real=dt){
   if(fly){ fly.t += dt/1.6; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
   ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
-  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(from,anim.end,k*k*(3-2*k)); const done = k===1; if(done) anim = null; paintTown(); }
+  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); }
   weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }
@@ -155,5 +156,5 @@ translate(); digest(await load()); tally(); resize(); clockNow();
   enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
   const N = target(); if(a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
-window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ anim = null; shown = target()+width(); paintTown(); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
+window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
 requestAnimationFrame(t => { prev = t; loop(t+1); });
