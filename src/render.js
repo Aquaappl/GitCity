@@ -105,6 +105,14 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
           win=bx(fx,.12,.88,a)*(fl<.5?bx(fy,.12,.78,b):bx(fy,.38,.76,b));float lat=mix(step(.42,fract(u*4.2)),.58,clamp(fwidth(u)*9.-.6,0.,1.));
           vec3 wood=vec3(.13,.08,.05),pl=diffuseColor.rgb;pl=mix(wood*1.3,pl,step(.5,fl)*.92+(1.-step(.5,fl))*.18);pl=mix(pl,wood,bx(fx,.94,1.,a)+bx(fx,0.,.05,a));
           float on=step(h3(vec3(floor(cx)+face*17.,fl,vS.x*91.)),uLit*.62);diffuseColor.rgb=mix(pl,mix(vec3(.62,.55,.42),wood,lat*.75),win);em=vec3(1.,.5,.17)*win*(1.-lat*.8)*on*1.1;win*=.0;}
+        else if(st>=44. && dot(vV,vV)>22500.){
+          // Below a few pixels per storey, use average glazing and floor bands.
+          float panes=.36+.18*fract(vS.x*7.);
+          float band=cos(vP.y*5.)*(1.-smoothstep(.25,1.1,fwidth(vP.y)));
+          win=panes;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.22,.26),panes)*(.94+.055*band);
+          em+=vec3(.95,.68,.4)*uLit*panes*(.21+.12*fract(vS.x*19.));
+        }
         else{
           float fh=st==7.?1.6:st==9.?1.25:${FH},sA=fract(vS.x*13.7),sB=fract(vS.x*31.3),cw=st==1.?1.+sB*.9:st==2.?1.5:st==3.?.75:st==4.?1.15:st==7.?.9:st==9.?.95:st==11.?1.1:st==12.?1.5:st==13.?1.4:st==14.?1.6:2.4;if(st==10.)fh=2.2;if(st==11.)fh=1.25;if(st==12.)fh=1.35;if(st==13.)fh=1.5;if(st==14.)fh=1.45;${FACADE.map(f => `if(st==${f.id}.){cw=${f.cw.toFixed(3)};fh=${f.fh.toFixed(3)};}`).join("")}
           float cols=max(1.,floor(w/cw+.01)),cx=(u/w+.5)*cols,cy=vP.y/fh,fl=floor(cy),ci=floor(cx);
