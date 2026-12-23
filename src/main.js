@@ -132,6 +132,9 @@ $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { c
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
 const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
 addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+// On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
+{ const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
+new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));
 renderer.domElement.tabIndex = 0; ctl.listenToKeyEvents(renderer.domElement); ctl.keyPanSpeed = 26;
 $("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n = +b.dataset.add; extra = n?extra+n:0; if(!n) for(const k of ["ix","sx","wx"]) $(k).value = "auto"; refresh(n>10?4:n?1.5:0); });
 // "View" closes a panel that would lie over the landmark, as on phones

@@ -18,9 +18,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fb4cc}
 body{font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans","Noto Sans JP",sans-serif;color:var(--fg);font-size:0.875rem;line-height:1.5}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;background:var(--bg);border-radius:10px;color-scheme:dark}
-#info{top:max(12px,env(safe-area-inset-top));left:12px;padding:12px 16px;width:18.75rem;max-width:calc(100vw - 24px)}
+#info{top:max(12px,env(safe-area-inset-top));left:12px;padding:12px 16px;width:min-content;min-width:min(18.75rem,100vw - 24px);max-width:calc(100vw - 24px)}
 h1{margin:0;font-size:1.375rem;line-height:1.3;overflow-wrap:anywhere}
 h2{margin:0;font-size:0.875rem}
+#name{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:0;padding:0;background:none;color:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#name::before{content:"";position:absolute;inset:0 0 auto;height:3rem}
+#name::after{content:"";flex:none;width:.5rem;height:.5rem;margin:0 4px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-25%) rotate(45deg)}
+#name[aria-expanded=true]::after{transform:translateY(25%) rotate(225deg)}
+#name:hover::after{border-color:var(--fg)}
+#info:has([aria-expanded=false]) :is(#place,dl,#state){display:none}
 #place{margin:0;color:var(--dim)}
 #next{margin:2px 0 0;font-size:0.8125rem}
 #prog{height:4px;border-radius:2px;background:#ffffff26;margin:8px 0;overflow:hidden}
@@ -31,7 +37,7 @@ dt{color:var(--dim)}dd{margin:0;font-weight:700;white-space:nowrap}
 #alert{margin:6px 0 0;font-weight:700;color:#ff9d7a}
 #note{margin:6px 0 0;color:var(--ac);font-size:0.75rem}
 #state:empty,#note:empty,#alert:empty{display:none}
-#bar{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px;max-width:calc(100vw - 24px)}
+#bar{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;padding:8px 10px;width:max-content;max-width:calc(100vw - 24px)}
 #clock{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.7rem;font-weight:700;line-height:1.3}
 #clock small{display:block;font-weight:400;color:var(--dim);font-size:0.75rem}
 input[type=range]{width:min(240px,22vw);min-width:46px;height:32px;accent-color:var(--ac)}
@@ -42,7 +48,7 @@ button:hover,select:hover{background:#ffffff33}
 button[aria-expanded=true],button[aria-pressed=true]{background:var(--ac);color:#1c2229}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
-.panel{right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 4.2rem);padding:14px 16px;display:grid;gap:10px;width:19.375rem;max-width:calc(100vw - 24px);max-height:calc(100dvh - 6.9rem);overflow:auto;overscroll-behavior:contain}
+.panel{right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--bar,3.4rem) + 12px);padding:14px 16px;display:grid;gap:10px;width:19.375rem;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--bar,3.4rem) - 24px - 2rem);overflow:auto;overscroll-behavior:contain}
 .panel[hidden]{display:none}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .panel p{margin:0;font-size:0.75rem;color:var(--dim)}
@@ -58,14 +64,18 @@ button:disabled{opacity:.5;cursor:default}
 #credit{position:fixed;left:14px;bottom:8px;font-size:0.6875rem;color:#fff;text-shadow:0 0 3px #000}
 #credit a{color:inherit}
 #err{inset:0;margin:auto;width:min(420px,90vw);height:max-content;padding:20px}
-@media(max-width:35em){.panel{background:#141d26;z-index:2}h1{font-size:1.125rem}#info{width:15.6rem;padding:10px 13px;font-size:0.8125rem}#bar{gap:6px;padding:8px}button{padding:0 9px}#toast{top:40%}#credit{bottom:auto;top:2px;left:14px;font-size:0.625rem}#info{top:18px}}
+@media(max-width:35em){.panel{background:#141d26;z-index:2}h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}#bar{gap:6px;padding:8px;width:calc(100vw - 24px)}#time{flex:1 1 46px}button{padding:0 9px}#toast{top:40%}}
+@media(max-width:35em) and (orientation:portrait){#bar button{flex:1 1 auto;padding:0 4px}#clock,#time{order:-1}#clock{flex:0 0 min(7rem,45%)}#clock small{overflow:hidden;text-overflow:ellipsis}#time{flex-basis:calc(100% - min(7rem,45%) - 26px)}}
+@media(max-height:30em){h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}}
+@media(max-width:62em),(max-height:30em){#credit{bottom:auto;top:2px;font-size:min(.625rem,4.4vw)}#info{top:calc(1rem + 2px);max-height:calc(100dvh - var(--bar,3.4rem) - 24px - 2rem);overflow:auto}}
+@media(max-width:20em){dl{grid-template-columns:auto 1fr}.panel button,.list span:last-child{white-space:normal}.list span:last-child{text-align:right}.row{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 </head>
 <body>
 <section id="info" class="hud">
-  <h1 id="name">GitCity</h1><p id="place"></p><div id="prog"><i></i></div>
+  <h1><button id="name">GitCity</button></h1><p id="place"></p><div id="prog"><i></i></div>
   <dl><dt data-t="pop"></dt><dd id="pop">0</dd><dt data-t="bld"></dt><dd id="bld">0</dd><dt data-t="tot"></dt><dd id="tot">0</dd><dt data-t="stk"></dt><dd id="stk"></dd></dl>
   <p id="next"></p><p id="state"></p><p id="alert"></p><p id="note"></p>
 </section>
