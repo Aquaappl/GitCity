@@ -115,8 +115,9 @@ function* worldSteps(type,seed){
   const LOTPTS = [[-.47,-.5],[.47,-.5],[0,-.5],[0,0],[-.47,.36],[.47,.36],[-.25,-.5],[.25,-.5],[-.48,0],[.48,0],[-.48,-.25],[.48,-.25],[-.25,.36],[.25,.36],[-.25,0],[.25,0]];
   yield;
   // ── Building lots along both sides of every road, then a second row behind
-  const lots = [], road = new Grid(10), lg = new Grid(10); E.forEach(e => { for(let i=1;i<e.p.length;i++){ const a=e.p[i-1],b=e.p[i]; if(max(abs(a[0]),abs(a[1]))<460) road.add((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1])/2+5,[a,b,e.hw+(C.car?.72:.25)]); } });
+  const lots = [], road = new Grid(10), lg = new Grid(10); E.forEach(e => { for(let i=1;i<e.p.length;i++){ const a=e.p[i-1],b=e.p[i]; if(max(abs(a[0]),abs(a[1]))<460) road.add((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1])/2+5,[a,b,e.hw+(C.car?.72:.25),e]); } });
   const roadD = (x,z) => { let d = 99; for(const [a,b,h] of road.at(x,z)) d = min(d,segD(x,z,a,b)-h); return d; };
+  const openD = (x,z) => { let d = 99; for(const [a,b,,e] of road.at(x,z)) if(e.at<Infinity) d = min(d,segD(x,z,a,b)-e.hw); return d; };   // distance to the nearest carriageway that will open
   const over = (p,q) => { for(const r of [p.rot,q.rot]) for(const o of [0,PI/2]){ const ax=cos(r+o),az=-sin(r+o), h = l => l.w/2*abs(cos(l.rot)*ax-sin(l.rot)*az)+l.d/2*abs(sin(l.rot)*ax+cos(l.rot)*az); if(abs((p.x-q.x)*ax+(p.z-q.z)*az)>h(p)+h(q)-.1) return false; } return true; };
   const nearHub = e => { const p = e.p[e.p.length>>1]; let d = 1e9; for(const h of C.hubs) d = min(d,hypot(p[0]-h[0],p[1]-h[1])+h[2]); return d; }, order = E.map(e => [nearHub(e),e]).sort((a,b) => a[0]-b[0]).map(e => e[1]), mix = C.lots||{L:.2,N:.12}, tight = C.euro||C.style==="past"||C.style==="edo"; E.forEach((e,i) => e.i = i);
   for(const row of [0,1]) for(const e of order){ if(lots.length>MAX_LOTS*(row?1.15:.72)) break; if(C.root&&max(abs(e.p[0][0]),abs(e.p[0][1]))>C.limit*1.1&&e.keep) continue; for(const side of [-1,1]){ let s = row?1:3.4; for(let k=0;s<e.len-(row?1:3.4)&&k<80;k++){ const id = e.i*400+k*4+row*2+(side>0?1:0), kd = rnd(id,6), left = e.len-s; let done = false;
@@ -178,6 +179,7 @@ function* worldSteps(type,seed){
   yield;
   // ── Meshes: pavements, streets, freeways, lamps
   const walk = new Ribbon(), street = new Ribbon(), high = new Ribbon(), lamps = [], trees = [], parked = [], sw = C.car?.75:.12, kd = {1:1,2:8,6:6,9:9}; let acc = 0, cnt = 0; const statics = w.statics = new Inst(root,unitBox(),wallMat,5200,true);
+  street.gap = (x,y,z) => openD(x,z)<.1;                     // bridge walls stop where another road joins
   for(const e of E){ if(e.at===Infinity) continue; const deg = n => n.e.filter(x => x.at<Infinity).length, half = n => max(...n.e.map(x => x.hw)), P = y => e.p.map(p => [p[0],y,p[1]]);
     walk.add(P(.07),e.hw+sw,C.car?0:9,e.at); street.add(P(e.w===2?.135:.125),e.hw,kd[C.road===9&&e.w!==2?9:e.w],e.at,0,deg(e.a)>2&&(e.w===2||hash(e.a.id,7)<.22)?half(e.a)+.5:-1,deg(e.b)>2&&(e.w===2||hash(e.b.id,7)<.22)?half(e.b)+.5:-1);
     let run = []; const flush = () => { if(run.length>2) street.add(run,e.hw+.35,C.car?4:9,e.at,.9,-1,-1,.6); run = []; }; for(let s=0;s<=e.len;s+=2.5){ along(e,s,T); if(C.water(T[0],T[1])>-1.2){ run.push([T[0],.05,T[1]]); if(run.length%5===3&&C.water(T[0],T[1])>1) statics.put(T[0],-7,T[1],atan2(T[2],T[3]),e.hw*1.6,6.2,.9,STONE); } else flush(); } flush();
