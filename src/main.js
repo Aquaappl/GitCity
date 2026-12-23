@@ -50,17 +50,20 @@ const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), tar
 const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
 function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
 let copyDay = null;                                         // the day of the copy that is shown when loading fails
-// The days as [day number, commits] in order, or null if this is no history. Single broken rows are left out
-const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.filter(Array.isArray), ok = rows.map(x => [dayNo(String(x[0])),+x[1]]).filter(x => isFinite(x[0])&&isFinite(x[1])); return ok.length||!rows.length&&d.days.every(x => x===null)?ok.filter(x => x[1]>0).sort((a,b) => a[0]-b[0]):null; };
-// Without a published data.json there is a sample town. If a published one cannot be read, the last good copy, or a message
-async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
+// The days as [day number, contributions] in order, or null if this is no history. No day at all is a history; a single broken row spoils the file, because a town with days missing would look like a loss
+const dayOf = s => { if(typeof s!=="string"||!/^\d{4}-\d\d?-\d\d?$/.test(s)) return NaN; const n = dayNo(s), t = new Date(n*864e5); return t.getUTCMonth()+1===+s.split("-")[1]?n:NaN; };
+const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.map(x => Array.isArray(x)&&Number.isSafeInteger(x[1])&&x[1]>=0?[dayOf(x[0]),x[1]]:[NaN]); return rows.some(x => isNaN(x[0]))?null:rows.filter(x => x[1]).sort((a,b) => a[0]-b[0]); };
+// The last good copy, kept apart for every folder: other projects can share the origin
+const copyKey = "town-data:"+(location.pathname||"").replace(/[^/]*$/,""), copy = () => { try{ const c = JSON.parse(read(copyKey)); return readDays(c)&&Number.isSafeInteger(c.day)?c:null; }catch(e){ return null; } };
+// Without a published data.json there is a sample town, if there never was another. If the file cannot be read, the last good copy, or a message
+async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return copy()?null:sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
 async function load(){
-  const d = await fetchData(); if(d) return d; try{ const c = JSON.parse(read("town-data")); if(readDays(c)&&isFinite(c.day)) return c; }catch(e){}
+  const d = await fetchData()||copy(); if(d) return d;
   const p = document.createElement("div"); p.id = "err"; p.className = "hud"; p.setAttribute("role","alert"); p.append(tr("failed"),retry()); document.body.append(p); return new Promise(() => {});
 }
 function retry(){ const b = document.createElement("button"); b.textContent = tr("retry"); b.onclick = async () => { b.disabled = true; if(await fetchData()) location.reload(); b.disabled = false; }; return b; }
 function digest(d){
-  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save("town-data",JSON.stringify({user:d.user,days:d.days,day:today()}));
+  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
   const now = copyDay??today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
   recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
 }
@@ -76,6 +79,7 @@ function status(){
   if(auto) g = dw; else if(C.world) g = [0,0,0,0,[0,.35,.7,1][w]]; else if(clima.cold) g = [[0],[.75],[.92,0,0,.55],[1,0,0,1]][w]; else g = [[0],[.75],[.92,.75],[1,1,1]][w]; ["cover","rain","storm","snow","dust"].forEach((k,j) => goal[k] = g[j]||0);
   trains = t&&!pr&&W.rail?t[1]:0; coaches = t?t[2]:0; paraders = pr&&t?[16,34,64][TRAIN.indexOf(t)]:0; if(W.railG) W.railG.visible = trains>0; renderer.shadowMap.needsUpdate = true; setFleet(target(),recent);
   $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
+  if(trains) coaches = min(coaches,floor(W.rail.len/trains/5-.5));   // a short loop has room for shorter trains only
   msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
   $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):copyDay!==null?tr("stale",{d:new Date(copyDay*864e5).toLocaleDateString(lang,{timeZone:"UTC"})}):""; if(copyDay!==null) $("note").append(retry());
 }
@@ -119,7 +123,7 @@ function enter(type,sd,world,sec,keepView){
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
-async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b); if(queued){ w.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
+async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b,() => queued); if(queued){ w?.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
 function resize(){ const dpr = min(devicePixelRatio,quality>1?2:quality?1.5:1); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); if(quality) post.size(floor(innerWidth*dpr),floor(innerHeight*dpr),quality); }
 const setQ = q => { quality = q; resize(); };
 let sx0 = 0, sz0 = 0, avg = 0;
@@ -134,7 +138,7 @@ function step(dt,real=dt){
 }
 let prev = 0;
 function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
-  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.4),raw>.1?.15:.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on slow devices
+  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
   step(min(raw,.1),min(raw,1.5)); }
 
 // ───────── Controls ─────────
@@ -146,8 +150,13 @@ $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { c
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
 const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
 addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+// On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
+{ const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
+new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));
 renderer.domElement.tabIndex = 0; ctl.listenToKeyEvents(renderer.domElement); ctl.keyPanSpeed = 26;
 $("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n = +b.dataset.add; extra = n?extra+n:0; if(!n) for(const k of ["ix","sx","wx"]) $(k).value = "auto"; refresh(n>10?4:n?1.5:0); });
+// "View" closes a panel that would lie over the landmark, as on phones
+$("marks").onclick = e => { if(e.target.closest("button")&&$("town").offsetLeft<innerWidth*.6){ showPanel(null); $("townBtn").focus(); } };
 addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
