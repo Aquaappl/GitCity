@@ -61,8 +61,8 @@ function* worldSteps(type,seed){
   const rail = C.rail&&C.rail.p, rg = new Grid(20); if(rail) for(let i=1;i<rail.length;i++) rg.add(rail[i][0],rail[i][1],14,[rail[i-1],rail[i]]); const railD = (x,z) => { let d = 99; for(const [a,b] of rg.at(x,z)) d = min(d,segD(x,z,a,b)); return d; };
   const {nodes,edges} = network(C,hwD,flat,blocked); w.nodes = nodes; w.edges = edges;
   // Interchanges: where a freeway crosses a main road
-  const eg = new Grid(20); edges.forEach(e => { for(let i=1;i<e.p.length;i++){ const a=e.p[i-1],b=e.p[i]; eg.add((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1])/2+1,[a,b,e]); } });
-  const cross = []; C.hw.forEach((h,hi) => { for(let i=1;i<h.p.length;i++){ const a=h.p[i-1],b=h.p[i]; if(max(abs(a[0]),abs(a[1]))>C.limit*1.15) continue; for(const [c,d,e] of new Set([...eg.at((a[0]+b[0])/2,(a[1]+b[1])/2),...eg.at(a[0],a[1]),...eg.at(b[0],b[1])])){ if(e.w!==2&&!e.keep) continue; const x1=b[0]-a[0],z1=b[1]-a[1],x2=d[0]-c[0],z2=d[1]-c[1],D=x1*z2-z1*x2; if(abs(D)<1e-6) continue; const ox=c[0]-a[0],oz=c[1]-a[1],t=(ox*z2-oz*x2)/D,u=(ox*z1-oz*x1)/D; if(t<0||t>1||u<0||u>1) continue; const l1=hypot(x1,z1),l2=hypot(x2,z2); if(abs(D)/(l1*l2)<.55) continue; const s = h.L[i-1]+t*l1; if(!h.closed&&(s<90||s>h.len-90)) continue; cross.push({h,hi,s,x:a[0]+x1*t,z:a[1]+z1*t,ux:x2/l2,uz:z2/l2,e,u:u}); } } });
+  const eg = new Grid(20); edges.forEach(e => { for(let i=1;i<e.p.length;i++){ const a=e.p[i-1],b=e.p[i]; eg.add((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1])/2+1,[a,b,e,i]); } });
+  const cross = []; C.hw.forEach((h,hi) => { for(let i=1;i<h.p.length;i++){ const a=h.p[i-1],b=h.p[i]; if(max(abs(a[0]),abs(a[1]))>C.limit*1.15) continue; for(const [c,d,e,j] of new Set([...eg.at((a[0]+b[0])/2,(a[1]+b[1])/2),...eg.at(a[0],a[1]),...eg.at(b[0],b[1])])){ if(e.w!==2&&!e.keep) continue; const x1=b[0]-a[0],z1=b[1]-a[1],x2=d[0]-c[0],z2=d[1]-c[1],D=x1*z2-z1*x2; if(abs(D)<1e-6) continue; const ox=c[0]-a[0],oz=c[1]-a[1],t=(ox*z2-oz*x2)/D,u=(ox*z1-oz*x1)/D; if(t<0||t>1||u<0||u>1) continue; const l1=hypot(x1,z1),l2=hypot(x2,z2); if(abs(D)/(l1*l2)<.55) continue; const s = h.L[i-1]+t*l1; if(!h.closed&&(s<90||s>h.len-90)) continue; cross.push({h,hi,s,x:a[0]+x1*t,z:a[1]+z1*t,ux:x2/l2,uz:z2/l2,e,streetS:e.L[j-1]+u*l2}); } } });
   const hub = C.hubs[0], Lr = 52*(C.entry?.s||1)+(C.entry?10:0), ix = []; cross.sort((a,b) => (a.hi-b.hi)*60+hypot(a.x-(C.entry?C.entry.x:hub[0]),a.z-(C.entry?C.entry.z:hub[1]))-hypot(b.x-(C.entry?C.entry.x:hub[0]),b.z-(C.entry?C.entry.z:hub[1])));
   const hh = (a,b) => { const d = abs(a.s-b.s); return a.h===b.h?(a.h.closed?min(d,a.h.len-d):d):1e9; };
   const meets = []; for(let i=0;i<C.hw.length;i++) for(let j=i+1;j<C.hw.length;j++) for(let a=1;a<C.hw[i].p.length;a++) for(let b=1;b<C.hw[j].p.length;b++){ const p=C.hw[i].p[a-1],q=C.hw[i].p[a],r=C.hw[j].p[b-1],s=C.hw[j].p[b]; if(abs(p[0]-r[0])>26||abs(p[1]-r[1])>26) continue; const x1=q[0]-p[0],z1=q[1]-p[1],x2=s[0]-r[0],z2=s[1]-r[1],D=x1*z2-z1*x2; if(abs(D)<1e-6) continue; const ox=r[0]-p[0],oz=r[1]-p[1],t=(ox*z2-oz*x2)/D,u=(ox*z1-oz*x1)/D; if(t>=0&&t<=1&&u>=0&&u<=1) meets.push({A:C.hw[i],B:C.hw[j],sa:C.hw[i].L[a-1]+t*hypot(x1,z1),sb:C.hw[j].L[b-1]+u*hypot(x2,z2),x:p[0]+x1*t,z:p[1]+z1*t,sin:abs(D)/(hypot(x1,z1)*hypot(x2,z2))}); }
@@ -74,9 +74,37 @@ function* worldSteps(type,seed){
   const E = edges.filter(e => e.a.d<1e8); w.edges = E;
   // The road from the first interchange to the centre is open from the start
   let hn = r0, hd = 1e9; for(const n of nodes) if(n.d<1e8){ const d = hypot(n.x-hub[0],n.z-hub[1]); if(d<hd){ hd=d; hn=n; } }
-  const inPath = []; for(let n=hn;n.pe;){ const e = n.pe; inPath.push(...(e.a===n?e.p:[...e.p].reverse()).slice(n===hn?0:1)); e.keep = true; n = e.a===n?e.b:e.a; } if(ix.length) ix[0].e.keep = true;
+  const inPath = []; for(let n=hn;n.pe;){ const e = n.pe; inPath.push(...(e.a===n?e.p:[...e.p].reverse()).slice(n===hn?0:1)); e.keep = true; n = e.a===n?e.b:e.a; }
+  // Ramps are visible from step zero. Follow the actual street around bends
+  // and across short edges instead of extrapolating the crossing tangent.
+  function landing(c,dir){
+    let e = c.e, s = c.streetS, left = c.h.h+1.8;
+    const seen = new Set();
+    for(;;){
+      seen.add(e);
+      e.keep = true;
+      const dist = dir>0 ? e.len-s : s;
+      const [x,z,tx,tz] = along(e,s+dir*min(dist,left),T);
+      if(left<=dist) return [x,z];
+      left -= dist;
+      const n = dir>0 ? e.b : e.a;
+      let best = .5, next;
+      for(const a of n.e){
+        if(seen.has(a)) continue;
+        const sign = a.a===n ? 1 : -1;
+        const [,,dx,dz] = along(a,sign>0?0:a.len,T);
+        const dot = sign*dir*(dx*tx+dz*tz);
+        if(dot>best){ best = dot; next = a; }
+      }
+      if(!next) return [x,z];
+      e = next;
+      dir = e.a===n ? 1 : -1;
+      s = dir>0 ? 0 : e.len;
+    }
+  }
+  for(const c of ix) c.ends = [landing(c,-1),landing(c,1)];
   const ramps = [];
-  const rampPts = (c,sx,sz) => { const o = c.ux*hwAt(c.h,c.s).nx+c.uz*hwAt(c.h,c.s).nz>0?1:-1, w0 = c.h.h-1.4, end = [c.x+c.ux*o*sz*(c.h.h+1.8),c.z+c.uz*o*sz*(c.h.h+1.8)], out = []; for(let i=0;i<=30;i++){ const t = i/30, q = hwAt(c.h,c.s+sx*Lr*(1-t)), f = w0+3.1*smooth(0,.35,t), k = smooth(.72,1,t); out.push([lerp(q.x+q.nx*sz*f,end[0],k),t,lerp(q.z+q.nz*sz*f,end[1],k),q.y]); } return out; };
+  const rampPts = (c,sx,sz) => { const o = c.ux*hwAt(c.h,c.s).nx+c.uz*hwAt(c.h,c.s).nz>0?1:-1, w0 = c.h.h-1.4, end = c.ends[o*sz>0?1:0], out = []; for(let i=0;i<=30;i++){ const t = i/30, q = hwAt(c.h,c.s+sx*Lr*(1-t)), f = w0+3.1*smooth(0,.35,t), k = smooth(.72,1,t); out.push([lerp(q.x+q.nx*sz*f,end[0],k),t,lerp(q.z+q.nz*sz*f,end[1],k),q.y]); } return out; };
   for(const c of ix) for(const sx of [-1,1]) for(const sz of [-1,1]) ramps.push({c,sx,sz,p:rampPts(c,sx,sz)});
   const loops = []; for(const m of clovers){ const o = hwAt(m.A,m.sa), u = hwAt(m.B,m.sb), P = (a,b) => [m.x+o.dx*a+u.dx*b,m.z+o.dz*a+u.dz*b], R = 12.5, c0 = 6.6+R; for(const sx of [-1,1]) for(const sz of [-1,1]){ const L = []; for(let i=0;i<=30;i++){ const t = -PI/2-i/30*1.5*PI; L.push([...P(sx*(c0+R*cos(t)),sz*(c0+R*sin(t))),i/30]); } loops.push({p:L,m}); const D = curve([[72,5.6],[50,8.4],[34,17],[17,34],[8.4,50],[5.6,72]],false,3).map(([a,b],i,l) => [...P(sx*a,sz*b),i/(l.length-1)]); loops.push({p:D,m}); } }
   const rmg = new Grid(16); [...ramps.map(r => r.p.map(p => [p[0],p[2]])),...loops.map(l => l.p)].forEach(p => { for(let i=1;i<p.length;i++) rmg.add((p[i][0]+p[i-1][0])/2,(p[i][1]+p[i-1][1])/2,9,[p[i-1],p[i]]); }); const rampD = (x,z) => { let d = 99; for(const [a,b] of rmg.at(x,z)) d = min(d,segD(x,z,a,b)); return d; };
@@ -103,7 +131,10 @@ function* worldSteps(type,seed){
   ev.sort((a,b) => a[0]-b[0]); ev.forEach((e,i) => e[1].ev[e[2]] = i+1); w.lots = lots; w.events = ev; w.CAP = max(1,ev.length); marks.forEach(m => m.at = m.n?max(1,Math.round(min(.96,m.n/1650)**1.15*w.CAP)):0); marks.sort((a,b) => a.at-b.at);
   // A road opens with the first building beside it, together with its way back to the entrance
   E.forEach(e => e.at = e.keep?0:Infinity); lots.forEach(l => l.e.at = min(l.e.at,l.ev[1])); const far = e => min(e.a.d,e.b.d); for(const e of [...E].sort((a,b) => far(b)-far(a))){ if(e.at===Infinity) continue; const n = e.a.d<=e.b.d?e.a:e.b; if(n.pe&&n.pe!==e) n.pe.at = min(n.pe.at,e.at); }
-  const nodeAt = () => { nodes.forEach(n => n.at = Infinity); E.forEach(e => { e.a.at = min(e.a.at,e.at); e.b.at = min(e.b.at,e.at); }); }; for(let k=0;k<3;k++){ nodeAt(); E.forEach(e => { if(e.at===Infinity) e.at = max(e.a.at,e.b.at); }); } nodeAt(); E.forEach(e => { if(e.at===Infinity&&min(e.a.at,e.b.at)<Infinity&&e.p.some(p => C.water(p[0],p[1])>3)) e.at = min(e.a.at,e.b.at); }); nodeAt();
+  const nodeAt = () => { nodes.forEach(n => n.at = Infinity); E.forEach(e => { e.a.at = min(e.a.at,e.at); e.b.at = min(e.b.at,e.at); }); }; nodeAt();
+  // Close a missing block as soon as both junctions are served.
+  for(const e of E) e.at = min(e.at,max(e.a.at,e.b.at));
+  E.forEach(e => { if(e.at===Infinity&&min(e.a.at,e.b.at)<Infinity&&e.p.some(p => C.water(p[0],p[1])>3)) e.at = min(e.a.at,e.b.at); }); nodeAt();
 
   yield;
   // ── Freeway heights: on the ground in open country, lifted over roads, water and each other
@@ -119,7 +150,7 @@ function* worldSteps(type,seed){
     walk.add(P(.07),e.hw+sw,C.car?0:9,e.at); street.add(P(e.w===2?.135:.125),e.hw,kd[C.road===9&&e.w!==2?9:e.w],e.at,0,deg(e.a)>2&&(e.w===2||hash(e.a.id,7)<.22)?half(e.a)+.5:-1,deg(e.b)>2&&(e.w===2||hash(e.b.id,7)<.22)?half(e.b)+.5:-1);
     let run = []; const flush = () => { if(run.length>2) street.add(run,e.hw+.35,C.car?4:9,e.at,.9,-1,-1,.6); run = []; }; for(let s=0;s<=e.len;s+=2.5){ along(e,s,T); if(C.water(T[0],T[1])>-1.2){ run.push([T[0],.05,T[1]]); if(run.length%5===3&&C.water(T[0],T[1])>1) statics.put(T[0],-7,T[1],atan2(T[2],T[3]),e.hw*1.6,6.2,.9,STONE); } else flush(); } flush();
     for(let s=4.6;s<e.len-4.2;s+=1){ if((acc+=1)<4.6) continue; acc = 0; cnt++; along(e,s,T); if(max(abs(T[0]),abs(T[1]))>C.limit*1.2||C.water(T[0],T[1])>-1) continue; const q = cnt%4<2?1:-1, o = e.hw+sw*.6; (cnt%3===1?lamps:trees).push([T[0]-T[3]*o*q,0,T[1]+T[2]*o*q,e.at,atan2(T[3]*q,-T[2]*q)]); if(C.car&&!C.neon&&e.w!==2&&hash(cnt,41)<.5){ const u = e.hw-.45; parked.push([T[0]-T[3]*u*-q,T[1]+T[2]*u*-q,atan2(T[2],T[3])+(q*C.side>0?PI:0),e.at,cnt]); } } }
-  for(const n of nodes){ if(n.at===Infinity||n.d>1e8) continue; const L = n.e.filter(x => x.at<Infinity); if(L.length<2) continue; const h = max(...L.map(x => x.hw)); walk.disc(n.x,.072,n.z,h+sw,C.car?0:9,n.at); street.disc(n.x,.14,n.z,h,L[0].w===6?6:L[0].w===9?9:7,n.at); }
+  for(const n of nodes){ if(n.at===Infinity||n.d>1e8) continue; const L = n.e.filter(x => x.at<Infinity); if(!L.length) continue; const h = max(...L.map(x => x.hw)); walk.disc(n.x,.072,n.z,h+sw,C.car?0:9,n.at); street.disc(n.x,.14,n.z,h,L[0].w===6?6:L[0].w===9?9:7,n.at); }
   const bank = (p,y,hw) => { for(const q of [-1,1]){ const base = high.p.length/3; p.forEach((c,i) => { const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1,nx=-dz/l*q,nz=dx/l*q,g=max(-.3,ground(c[0]+nx*(hw+3),c[1]+nz*(hw+3))),d=y[i]-g,o=d<3.5&&d>.05?d*1.5+.7:0; for(const s of [0,1]){ high.p.push(c[0]+nx*(hw-.1+o*s),s?y[i]-(o?d+.25:.1):y[i]-.05,c[1]+nz*(hw-.1+o*s)); high.n.push(nx*.5,.85,nz*.5); high.u.push(0,i); high.k.push(10,1,-1,-1); high.at.push(0); } if(i){ const k = base+i*2; q>0?high.ix.push(k-2,k-1,k,k-1,k+1,k):high.ix.push(k-2,k,k-1,k-1,k,k+1); } }); } };
   C.hw.forEach((h,i) => { high.add(h.p.map((p,k) => [p[0],h.ys[k],p[1]]),h.h,h.h<4?3:2,0,.7); if(!C.world) bank(h.p,h.ys,h.h); let s = 0; for(let k=1;k<h.p.length;k++){ const a=h.p[k-1],b=h.p[k],d=hypot(b[0]-a[0],b[1]-a[1]); s += d; if(s<15) continue; s = 0; if(max(abs(b[0]),abs(b[1]))>C.limit*1.7) continue; const r = atan2(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/d, uz=(b[1]-a[1])/d, y1 = h.ys[k]; if(hypot(b[0],b[1])<C.limit*1.15) for(const q of [-1,1]) lamps.push([b[0]-uz*q*(h.h-.2),y1,b[1]+ux*q*(h.h-.2),0,atan2(uz*q,-ux*q)]);
       const g = ground(b[0],b[1]); if(y1-g<3.4||roadD(b[0],b[1])<1.4||C.hw.some((o,j) => j!==i&&lineD(b[0],b[1],o.p)<8)) continue; const y = min(0,g); for(const q of h.h<4?[0]:[-.52,.52]) statics.put(b[0]-uz*q*h.h,y,b[1]+ux*q*h.h,r,1.05,y1-.6-y,1.05,STONE); statics.put(b[0],y1-1.2,b[1],r,h.h*1.65,.6,1.3,STONE); } });
