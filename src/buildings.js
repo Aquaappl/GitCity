@@ -1,9 +1,9 @@
 // ───────── Buildings ─────────
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
-function buildLot(l,N,w){
+function buildLot(l,N,w,head){
   let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!v) return;
-  const C = W.C, g = still?1:clamp((N-l.ev[v]+1)/w,0,1), ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
+  const C = W.C, g = anim&&l.ev[v]>whole?clamp((head-l.ev[v]+1)/w,0,1):1, ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
   const B = (lx,y,lz,sx,sy,sz,col,st=0,sd=seed) => W.boxes.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot,sx,max(.01,sy),sz,col,sd,st);
   const T = (lx,lz,k) => { const h = hash(id*9+k,33), e = (.7+h*.45)*(v>1?1:ease); if(!C.world) W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,e,e*1.15,e,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); };
   built++; const floors = FLOORS[v]; pop += l.park?0:v<2?3:C.style==="edo"||C.style==="past"?v*7:C.style==="space"?v*4:floors*(l.com?6:9);
@@ -29,13 +29,14 @@ function buildLot(l,N,w){
   // No entry fits: a plain block, so that a lot never stays empty
   const h = min(FLOORS[v],4)*FH*ease; if(l.park){ built--; B(0,0,0,w0*.9,.12,l.d*.9,GRASS); T(0,0,1); } else { B(0,0,0,w0*.86,h,l.d*.76,pick(C.flat,q),1); B(0,h,0,w0*.4,.5,1.2,STONE); }
 }
-// Rebuild every instance for growth step N; w is how many steps one construction animation lasts
-function rebuild(N,w){
+// Rebuild every instance for growth step N; w is how many steps one construction animation lasts.
+// head is N while the town grows, then runs w steps further, so that the last buildings are finished too
+function rebuild(N,w,head){
   const L = [W.boxes,W.cyls,W.posts,W.roofs,W.hips,W.squares,W.east,W.domes,W.vaults,...W.lofts,W.lotTrees]; for(const i of L) i.n = 0; pop = built = 0;
-  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w); }
+  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w,head); }
   if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
   W.streetTrees.m.count = upto(W.trees,p => p[3]<=N); const lamps = upto(W.lamps,p => p[3]<=N); W.poles.m.count = W.pools.m.count = lamps; W.bulbs.geometry.setDrawRange(0,lamps); W.parkedM.m.count = upto(W.parked,p => p[3]<=N); W.wildM.forEach((m,k) => m.m.count = upto(W.wild[k],p => p[3]>N));
-  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at?1-(1-clamp((N-m.at)/max(4,w*3),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
+  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
   renderer.shadowMap.needsUpdate = true;
 }
 let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"),2600); }
