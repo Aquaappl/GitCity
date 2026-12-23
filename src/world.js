@@ -20,8 +20,9 @@ function* worldSteps(type,seed){
   // ── Terrain height
   const bump = (x,z) => { let h = 0; for(const [px,pz,r,H,k] of C.peaks||[]){ const d = hypot(x-px,z-pz)/r; if(d>=1.25) continue; const a = atan2(z-pz,x-px), rid = 1+.22*(vnoise(a*4+9,d*5+px)-.5)+.1*(vnoise(x/9,z/9)-.5); if(k===2) h = max(h,H*smooth(1.05,.62,d*rid)); else { const v = max(0,1-d*rid*.92); h = max(h,k===1?H*(d<.1?.86+1.4*d:v**1.55):H*smooth(0,1,v)**.95); } } return h; };
   const crater = (x,z) => { if(!C.craters) return 0; let h = 0; for(const [s,k] of [[95,1],[38,.45]]){ const i=floor(x/s),j=floor(z/s); for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ const q=(i+a)*733+(j+b)*91, cx=(i+a+.2+.6*hash(q,1))*s, cz=(j+b+.2+.6*hash(q,2))*s, r=s*(.12+.26*hash(q,3)), d=hypot(x-cx,z-cz)/r; if(d<1.7) h += r*.2*k*(d<1?-1+1.5*d*d:.5*(1-smooth(1,1.7,d))); } } return h*C.craters*smooth(C.limit*.86,C.limit*1.15,hypot(x,z)); };
-  const ground = w.ground = (x,z) => { const r = hypot(x,z), wd = C.water(x,z), k = C.hillAt?C.hillAt(x,z):smooth(C.limit+30,C.limit+280,r);
+  let ground = (x,z) => { const r = hypot(x,z), wd = C.water(x,z), k = C.hillAt?C.hillAt(x,z):smooth(C.limit+30,C.limit+280,r);
     let h = k<=0||!C.hill?0:k*(.25+.75*((vnoise(x/110+5+seed%50,z/110)*.7+vnoise(x/42,z/42+8)*.3)**1.3))*C.hill*(1+.12*(vnoise(x/14,z/14)-.5)); h = max(h,bump(x,z)); if(h>0) h *= smooth(4,60,hwDfar(x,z))*smooth(-3,-46,wd); h += crater(x,z); return wd>-6?lerp(h,-7,smooth(-1.2,6,wd)):h; };
+  let terrain;
   const flat = (x,z) => ground(x,z)<1.1;
   { const n = innerWidth<700?250:380, E0 = 1400, g = new THREE.PlaneGeometry(2,2,n,n).rotateX(-PI/2), p = g.attributes.position, c = new Float32Array(p.count*3), G = (C.land||(C.dry?["#8a8a52","#a3945f","#74783f","#b59f73"]:["#687f47","#808f52","#4c653a","#8f8566"])).map(lin), B = ["#687f47","#7a8d4c","#52703a"].map(lin);
     for(let i=0;i<p.count;i++){ let x=p.getX(i),z=p.getZ(i); const f = v => Math.sign(v)*(abs(v)*.36+abs(v)**3*.64)*E0; const cell = abs(f(x+2/n)-f(x)), cz_ = abs(f(z+2/n)-f(z)); x = f(x); z = f(z); if(!dry&&max(abs(x),abs(z))<700){ const wd = C.water(x,z)-.85, m = max(cell,cz_); if(abs(wd)<m*.72){ const h = .4, gx = C.water(x+h,z)-C.water(x-h,z), gz = C.water(x,z+h)-C.water(x,z-h), L = hypot(gx,gz); if(L>.2){ x -= clamp(gx/L*wd,-cell*.46,cell*.46); z -= clamp(gz/L*wd,-cz_*.46,cz_*.46); } } } const y = ground(x,z); p.setXYZ(i,x,y,z); const a=vnoise(x/55,z/55),b=vnoise(x/17,z/17+40),gr = C.green?C.green(x,z):0; for(let k=0;k<3;k++) c[i*3+k] = y<-.6?G[3][k]:lerp(lerp(lerp(G[0][k],G[1][k],b),G[2][k],smooth(.35,.75,a)),lerp(B[0][k],B[2][k],a),gr); }
@@ -39,6 +40,7 @@ function* worldSteps(type,seed){
         ${C.world?"":`{float tw=smoothstep(1.,.55,(length(q-vec2(${C.hubs[0][0].toFixed(1)},${C.hubs[0][1].toFixed(1)}))+26.*(nn(q*.05)-.5))/(${(C.limit*.95).toFixed(1)}*sqrt(uTown)+1.))*step(-.4,vW.y)*(1.-smoothstep(.6,2.,vW.y));vec3 ec=${C.style==="past"||C.style==="edo"?"vec3(.33,.265,.185)":"vec3(.19,.19,.17)"};diffuseColor.rgb=mix(diffuseColor.rgb,ec*(.7+.45*nn(q*.9)+.25*nn(q*4.)),tw*smoothstep(${C.style==="past"||C.style==="edo"?".3,.55":".45,.7"},nn(q*.16+7.)*.7+nn(q*.6)*.3)*.85);}`}
         float sl=1.-normalize(vG).y;vec3 rk=${rock}*(.6+.7*nn(vec2(q.x+q.y,vW.y*2.)*.6))*(.8+.4*nn(vW.yy*3.+q*.3));diffuseColor.rgb=mix(diffuseColor.rgb,rk,smoothstep(.2,.42,sl+.12*(nn(q*.4)-.5))*step(.5,vW.y));
         float sn=max(uSnow*smoothstep(.62,.3,sl),${C.snowline?`smoothstep(${C.snowline.toFixed(1)},${(C.snowline+22).toFixed(1)},vW.y+14.*(nn(q*.09)-.5))*smoothstep(.6,.36,sl)`:"0."});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.73)*(.9+.16*nn(q*.7)+.08*nn(q*2.6)),sn*smoothstep(-1.,-.7,vW.y));`); };
+    terrain = g;
     const t = new THREE.Mesh(g,m); t.receiveShadow = true; root.add(t); U.uLand.value.setRGB(G[0][0]*.8,G[0][1]*.8,G[0][2]*.8); }
   if(!dry){ const m = new THREE.MeshStandardMaterial({color:C.lagoon?0x2a7380:C.geo?0x1d414d:0x28484f,roughness:.07,metalness:0,envMapIntensity:1.3}); m.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.uniforms.uWet = U.uWet; s.uniforms.uCalm = U.uCalm; s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=position;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vW;uniform float uTime,uWet,uCalm;${NOISE}float wv(vec2 p){return nn(p*.5+uTime*vec2(.25,.1))*.6+nn(p*1.3-uTime*vec2(.2,.3))*.3+nn(p*3.1+uTime*.4)*.12;}`)
@@ -106,6 +108,34 @@ function* worldSteps(type,seed){
   const nodeAt = () => { nodes.forEach(n => n.at = Infinity); E.forEach(e => { e.a.at = min(e.a.at,e.at); e.b.at = min(e.b.at,e.at); }); }; for(let k=0;k<3;k++){ nodeAt(); E.forEach(e => { if(e.at===Infinity) e.at = max(e.a.at,e.b.at); }); } nodeAt(); E.forEach(e => { if(e.at===Infinity&&min(e.a.at,e.b.at)<Infinity&&e.p.some(p => C.water(p[0],p[1])>3)) e.at = min(e.a.at,e.b.at); }); nodeAt();
 
   yield;
+  // Streets have a fixed elevation. Grade the surrounding terrain far enough
+  // back to keep coarse terrain triangles from covering the pavement.
+  const cuts = new Grid(20);
+  for(const e of E) if(e.at<Infinity){
+    for(let i=1;i<e.p.length;i++){
+      const a=e.p[i-1], b=e.p[i];
+      cuts.add((a[0]+b[0])/2,(a[1]+b[1])/2,(e.L[i]-e.L[i-1])/2+e.hw+19,[a,b,e.hw]);
+    }
+  }
+  const graded = (x,z,y) => {
+    if(y<=0) return y;
+    let d = Infinity;
+    for(const [a,b,r] of cuts.at(x,z)) d = min(d,segD(x,z,a,b)-r);
+    const margin = innerWidth<700?9:6;
+    return y*smooth(margin,margin+10,d);
+  };
+  const pos = terrain.attributes.position;
+  let changed = false;
+  for(let i=0;i<pos.count;i++){
+    const y = pos.getY(i);
+    if(y<=0) continue;
+    const h = graded(pos.getX(i),pos.getZ(i),y);
+    if(h<y){ pos.setY(i,h); changed = true; }
+  }
+  if(changed) terrain.computeVertexNormals();
+  const naturalHeight = ground;
+  ground = w.ground = (x,z) => graded(x,z,naturalHeight(x,z));
+
   // ── Freeway heights: on the ground in open country, lifted over roads, water and each other
   C.hw.forEach((h,hi) => { const G = h.p.map(p => max(0,ground(p[0],p[1]))); h.G = G; h.ys = h.p.map((p,i) => { if(h.closed&&h.y>7||h.up) return h.y; let y = G[i]+.4; if(C.water(p[0],p[1])>-3) y = max(y,3.6); if(roadD(p[0],p[1])<h.h+1.4) y = max(y,G[i]+min(h.y,5.5)); for(const c of ix) if(c.h===h&&hypot(p[0]-c.x,p[1]-c.z)<13) y = max(y,5.5); for(const m of meets){ const d = hypot(p[0]-m.x,p[1]-m.z); if(d<15&&(m.B===h)) y = max(y,G[i]+(m.A.closed||m.A.up||m.A.y>7?h.y+4:7.2)); } return y; });
     for(let k=0;k<2;k++){ const n = h.p.length, sl = .062; for(let i=1;i<n;i++) h.ys[i] = max(h.ys[i],h.ys[i-1]-sl*(h.L[i]-h.L[i-1])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); for(let i=n-2;i>=0;i--) h.ys[i] = max(h.ys[i],h.ys[i+1]-sl*(h.L[i+1]-h.L[i])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); }
