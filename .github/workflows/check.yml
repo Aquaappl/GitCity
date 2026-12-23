@@ -18,7 +18,7 @@ jobs:
       - run: node tools/check/check.mjs .
       - run: |
           for tz in UTC Asia/Tokyo America/Los_Angeles; do
-            TZ=$tz GITCITY=. node --test tools/check/rules.test.mjs
+            TZ=$tz GITCITY=. node --test tools/check/rules.test.mjs tools/check/load.test.mjs
           done
   # Slow: every town, laid out and drawn without a browser. Started by hand only
   towns:

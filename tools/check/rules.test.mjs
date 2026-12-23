@@ -15,7 +15,7 @@ function world(now, days, {diff = 5, cap = 1000, idle = "auto"} = {}){
   const X = new Function("document", "matchMedia", "innerWidth", "location", "Date", "W", "given", "save", "read", `${src}
     digest(given); tally();
     return {damage, tally, effective, missing, target, toCommits, need, dayNo, NEED, DAMAGE, RANKS, get p(){ return progress; }, get streak(){ return streak; }, get idle(){ return idle; }, get total(){ return total; }, get recent(){ return recent; }, get yearly(){ return yearly; }, add(n){ extra += n; tally(); }}`)
-    ({getElementById: i => fields[i]}, () => ({matches: true}), 1200, {protocol: "file:"}, Clock, {C: {diff}, CAP: cap}, {user: "x", days}, () => {}, () => null);
+    ({getElementById: i => fields[i]}, () => ({matches: true}), 1200, {protocol: "file:", pathname: "/"}, Clock, {C: {diff}, CAP: cap}, {user: "x", days}, () => {}, () => null);
   X.W = {diff}; return X;
 }
 const run = (from, n, c = 1) => Array.from({length: n}, (_, i) => [iso(num(from) + i), c]), near = (x, y, m) => assert.ok(Math.abs(x - y) < 1e-6, `${m || ""} ${x} is not ${y}`);

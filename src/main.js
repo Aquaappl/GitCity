@@ -50,17 +50,20 @@ const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), tar
 const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
 function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
 let copyDay = null;                                         // the day of the copy that is shown when loading fails
-// The days as [day number, commits] in order, or null if this is no history. Single broken rows are left out
-const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.filter(Array.isArray), ok = rows.map(x => [dayNo(String(x[0])),+x[1]]).filter(x => isFinite(x[0])&&isFinite(x[1])); return ok.length||!rows.length&&d.days.every(x => x===null)?ok.filter(x => x[1]>0).sort((a,b) => a[0]-b[0]):null; };
-// Without a published data.json there is a sample town. If a published one cannot be read, the last good copy, or a message
-async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
+// The days as [day number, contributions] in order, or null if this is no history. No day at all is a history; a single broken row spoils the file, because a town with days missing would look like a loss
+const dayOf = s => { if(typeof s!=="string"||!/^\d{4}-\d\d?-\d\d?$/.test(s)) return NaN; const n = dayNo(s), t = new Date(n*864e5); return t.getUTCMonth()+1===+s.split("-")[1]?n:NaN; };
+const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.map(x => Array.isArray(x)&&Number.isSafeInteger(x[1])&&x[1]>=0?[dayOf(x[0]),x[1]]:[NaN]); return rows.some(x => isNaN(x[0]))?null:rows.filter(x => x[1]).sort((a,b) => a[0]-b[0]); };
+// The last good copy, kept apart for every folder: other projects can share the origin
+const copyKey = "town-data:"+(location.pathname||"").replace(/[^/]*$/,""), copy = () => { try{ const c = JSON.parse(read(copyKey)); return readDays(c)&&Number.isSafeInteger(c.day)?c:null; }catch(e){ return null; } };
+// Without a published data.json there is a sample town, if there never was another. If the file cannot be read, the last good copy, or a message
+async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return copy()?null:sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
 async function load(){
-  const d = await fetchData(); if(d) return d; try{ const c = JSON.parse(read("town-data")); if(readDays(c)&&isFinite(c.day)) return c; }catch(e){}
+  const d = await fetchData()||copy(); if(d) return d;
   const p = document.createElement("div"); p.id = "err"; p.className = "hud"; p.setAttribute("role","alert"); p.append(tr("failed"),retry()); document.body.append(p); return new Promise(() => {});
 }
 function retry(){ const b = document.createElement("button"); b.textContent = tr("retry"); b.onclick = async () => { b.disabled = true; if(await fetchData()) location.reload(); b.disabled = false; }; return b; }
 function digest(d){
-  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save("town-data",JSON.stringify({user:d.user,days:d.days,day:today()}));
+  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
   const now = copyDay??today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
   recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
 }
