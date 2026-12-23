@@ -115,13 +115,6 @@ const plant = (h,x,y,z,sx,sz,k=0) => {
   h.B(x-s*sx*.22,y,z-sz*.1,min(1,sx*.24),.42,.55,"#a4a8a7");
   if(h.r(63+k)>.45) h.B(x-s*sx*.12,y,z+sz*.22,.5,.34,.46,"#8f9392");
   if(h.r(64+k)>.65) h.P(x+s*sx*.32,y,z+sz*.1,.05,1.5,"#73787a");
-  // A raised coping frames the inset roof on larger blocks.
-  if(sx>3 && sz>3){
-    for(const side of [-1,1]){
-      h.B(x,y,z+side*(sz-.1)/2,sx,.16,.1,"#a7a59c");
-      h.B(x+side*(sx-.1)/2,y,z,.1,.16,sz-.2,"#a7a59c");
-    }
-  }
 };
 const crown = (h,x,y,z,sx,sz,c="#7d8487") => { const q = h.r(66), t = .9+h.r(67)*.8; h.B(x,y,z,sx*.8,t,sz*.76,c,54,S(h,0,0,9)); if(q<.22&&min(sx,sz)>3){ h.O(x,y+t+.12,z,min(sx,sz)*.7,.12,"#666c6e"); h.O(x,y+t+.2,z,min(sx,sz)*.5,.06,"#8b918f"); h.B(x,y+t+.26,z,.12,.03,.8,"#c9c7bd"); } else { for(const a of [-1,1]) h.O(x+a*sx*.18,y+t-.1,z+sz*.1,min(.9,sx*.22),.42,"#9aa0a0"); h.B(x+sx*.1,y+t-.05,z-sz*.2,sx*.3,.5,sz*.18,"#8a8f90"); if(q>.72) h.P(x-sx*.2,y+t,z-sz*.18,.1,2.4+h.v*.45,"#8f9496"); } };
 const awn = (h,x,y,z,sx,c,dp=.75) => h.SL(x,y,z+dp/2,sx,.05,dp,-.36,c);
