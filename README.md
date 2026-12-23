@@ -101,6 +101,7 @@ npx serve dist
 | --- | --- |
 | `.github/workflows/deploy.yml` | Runs every six hours and after every change on `main`: builds the page, fetches the history, publishes both |
 | `tools/history.sh` | Fetches the contributions of one user from GitHub |
+| `tools/check/` | Checks for pull requests: build, translations, growth rules, all towns without a browser |
 | `build.mjs` | Joins `src/` into `dist/index.html` |
 | `src/page.html` | The page around the town: panels, buttons, styles |
 | `src/settings.js` | Difficulty, weather, trains, damage after breaks, default town, small helpers |
