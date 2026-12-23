@@ -49,18 +49,66 @@ function setFleet(N,recent){
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
   for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
 }
+// Small street users follow open blocks. Buses use the local vehicle routing.
+function streetLife(t,N,flood){
+  if(W.C.types!=="modern"||!W.C.car) return;
+  if(!W.life){
+    const edges=W.edges.filter(e=>e.len>17&&e.at<Infinity).sort((a,b)=>a.at-b.at);
+    const mesh=new Inst(W.root,unitBox(),new THREE.MeshStandardMaterial(),1800,false,false);
+    const wheels=new Inst(W.root,new THREE.TorusGeometry(.14,.024,4,10).rotateY(PI/2),mesh.m.material,160,false,false);
+    W.life={mesh,wheels,edges};
+  }
+  const {mesh,wheels,edges}=W.life;
+  mesh.n=wheels.n=0;
+  if(flood) return;
+  let count=0;
+  for(const e of edges){
+    if(e.at>N||count>=150) break;
+    if(hypot(camera.position.x-e.a.x,camera.position.z-e.a.z)>115+e.len||camera.position.y>130) continue;
+    const bike=e.i%3===0, span=e.len-9, p=(t*(bike?2.4:.85)+hash(e.i,74)*2*span)%(2*span);
+    const dir=p<span?1:-1;
+    const [x,z,u,v]=along(e,4.5+min(p,2*span-p),P4);
+    if(W.C.water(x,z)>-1) continue;
+    const r=atan2(u*dir,v*dir), off=W.C.side*(bike?e.hw-.21:e.hw+.33);
+    const X=x+v*dir*off,Z=z-u*dir*off,y=bike?.47:.35;
+    mesh.put(X,y,Z,r,.21,.29,.15,PEOPLE[e.i%PEOPLE.length]);
+    mesh.put(X,y+.3,Z,r,.15,.16,.15,hex("#bd9271"));
+    for(const q of [-1,1]){
+      const stride=bike?.07:.09;
+      const d=q*stride*sin(7*t+e.i);
+      mesh.put(X+q*v*.055+u*d,y-.25,Z-q*u*.055+v*d,r,.075,.25,.09,hex("#293041"));
+      if(bike) wheels.put(X+q*u*.32,.28,Z+q*v*.32,r,1,1,1,hex("#242428"));
+    }
+    if(bike) mesh.put(X,.36,Z,r,.08,.08,.68,hex("#b35430"));
+    count++;
+  }
+}
+function cityBus(c){
+  const {mesh}=W.life, {x,z,r}=c;
+  mesh.put(x,.29,z,r,.91,.42,3.4,hex("#167e89"));
+  mesh.put(x,.71,z,r,.89,.44,3.35,hex("#263846"));
+  mesh.put(x,1.15,z,r,.92,.11,3.41,hex("#e6e1cb"));
+  for(const d of [-1.17,1.17]){
+    mesh.put(x+sin(r)*d,.15,z+cos(r)*d,r,.95,.32,.39,hex("#202122"));
+  }
+  for(const d of [-.8,0,.8]) mesh.put(x+sin(r)*d,.7,z+cos(r)*d,r,.91,.46,.06,hex("#b6b9ab"));
+}
+
 const P0 = [0,0,0], P1 = [0,0,0], P4 = [0,0,0,0];
 function drive(t,dt){
   const C = W.C, cars = W.cars, beams = W.beams, N = U.uN.value, night = U.uLit.value>.05&&C.car, flood = disaster.kind==="flood"&&disaster.power>.4; cars.n = beams.n = 0; if(W.drones) W.drones.n = 0;
   const put = (x,y,z,r,c,pt=0,k=1) => { const a = C.car?(c.big?1.35:1)*k:(.85+c.f*.25), b = C.car&&c.big&&!c.air?1.5:1; cars.put(x,y,z,r,a,a*b,a*b,C.car?c.col:PEOPLE[c.k%PEOPLE.length],0,0,pt); if(night){ const u = sin(r), w = cos(r); beams.put(x+u*2.6,y+.13,z+w*2.6,r,2.2,1,4.4,c.air?[.3,.5,.7]:[.9,.82,.6]); beams.put(x-u*1.1,y+.42,z-w*1.1,r,1,1,1,[1,.06,.03]); } else if(!C.car&&U.uLit.value>.3&&c.k%3===0) beams.put(x+.2,y+.12,z,0,1.6,1,1.6,[.9,.45,.15]); };
+  streetLife(t,N,flood);
   for(const c of fleet){
     if(c.p){ const s = c.s+t*c.v*c.f; c.p.at(s,P0); c.p.at(s+.9,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2]; if(hypot(dx,dz)>3) continue; if(c.air){ W.drones.put(P0[0],P0[1],P0[2],atan2(dx,dz),1.15,1.15,1.15,[1,1,1]); if(night) beams.put(P0[0],P0[1]-.3,P0[2],0,1.1,1,1.1,[.6,.8,1]); continue; } let k = 1; const q = ((s%c.p.len)+c.p.len)%c.p.len; if(c.fade) k = clamp(min(q,c.p.len-q)/3,.01,1); put(P0[0],P0[1]+(C.neon&&!c.air?.25:0),P0[2],atan2(dx,dz),c,(P1[1]-P0[1])/.9,k); continue; }
     // In town, vehicles wander from road to road, using only the ones that are open
     c.s += dt*c.v*c.f; if(c.s>c.e.len){ const n = c.dir>0?c.e.b:c.e.a; let o = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b); if(!o.length) o = [c.e]; const e = o[floor(Math.random()*o.length)]; c.s = 0; c.dir = e===c.e?-c.dir:e.a===n?1:-1; c.e = e; }
     if(flood) continue; const e = c.e; along(e,c.dir>0?c.s:e.len-c.s,P4); const ux = P4[2]*c.dir, uz = P4[3]*c.dir, o = C.car?(e.w===2?(c.k%2?.85:2.2):.72)*-C.side:c.off, tx = P4[0]-uz*o, tz = P4[1]+ux*o;
     if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?5:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*7)); }
-    put(c.x,C.neon?.4:.15,c.z,c.r,c);
+    if(W.life&&c.k%16===0) cityBus(c);
+    else put(c.x,C.neon?.4:.15,c.z,c.r,c);
   }
+  if(W.life){ W.life.mesh.done(); W.life.wheels.done(); }
   W.train.n = 0; if(W.drones) W.drones.done();
   if(W.rail) for(let i=0;i<trains;i++) for(let k=0;k<coaches;k++){ const s = i*(W.rail.loop?1:2)*W.rail.len/trains+t*9-k*5; if(!W.rail.loop){ const a = ((s%(2*W.rail.len))+2*W.rail.len)%(2*W.rail.len), b = a>W.rail.len?2*W.rail.len-a:a; if(b<2.6||b>W.rail.len-2.6) continue; } W.rail.at(s,P0); W.rail.at(s+1,P1); const r = atan2(P1[0]-P0[0],P1[2]-P0[2]); W.train.put(P0[0],P0[1]+(C.neon?.35:.12),P0[2],r,1.55,1.65,4.8,C.neon?[.9,.94,.96]:[.8,.82,.83],C.railCol,5,P1[1]-P0[1]); if(!k&&U.uLit.value>.05) beams.put(P0[0]+sin(r)*4,P0[1]+.15,P0[2]+cos(r)*4,r,2.6,1,6,[1,.92,.7]); }
   // Towns without a railway get a parade for a commit streak
