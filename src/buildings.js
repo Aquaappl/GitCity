@@ -51,12 +51,16 @@ function setFleet(N,recent){
 }
 const P0 = [0,0,0], P1 = [0,0,0], P4 = [0,0,0,0];
 function drive(t,dt){
+  updateJunctions(t,U.uN.value);
   const C = W.C, cars = W.cars, beams = W.beams, N = U.uN.value, night = U.uLit.value>.05&&C.car, flood = disaster.kind==="flood"&&disaster.power>.4; cars.n = beams.n = 0; if(W.drones) W.drones.n = 0;
   const put = (x,y,z,r,c,pt=0,k=1) => { const a = C.car?(c.big?1.35:1)*k:(.85+c.f*.25), b = C.car&&c.big&&!c.air?1.5:1; cars.put(x,y,z,r,a,a*b,a*b,C.car?c.col:PEOPLE[c.k%PEOPLE.length],0,0,pt); if(night){ const u = sin(r), w = cos(r); beams.put(x+u*2.6,y+.13,z+w*2.6,r,2.2,1,4.4,c.air?[.3,.5,.7]:[.9,.82,.6]); beams.put(x-u*1.1,y+.42,z-w*1.1,r,1,1,1,[1,.06,.03]); } else if(!C.car&&U.uLit.value>.3&&c.k%3===0) beams.put(x+.2,y+.12,z,0,1.6,1,1.6,[.9,.45,.15]); };
   for(const c of fleet){
     if(c.p){ const s = c.s+t*c.v*c.f; c.p.at(s,P0); c.p.at(s+.9,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2]; if(hypot(dx,dz)>3) continue; if(c.air){ W.drones.put(P0[0],P0[1],P0[2],atan2(dx,dz),1.15,1.15,1.15,[1,1,1]); if(night) beams.put(P0[0],P0[1]-.3,P0[2],0,1.1,1,1.1,[.6,.8,1]); continue; } let k = 1; const q = ((s%c.p.len)+c.p.len)%c.p.len; if(c.fade) k = clamp(min(q,c.p.len-q)/3,.01,1); put(P0[0],P0[1]+(C.neon&&!c.air?.25:0),P0[2],atan2(dx,dz),c,(P1[1]-P0[1])/.9,k); continue; }
     // In town, vehicles wander from road to road, using only the ones that are open
-    c.s += dt*c.v*c.f; if(c.s>c.e.len){ const n = c.dir>0?c.e.b:c.e.a; let o = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b); if(!o.length) o = [c.e]; const e = o[floor(Math.random()*o.length)]; c.s = 0; c.dir = e===c.e?-c.dir:e.a===n?1:-1; c.e = e; }
+    const signal = c.dir>0?c.e.endSignal:c.e.startSignal;
+    const limit = signal?.red?c.e.len-signal.stop-1:Infinity;
+    if(c.s>limit) c.s += dt*c.v*c.f; else c.s = min(limit,c.s+dt*c.v*c.f);
+    if(c.s>c.e.len){ const n = c.dir>0?c.e.b:c.e.a; let o = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b); if(!o.length) o = [c.e]; const e = o[floor(Math.random()*o.length)]; c.s = 0; c.dir = e===c.e?-c.dir:e.a===n?1:-1; c.e = e; }
     if(flood) continue; const e = c.e; along(e,c.dir>0?c.s:e.len-c.s,P4); const ux = P4[2]*c.dir, uz = P4[3]*c.dir, o = C.car?(e.w===2?(c.k%2?.85:2.2):.72)*-C.side:c.off, tx = P4[0]-uz*o, tz = P4[1]+ux*o;
     if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?5:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*7)); }
     put(c.x,C.neon?.4:.15,c.z,c.r,c);
@@ -68,3 +72,62 @@ function drive(t,dt){
   cars.done(); beams.done(); W.train.done();
 }
 const PEOPLE = ["#4a5a78","#7a3a30","#5a6b48","#c9b48a","#8a7a9a","#3a3f4a","#a8764a"].map(lin);
+
+// Split avenue traffic into two phases. Distances are measured back from the node.
+function updateJunctions(t,N){
+  if(W.C.types!=="modern"||!W.C.car) return;
+  if(!W.signals){
+    const arms = [];
+    for(const n of W.nodes){
+      if(n.e.length<3||!n.e.some(e=>e.w===2)) continue;
+      const axis = n.e.find(e=>e.w===2);
+      const [,,ax,az] = along(axis,n===axis.a?0:axis.len,P4);
+      for(const e of n.e){
+        if(e.len<15||e.at===Infinity) continue;
+        const dir = n===e.b?1:-1, stop = 5.8;
+        const [x,z,u,v] = along(e,dir>0?e.len-stop:stop,P4);
+        if(W.C.water(x,z)>-1) continue;
+        const arm = {n,e,x,z,stop,r:atan2(u*dir,v*dir),phase:abs(ax*u+az*v)<.7?8:0};
+        arms.push(arm);
+        e[dir>0?"endSignal":"startSignal"] = arm;
+      }
+    }
+    W.signals = {arms, poles:new Inst(W.root,unitBox(),new THREE.MeshStandardMaterial(),arms.length*12,false,false),
+      lights:new Inst(W.root,unitBox(),new THREE.MeshBasicMaterial(),arms.length,false,false)};
+  }
+  const {arms,poles,lights} = W.signals, side = W.C.side;
+  const tick = floor(t);
+  if(W.signals.tick===tick && W.signals.step===N) return;
+  W.signals.tick=tick;
+  W.signals.step=N;
+  poles.n=lights.n=0;
+  for(const a of arms){
+    const {n,e,x,z,r} = a;
+    a.red=false;
+    const open = n.e.filter(q=>q.at<=N);
+    if(e.at>N||open.length<3||!open.some(q=>q.w===2)) continue;
+    const phase = (tick+a.phase+n.id%16)%16;
+    a.red=phase>=7;
+    const c=cos(r),s=sin(r), edge=side*(e.hw+.33);
+    const put=(mesh,l,y,d,w,h,b,col,turn=0)=>mesh.put(x+c*l+s*d,y,z-s*l+c*d,r+turn,w,h,b,hex(col));
+    put(poles,edge,.07,0,.075,2.3,.075,"#41484b");
+    put(poles,edge,1.69,0,.28,.73,.22,"#24292b");
+    put(lights,edge,phase<6?1.76:phase<7?1.98:2.2,-.12,.16,.15,.04,phase<6?"#36edab":phase<7?"#ffbd36":"#ff4234");
+    put(poles,side*e.hw/2,.151,0,e.hw-.12,.012,.14,"#deded7");
+    if(e.w!==2||e.len<22) continue;
+    // Use the two existing lanes. Only paint turns that have an open exit.
+    for(const q of [-1,1]){
+      if(!open.some(b=>{
+        if(b===e) return false;
+        const sign=b.a===n?1:-1;
+        const [,,u,v]=along(b,sign>0?0:b.len,P4);
+        return sign*(u*c-v*s)*q>.7;
+      })) continue;
+      const lane = side*(side===q?2.27:.8);
+      put(poles,lane,.15,-1.9,.09,.012,1,"#deded7");
+      put(poles,lane+q*.18,.15,-1.44,.42,.012,.09,"#deded7");
+      for(const k of [-1,1]) put(poles,lane+q*.3,.15,-1.44+k*.09,.08,.012,.3,"#deded7",-k*q*.8);
+    }
+  }
+  poles.done(); lights.done();
+}
