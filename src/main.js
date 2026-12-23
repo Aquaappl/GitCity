@@ -120,7 +120,7 @@ function step(dt,real=dt){
 }
 let prev = 0;
 function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
-  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.4),raw>.1?.15:.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on slow devices
+  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
   step(min(raw,.1),min(raw,1.5)); }
 
 // ───────── Controls ─────────
