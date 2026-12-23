@@ -150,6 +150,11 @@ function* worldSteps(type,seed){
       cuts.add((a[0]+b[0])/2,(a[1]+b[1])/2,(e.L[i]-e.L[i-1])/2+e.hw+19,[a,b,e.hw]);
     }
   }
+  // Lots at the foot of a hill are level too
+  for(const l of lots){
+    const h=max(0,l.w-l.d)/2, u=cos(l.rot)*h, v=-sin(l.rot)*h, q=h+l.d/2+4;
+    if([-q,0,q].some(i => [-q,0,q].some(j => ground(l.x+i,l.z+j)>0))) cuts.add(l.x,l.z,q+16,[[l.x-u,l.z-v],[l.x+u,l.z+v],l.d/2+1]);
+  }
   const graded = (x,z,y) => {
     if(y<=0) return y;
     let d = Infinity;
