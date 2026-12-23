@@ -11,7 +11,7 @@ const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
 renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
-const U = {uN:{value:0},uLit:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
+const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
 // Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank
@@ -93,7 +93,7 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
   s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;")
    .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uTime,uSnow,uSigns;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -134,12 +134,14 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
           else if(st==12.){win=bx(fx,.38,.62,wx)*bx(fy,.45,.75,wy)*step(.45,h3(vec3(ci,fl,vS.x*7.+face)));avg=.05;}
           else{win=bx(fx,.2,.8,wx)*bx(fy,.28,.82,wy);avg=.32;shade=bx(fy,.72,.82,wy);}
           bool off=st==2.||st==3.||st==7.||st==14.${FACADE.filter(f => f.office).map(f => `||st==${f.id}.`).join("")};
-          float on=step(h3(vec3(ci+face*17.,fl,vS.x*91.)),uLit*(off?.5:.52)),tone=h3(vec3(ci+face*5.,fl+9.,vS.x*37.));
+          // After midnight offices are dark but for a few floors
+          float open_=off?mix(1.,step(.87,h3(vec3(fl,vS.x*53.,7.)))*1.2+.1,uLate):1.;
+          float on=step(h3(vec3(ci+face*17.,fl,vS.x*91.)),uLit*(off?.5:.52)*open_),tone=h3(vec3(ci+face*5.,fl+9.,vS.x*37.));
           vec3 lc=off?mix(vec3(1.,.7,.34),vec3(.74,.86,1.),step(.72,tone)):mix(vec3(1.,.5,.16),vec3(1.,.72,.36),tone);
           float cur=st==1.||st==9.||st==11.?step(fy,.8-.5*step(.6,tone)):1.,wash=.85;
           if(st==4.&&fl<.5){win=bx(fract(cx*.5),.05,.95,wx*.5)*bx(fy,.08,.66,wy);shade=0.;on=step(.01,uLit)*step(h3(vec3(vS.x*77.,3.,1.)),uLit*1.3);wash=1.25;
             float sg=bx(fy,.7,.96,wy);vec3 sc=.5+.5*cos(6.283*(vS.x*7.+vec3(0.,.33,.67)));sc=mix(vec3(dot(sc,vec3(.33))),sc,.55);diffuseColor.rgb=mix(diffuseColor.rgb,uSigns>.5?sc*.42:vec3(.1,.065,.042)*(.8+.5*nn(vec2(u*5.,1.))),sg*(uSigns>.5?step(.3,fract(vS.x*17.)):1.));em+=sc*sg*uLit*.7*uSigns*step(.3,fract(vS.x*17.));}
-          win=mix(win,avg,far);on=mix(on,uLit*.5,far);
+          win=mix(win,avg,far);on=mix(on,uLit*.5*(off?mix(1.,.26,uLate):1.),far);
           float rw=w/cols;vec3 dl=vec3(dot(vV,vAx),vV.y,dot(vV,vAz)),rd=sd?vec3(dl.z,dl.y,-sign(vNn.x)*dl.x):vec3(dl.x,dl.y,-sign(vNn.z)*dl.z);
           float inr=${cyl?".55":"mix(room(vec2(fx*rw,fy*fh),vec2(rw,fh),rd,tone),.5,far)"};
           vec3 gl=st==3.||st==7.${FACADE.filter(f => f.glass).map(f => `||st==${f.id}.`).join("")}?mix(vec3(.38,.5,.58),vec3(.56,.56,.5),fract(vS.x*5.)):vec3(.3,.36,.41);if(st==7.)gl=mix(vec3(.3,.44,.52),vec3(.55,.56,.54),fract(vS.x*3.));
