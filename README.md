@@ -6,7 +6,7 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 
 ![Edo at dusk, a medieval town, Tokyo at night and Paris in the morning](docs/preview.jpg)
 
-- **Your commits build it.** How far the town grows is fixed by your commits. Where and what gets built is random, so no two towns are alike.
+- **Your commits build it.** How far the town grows is fixed by your commits. Where and what gets built is random, so no two towns are alike. Pull requests, issues and reviews count as well: the page calls all of them contributions, as GitHub does.
 - **37 towns.** Ten original towns, 18 real cities with their real main roads, rivers, hills and landmarks, five towns from the past, and four from the future, the Moon and Mars. About 350 kinds of buildings and more than 200 landmarks.
 - **A difficulty for every pace.** Each town has a difficulty from 1 to 10. Early towns are finished after a few hundred commits, the biggest cities need 20,000. The page marks the towns that suit your pace.
 - **Streaks run trains.** Commit three days in a row and the railway opens; longer streaks add trains and coaches.
@@ -42,7 +42,7 @@ src/ ──────────> node build.mjs ─────────�
 
 ### Difficulty
 
-| Level | Commits to finish | Towns |
+| Level | Contributions to finish | Towns |
 | --- | --- | --- |
 | 1 | 150 | Ancient Egypt, Medieval Town, Wild West |
 | 2 | 300 | Alpine Town, Fjord Town, Roman Port, Edo Castle Town |
@@ -65,7 +65,7 @@ The first commits build a little more than later ones: half the commits make abo
 | 7 | 2 trains with 4 cars | parade of 34 |
 | 14 | 4 trains with 6 cars | parade of 64 |
 
-| Days without commits | What happens |
+| Days without activity | What happens |
 | --- | --- |
 | 2 | clouds |
 | 3 | rain, or snow where it is cold |
