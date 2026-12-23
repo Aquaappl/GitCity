@@ -13,14 +13,25 @@ class Kit{
   torus(x,y,z,R,r,col,rx=0,ry=0){ return this.g(new THREE.TorusGeometry(R,r,6,36).rotateX(rx).rotateY(ry),col,x,y,z); }
   light(x,y,z,s=3,col=0xff4530){ this.glow.push([x,y,z,s,col]); return this; }
   neon(geo,col){ this.fire.push(paint(geo,col)); return this; }
+  // Test for the ground the finished landmark covers: outline of its pieces between kerb and head height, gaps between them filled
+  plan(){
+    const row = new Map(), col = new Map(), v = [0,0,0].map(() => [0,0,0]), put = (m,k,x) => { const r = m.get(k); if(!r) m.set(k,[x,x]); else { r[0] = min(r[0],x); r[1] = max(r[1],x); } };
+    let R = 0; const add = (g,x=0,y=0,z=0,a=0,sx=1,sy=1,sz=1) => { const P = g.attributes.position, I = g.index, c = cos(a), s = sin(a); for(let i=0,n=I?I.count:P.count;i<n;i+=3){
+      v.forEach((q,k) => { const j = I?I.getX(i+k):i+k, X = P.getX(j)*sx, Z = P.getZ(j)*sz; q[0] = x+c*X+s*Z; q[1] = y+P.getY(j)*sy; q[2] = z-s*X+c*Z; });
+      const [p,q,r] = v; if(min(p[1],q[1],r[1])>2.2||max(p[1],q[1],r[1])<.4) continue; const d = (e,f) => hypot(e[0]-f[0],e[1]-f[1],e[2]-f[2]), m = min(60,Math.ceil(max(d(p,q),d(q,r),d(r,p))/.7));
+      for(let e=0;e<=m;e++) for(let f=0;f<=m-e;f++){ const t = e/m, u = f/m, w = 1-t-u, h = p[1]*w+q[1]*t+r[1]*u; if(h<.4||h>2.2) continue; const X = p[0]*w+q[0]*t+r[0]*u, Z = p[2]*w+q[2]*t+r[2]*u; put(row,Math.round(Z),X); put(col,Math.round(X),Z); R = max(R,hypot(X,Z)); } } };
+    [[this.box,unitBox()],[this.cyl,unitCyl()],[this.east,unitEast()],[this.hip,unitPagoda()],[this.pitch,unitGable()]].forEach(([L,g]) => L.forEach(b => add(g,...b))); (this.loft||[]).forEach(([i,...b]) => add(LOFT[i](),...b)); this.parts.forEach(g => add(g));
+    for(const m of [row,col]) [...m.keys()].sort((a,b) => a-b).forEach((k,i,K) => { if(i) for(let j=K[i-1]+1;j<k;j++){ const a = m.get(K[i-1]), b = m.get(k); m.set(j,[min(a[0],b[0]),max(a[1],b[1])]); } });
+    return {R,has:(x,z) => { const a = row.get(Math.round(z)), b = col.get(Math.round(x)); return !!a&&!!b&&x>=a[0]&&x<=a[1]&&z>=b[0]&&z<=b[1]; }};
+  }
   // Steel lattice tower
   truss(H,r0,pw,cols,n=14,top=.32,t=.17,band=2){ const rad = y => r0*(1-y/(H*1.18))**pw+top, v = (a,y) => [rad(y)*cos(a),y,rad(y)*sin(a)]; for(let i=0;i<n;i++){ const y=i*H/n,y2=(i+1)*H/n,c=cols[floor(i/band)%cols.length]; for(let j=0;j<4;j++){ const a=PI/4+j*PI/2,b=a+PI/2; this.bar(v(a,y),v(a,y2),t,c).bar(v(a,y2),v(b,y2),t*.5,c).bar(v(a,y),v(b,y2),t*.42,c).bar(v(b,y),v(a,y2),t*.42,c); } } return this; }
   eaves(x,y,z,sx,sz,h,col,rot=0){ const sq = max(sx,sz)/min(sx,sz)<1.12; (sq?this.hip:this.east).push(sz>sx?[x,y,z,rot+PI/2,sz,h*1.1,sx,lin(col)]:[x,y,z,rot,sx,h*1.1,sz,lin(col)]); return this; }
   roof(x,y,z,sx,h,sz,col,rot=0){ this.pitch.push([x,y,z,rot,sx,h,sz,lin(col)]); return this; }          // tiled pitched roof, ridge along x          // curved East Asian roof
   bridge(x0,z0,x1,z1,H,col,cable,stone){ const L = hypot(x1-x0,z1-z0), ux=(x1-x0)/L, uz=(z1-z0)/L, P = (t,y,s) => [x0+ux*t*L-uz*s,y,z0+uz*t*L+ux*s];
-    for(const t of [.24,.76]){ for(const s of [-3,3]) this.bar([P(t,-5,s)[0],-5,P(t,0,s)[2]],P(t,H,s),stone?.75:.42,col,stone?4:6); for(const y of stone?[H-.6,H-1.6]:[H*.55,H*.95]) this.bar(P(t,y,-3),P(t,y,3),stone?.8:.35,col,4); }
+    for(const t of [.24,.76]){ for(const s of [-4,4]) this.bar([P(t,-5,s)[0],-5,P(t,0,s)[2]],P(t,H,s),stone?.75:.42,col,stone?4:6); for(const y of stone?[H-.6,H-1.6]:[H*.55,H*.95]) this.bar(P(t,y,-4),P(t,y,4),stone?.8:.35,col,4); }
     const sag = t => t<.24?lerp(1,H,(t/.24)**1.5):t>.76?lerp(1,H,((1-t)/.24)**1.5):2.2+(H-2.2)*((t-.5)/.26)**2;
-    for(const s of [-3,3]) for(let i=0;i<30;i++){ const a=i/30,b=(i+1)/30; this.bar(P(a,sag(a),s),P(b,sag(b),s),.1,cable,4); this.bar(P(a,.4,s),P(a,sag(a),s),.035,cable,3); } this.light(...P(.24,H+.5,0),2).light(...P(.76,H+.5,0),2); return this; }
+    for(const s of [-4,4]) for(let i=0;i<30;i++){ const a=i/30,b=(i+1)/30; this.bar(P(a,sag(a),s),P(b,sag(b),s),.1,cable,4); this.bar(P(a,.4,s),P(a,sag(a),s),.035,cable,3); } this.light(...P(.24,H+.5,0),2).light(...P(.76,H+.5,0),2); return this; }
 }
 const wood = "#6f3b2a", tile = "#4a5158", white = "#ece8df";
 const M = {
