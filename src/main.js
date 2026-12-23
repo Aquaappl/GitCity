@@ -67,6 +67,7 @@ function status(){
   if(auto) g = dw; else if(C.world) g = [0,0,0,0,[0,.35,.7,1][w]]; else if(clima.cold) g = [[0],[.75],[.92,0,0,.55],[1,0,0,1]][w]; else g = [[0],[.75],[.92,.75],[1,1,1]][w]; ["cover","rain","storm","snow","dust"].forEach((k,j) => goal[k] = g[j]||0);
   trains = t&&!pr&&W.rail?t[1]:0; coaches = t?t[2]:0; paraders = pr&&t?[16,34,64][TRAIN.indexOf(t)]:0; if(W.railG) W.railG.visible = trains>0; renderer.shadowMap.needsUpdate = true; setFleet(target(),recent);
   $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
+  if(trains) coaches = min(coaches,floor(W.rail.len/trains/5-.5));   // a short loop has room for shorter trains only
   msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
   $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):"";
 }
