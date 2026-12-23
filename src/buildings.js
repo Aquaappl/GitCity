@@ -130,8 +130,7 @@ function drive(t,dt){
     if(c.s>c.e.len){
       const n = c.dir>0?c.e.b:c.e.a;
       const exits = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b);
-      const ways = C.car?exits.flatMap(e => Array(e.exits?12:e.keep?6:e.w===2?3:1).fill(e)):exits;   // most trips follow the main roads, above all the one to the freeway
-      const e = ways.length?ways[floor(Math.random()*ways.length)]:c.e;
+      const e = nextRoad(c,n,exits,N,t);
       const dir = e===c.e?-c.dir:e.a===n?1:-1;
       const key = laneKey(e,dir,c), queue = lanes?.get(key);
       const tail = queue?.at(-1);
@@ -184,6 +183,34 @@ function useRamp(c,s0,lanes){
   const key = laneKey(x.r,1,c), queue = lanes.get(key)||[]; if(queue.length>=x.r.n||queue.some(q => q.s<vehicleRadius(c)+vehicleRadius(q)+.5)) return false;
   c.e = x.r; c.s -= x.s; c.dir = 1; queue.push(c); lanes.set(key,queue); return true;
 }
+// ── Trips ──
+// A quarter of the cars commute: from the freeway or the outskirts to one of the town's centres, a few streets around there, and out again. The rest wander, mostly along the main roads
+// `way` holds the time to a goal from every node over the open roads. It is counted when a car asks for it, one goal per frame, and again when roads have opened or closed
+function tripGoals(N){
+  const near = h => { let b = null, d = 1e9; for(const n of W.nodes){ const q = hypot(n.x-h[0],n.z-h[1]); if(q<d&&n.e.some(e => e.w===2&&e.at<=N)){ d = q; b = n; } } return b&&d<h[3]?{n:b,k:h[3]/(1+h[2]/20)}:null; };
+  const centres = W.C.hubs.map(near).filter(Boolean), gates = W.edges.flatMap(e => (e.exits||[]).filter(() => e.at<=N).map(x => ({n:x.dir>0?e.a:e.b,via:e,k:x.r.most})));
+  return {centres,gates};
+}
+function wayTo(goal,N,t){
+  const R = W.routes; if(goal.open===R.open) return goal.way; if(R.busy===t) return goal.way; R.busy = t; goal.open = R.open;
+  const D = goal.way = new Float64Array(max(...W.nodes.map(n => n.id))+1).fill(Infinity), H = [[0,goal.n]], up = i => { while(i){ const p = (i-1)>>1; if(H[p][0]<=H[i][0]) break; [H[p],H[i]] = [H[i],H[p]]; i = p; } }, down = () => { let i = 0; for(;;){ let k = i; for(const j of [2*i+1,2*i+2]) if(j<H.length&&H[j][0]<H[k][0]) k = j; if(k===i) return; [H[k],H[i]] = [H[i],H[k]]; i = k; } };
+  D[goal.n.id] = 0; while(H.length){ const [d,n] = H[0], z = H.pop(); if(H.length){ H[0] = z; down(); } if(d>D[n.id]) continue; for(const e of n.e) if(e.at<=N&&e.a!==e.b){ const m = e.a===n?e.b:e.a, q = d+tripCost(e); if(q<D[m.id]){ D[m.id] = q; H.push([q,m]); up(H.length-1); } } } return D;
+}
+const tripCost = e => e.len/(e.w===2?1.7:1)+3, oneOf = (l,k) => { let q = Math.random()*l.reduce((s,x) => s+k(x),0); for(const x of l) if((q -= k(x))<0) return x; return l.at(-1); };
+function nextRoad(c,n,exits,N,t){
+  if(!exits.length) return c.e; if(!W.C.car) return exits[floor(Math.random()*exits.length)];
+  const wander = () => oneOf(exits,e => e.keep?6:e.w===2?3:1); c.commutes ??= hash(c.k,58)<COMMUTERS; if(!c.commutes) return wander();
+  const R = W.routes||(W.routes = {t:-9,N:-1,open:0,centres:[],gates:[]}); if(R.N!==N&&abs(t-R.t)>1.5){ R.N = N; R.t = t; R.open++; const g = tripGoals(N); for(const k of ["centres","gates"]) R[k] = g[k].map(x => R[k].find(o => o.n===x.n&&o.via===x.via)||x); }
+  if(c.free>0){ c.free--; return wander(); }
+  if(!c.goal||c.goal.n===n){
+    const via = c.goal?.via, there = c.goal&&!via; c.goal = null; if(via&&exits.includes(via)) return via;                     // on to the ramp
+    if(there){ c.goal = R.gates.length&&!(c.k%2)&&Math.random()<.6?oneOf(R.gates,x => x.k):null; c.free = 2+floor(Math.random()*5)+(c.goal?0:6); return wander(); }
+    if(!R.centres.length) return wander(); c.goal = oneOf(R.centres,x => x.k); if(c.goal.n===n) return wander();
+  }
+  const D = wayTo(c.goal,N,t); if(!D) return wander(); const cost = e => tripCost(e)+D[(e.a===n?e.b:e.a).id], best = min(...exits.map(cost)); if(best===Infinity){ c.goal = null; return wander(); }
+  return oneOf(exits,e => Math.exp((best-cost(e))/8));                                                                      // not everybody takes the shortest way
+}
+const COMMUTERS = .25;
 const PEOPLE = ["#4a5a78","#7a3a30","#5a6b48","#c9b48a","#8a7a9a","#3a3f4a","#a8764a"].map(lin);
 
 // Split avenue traffic into two phases. Distances are measured back from the node.
