@@ -114,8 +114,8 @@ function showSince(){
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aO;").replace("#include <begin_vertex>",`#include <begin_vertex>\ntransformed.xz+=aO*max(.07,distance(position,cameraPosition)*${(3.6*Math.tan(camera.fov*PI/360)/innerHeight).toFixed(6)});`); };
   since.lines = new THREE.Mesh(g,m); since.lines.frustumCulled = false; W.root.add(since.lines); since.t = T; $("since").className = "on"; sinceText(); $("since").lastChild.hidden = false;
 }
-// The lines fade after 12 seconds. On a small screen the text then gives its place back
-function sinceStep(){ if(!since?.lines) return; const t = T-since.t, m = since.lines.material; m.opacity = still?1:smooth(0,.8,t)*smooth(12,9,t); since.lines.visible = t<12; if(t>30&&!$("since").contains(document.activeElement)) $("since").classList.add("old"); }
+// The lines fade after 12 seconds. Seen from afar they show through the buildings in front, or none would be visible. On a small screen the text then gives its place back
+function sinceStep(){ if(!since?.lines) return; const t = T-since.t, m = since.lines.material; m.opacity = still?1:smooth(0,.8,t)*smooth(12,9,t); since.lines.visible = t<12; m.depthTest = camera.position.distanceTo(ctl.target)<130; if(t>30&&!$("since").contains(document.activeElement)) $("since").classList.add("old"); }
 $("since").lastChild.onclick = () => {
   const {lots,marks} = since; since.t = T; if(marks.length) return look(marks.at(-1));
   let best = []; for(const l of lots){ const q = lots.filter(o => hypot(o.x-l.x,o.z-l.z)<20); if(q.length>best.length) best = q; }   // where most of it happened
