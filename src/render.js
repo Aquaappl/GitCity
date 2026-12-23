@@ -105,14 +105,6 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
           win=bx(fx,.12,.88,a)*(fl<.5?bx(fy,.12,.78,b):bx(fy,.38,.76,b));float lat=mix(step(.42,fract(u*4.2)),.58,clamp(fwidth(u)*9.-.6,0.,1.));
           vec3 wood=vec3(.13,.08,.05),pl=diffuseColor.rgb;pl=mix(wood*1.3,pl,step(.5,fl)*.92+(1.-step(.5,fl))*.18);pl=mix(pl,wood,bx(fx,.94,1.,a)+bx(fx,0.,.05,a));
           float on=step(h3(vec3(floor(cx)+face*17.,fl,vS.x*91.)),uLit*.62);diffuseColor.rgb=mix(pl,mix(vec3(.62,.55,.42),wood,lat*.75),win);em=vec3(1.,.5,.17)*win*(1.-lat*.8)*on*1.1;win*=.0;}
-        else if(st>=44. && dot(vV,vV)>22500.){
-          // Below a few pixels per storey, use average glazing and floor bands.
-          float panes=.36+.18*fract(vS.x*7.);
-          float band=cos(vP.y*5.)*(1.-smoothstep(.25,1.1,fwidth(vP.y)));
-          win=panes;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.22,.26),panes)*(.94+.055*band);
-          em+=vec3(.95,.68,.4)*uLit*panes*(.21+.12*fract(vS.x*19.));
-        }
         else{
           float fh=st==7.?1.6:st==9.?1.25:${FH},sA=fract(vS.x*13.7),sB=fract(vS.x*31.3),cw=st==1.?1.+sB*.9:st==2.?1.5:st==3.?.75:st==4.?1.15:st==7.?.9:st==9.?.95:st==11.?1.1:st==12.?1.5:st==13.?1.4:st==14.?1.6:2.4;if(st==10.)fh=2.2;if(st==11.)fh=1.25;if(st==12.)fh=1.35;if(st==13.)fh=1.5;if(st==14.)fh=1.45;${FACADE.map(f => `if(st==${f.id}.){cw=${f.cw.toFixed(3)};fh=${f.fh.toFixed(3)};}`).join("")}
           float cols=max(1.,floor(w/cw+.01)),cx=(u/w+.5)*cols,cy=vP.y/fh,fl=floor(cy),ci=floor(cx);
@@ -135,9 +127,13 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
           float cur=st==1.||st==9.||st==11.?step(fy,.8-.5*step(.6,tone)):1.,wash=.85;
           if(st==4.&&fl<.5){win=bx(fract(cx*.5),.05,.95,wx*.5)*bx(fy,.08,.66,wy);shade=0.;on=step(.01,uLit)*step(h3(vec3(vS.x*77.,3.,1.)),uLit*1.3);wash=1.25;
             float sg=bx(fy,.7,.96,wy);vec3 sc=.5+.5*cos(6.283*(vS.x*7.+vec3(0.,.33,.67)));sc=mix(vec3(dot(sc,vec3(.33))),sc,.55);diffuseColor.rgb=mix(diffuseColor.rgb,uSigns>.5?sc*.42:vec3(.1,.065,.042)*(.8+.5*nn(vec2(u*5.,1.))),sg*(uSigns>.5?step(.3,fract(vS.x*17.)):1.));em+=sc*sg*uLit*.7*uSigns*step(.3,fract(vS.x*17.));}
-          win=mix(win,avg,far);on=mix(on,uLit*.5,far);
+          // Only simplify room interiors when a storey falls below two pixels.
+          // Keep the catalogue silhouettes, arches and individual lit windows.
+          float lod=(st>=44.&&st<=56.)?smoothstep(.5,1.,fwidth(cy)):0.;
+          win=mix(win,avg,far);
+          if(st<44.||st>56.)on=mix(on,uLit*.5,far);
           float rw=w/cols;vec3 dl=vec3(dot(vV,vAx),vV.y,dot(vV,vAz)),rd=sd?vec3(dl.z,dl.y,-sign(vNn.x)*dl.x):vec3(dl.x,dl.y,-sign(vNn.z)*dl.z);
-          float inr=${cyl?".55":"mix(room(vec2(fx*rw,fy*fh),vec2(rw,fh),rd,tone),.5,far)"};
+          float inr=${cyl?".55":"lod>=1.?.5:mix(room(vec2(fx*rw,fy*fh),vec2(rw,fh),rd,tone),.5,max(far,lod))"};
           vec3 gl=st==3.||st==7.${FACADE.filter(f => f.glass).map(f => `||st==${f.id}.`).join("")}?mix(vec3(.38,.5,.58),vec3(.56,.56,.5),fract(vS.x*5.)):vec3(.3,.36,.41);if(st==7.)gl=mix(vec3(.3,.44,.52),vec3(.55,.56,.54),fract(vS.x*3.));
           diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*shade*win),mix(vec3(.5,.47,.42)*inr*.55,gl,.55)*(1.-.45*shade),win);
           em+=lc*win*on*wash*cur*step(.02,uLit)*(.3+.55*tone)*(1.-shade*.5)*(.25+1.35*inr);
