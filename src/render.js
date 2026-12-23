@@ -37,7 +37,17 @@ roadMat.onBeforeCompile = s => {
     else if(kd==6.){rc=mix(vec3(.4,.31,.2),vec3(.52,.42,.29),nz)*uDirt;rc*=1.-.22*ln(ax-.55,.16);}
     else if(kd==10.)rc=uLand*(.7+.6*nz);
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);
-    diffuseColor.rgb=mix(mix(rc*(1.-.42*uWet),lc,mk*(.45+.4*nn(vQ*5.))),vec3(.6,.64,.7),uSnow*(kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.)));
+    // Ploughed carriageways stay darker than verges, even at city scale.
+    float snowCover=kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.);
+    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.){
+      float width_=kd==8.?3.15:kd==2.?5.5:kd==3.?1.35:1.65;
+      float verge=smoothstep(width_-.46,width_,ax);
+      float cleared=kd==1.?.48:.22;
+      snowCover=mix(cleared*snowCover,.72,verge);
+      rc*=mix(vec3(1.),vec3(.63,.66,.69),verge);
+      if(kd==8.)mk=max(mk,ln(ax-2.88,.045)*in_);
+    }
+    diffuseColor.rgb=mix(mix(rc*(1.-.42*uWet),lc,mk*(.45+.4*nn(vQ*5.))),vec3(.6,.64,.7),uSnow*snowCover);
     if(uNeon>.5&&kd!=4.&&kd!=6.){float edge=kd==0.?0.:kd==2.?ln(ax-5.1,.12):kd==8.?ln(ax-3.,.1):ln(ax-1.55,.08);neon=mix(vec3(.05,.75,1.),vec3(1.,.15,.6),step(kd,1.5)*.0+step(1.5,kd)*step(kd,2.5))*edge*(.25+uLit*1.8);}
     float puddle=uWet*smoothstep(.45,.75,nn(vQ*.35))*step(.5,kd);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.95,.42,uWet*step(.5,kd)),.06,puddle);")
