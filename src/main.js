@@ -152,6 +152,8 @@ addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.
 new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));
 renderer.domElement.tabIndex = 0; ctl.listenToKeyEvents(renderer.domElement); ctl.keyPanSpeed = 26;
 $("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n = +b.dataset.add; extra = n?extra+n:0; if(!n) for(const k of ["ix","sx","wx"]) $(k).value = "auto"; refresh(n>10?4:n?1.5:0); });
+// "View" closes a panel that would lie over the landmark, as on phones
+$("marks").onclick = e => { if(e.target.closest("button")&&$("town").offsetLeft<innerWidth*.6){ showPanel(null); $("townBtn").focus(); } };
 addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
