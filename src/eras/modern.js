@@ -140,6 +140,33 @@ add("three-storey city house","SN",[1,3],R("r",{jp:4.6,kr:2},0),h => { const {w,
   B(x,1.08*e,-.35,bw,H-1.08*e,3.9,c,56,S(h,r(40+i)<.3?3:0,0,i+4)); if(k<.4) G(x,H-.03,-.35,bw+.24,.75*e,4.2,h.pick(["#4a4f54","#5a4a40","#54564f"],44+i),r(48+i)<.6); else if(k<.72) SL(x,H+.32,-.35,bw+.16,.08,4.1,r(48+i)<.5?.16:-.16,"#565b5e"); else B(x,H,-.35,bw+.06,.16,3.96,c); if(fl>2||!pil){ B(x+bw*.1,1.12*e,1.78,bw*.7,.44,.42,r(52+i)<.5?c:"#7a7d7c"); } ac(h,x+bw/2+.1,.05,-1); } B(w/2-.05,0,0,.07,.62,4.6,"#a09c92"); if(r(9)>.55) P(-w/2+.1,0,2.5,.14,4.4,"#8d8a84"); });
 add("tiled suburban house","S",[1,2],R("r",{jp:6.5,kr:.6},0),h => { const {w,e,r,B,HR,EA,SL,P} = h, s = r(4)<.5?1:-1, bw = min(4.4,w*.68), x = -s*(w/2-bw/2-.35), c = h.pick(["#c4bba6","#a89a82","#cfc8b8","#8f867a"],5), t = h.pick(["#454b50","#54504c","#3f464c","#6a4a3e"],6); lawn(h,"#8f8a72"); B(x,0,-.7,bw,1.2*e,3.1,c,56,S(h,0)); HR(x,1.13*e,-.55,bw+.9,.6*e,4,t); B(x-s*.15,1.1*e,-.9,bw*.76,1.25*e,2.4,c,56,S(h,0,0,1)); (r(7)<.5?EA:HR)(x-s*.15,2.3*e,-.9,bw*.76+1,1*e,3.4,t); B(x-s*.1,1.25*e,.55,bw*.55,.4,.5,"#8a8d8b"); fence(h,.62,r(8)<.5?"#9a968c":"#566045",1.3); SL(s*(w/2-.85),1.35*e,.9,1.5,.05,2.6,-.06,"#8f9a9c"); for(const z of [-.2,2]) P(s*(w/2-.18),.05,z,.08,1.3*e,"#6d7274"); B(s*(w/2-.85),.02,1,1.4,.08,3,"#8d8a84"); if(r(9)>.3) h.car(s*(w/2-.85),.9,0,1); h.T(x+bw*.3,2,1,.7); });
 add("wooden apartments with an outside stair","S",[1,2],R("r",{jp:4,kr:.4},0),h => { const {w,e,r,B,G,SL,P} = h, bw = w*.8, x = -w*.06, c = h.pick(["#bfb49c","#a89f8c","#93897a","#c4beae"],4), n = 4; pave(h,"#85827a"); B(x,0,-.6,bw,2.35*e,2.7,c,50,S(h,3)); G(x,2.32*e,-.35,bw+.5,.7*e,3.9,h.pick(["#5a5f60","#6d4a3a","#4f5658"],5)); B(x,1.13*e,1.1,bw,.08,.8,"#777b7b"); B(x,1.2*e,1.47,bw,.42,.05,"#5f6566"); for(let i=0;i<n;i++){ const q = x+(i-(n-1)/2)*bw/n; P(q+bw/n/2-.05,0,1.45,.07,2.25*e,"#5f6566"); ac(h,q,.05,.95); } SL(x+bw/2+.35,.62*e,.75,1.3,.08,.6,0,"#6b7071"); SL(w/2-.35,.62*e,1.4,.6,.07,1.5,-.75*e,"#6b7071"); for(let i=0;i<3;i++) B(-w*.38+i*.32,.05,2.2,.08,.42,.75,h.pick(SGN,20+i)); });
+// Brick walk-up with alternating steel escape flights and projecting window surrounds.
+add("courtyard walk-up","SL",[2,5],R("r",{ny:7,uk:4,asia:1},2.8),h => {
+  const {w,d,e,B,SL} = h, n = min(6,flo(h)), fh = 1.35*e;
+  const width = w-.48, depth = d-1.8, front = depth/2, iron = "#384045";
+  const bays = max(1,floor(width/1.1)), span = width/bays;
+  pave(h,"#979187");
+  B(0,0,0,width,n*fh,depth,h.pick(BRK,3),45,S(h,2));
+  B(0,n*fh,0,width+.18,.16,depth+.18,"#c2b8a7");
+  for(let i=0;i<n;i++){
+    const y = i*fh;
+    for(const j of [0,bays-1]){
+      const x = (j+.5-bays/2)*span;
+      B(x,y+.15*fh,front+.04,.9*span,.06,.15,"#d3c5ae");
+      for(const side of [-1,1]) B(x+side*.41*span,y+.2*fh,front+.02,.05,.64*fh,.06,iron);
+    }
+    if(!i) continue;
+    const len = width*.68;
+    B(0,y,front+.35,len,.08,.7,"#bcb4a6");
+    B(0,y+.46,front+.66,len,.05,.06,iron);
+    for(const s of [-1,1]) B(s*(len/2-.04),y,front+.66,.06,.46,.06,iron);
+    B(0,y,-front-.34,2,.07,.68,iron);
+    SL(0,y-fh/2,-front-.34,.46,.07,1.72,(i%2?1:-1)*fh/1.72,iron,PI/2);
+    B(0,y+.43,-front-.65,2,.04,.05,iron);
+    for(const s of [-1,1]) B(s*.94,y,-front-.65,.04,.43,.04,iron);
+  }
+});
+
 add("tiled flats with open corridors","SNL",[3,8],R("r",{jp:7,kr:4,cn:1.5,hk:.6},0),h => { const {w,d,e,v,r,B,O} = h, L = h.l.size==="L", n = flo(h), H = n*1.12*e, c = h.pick(["#a08a72","#c2b9a4","#8a6a54","#b3aca0","#7d7a74","#6d5648","#c9c2b2"],4), m = pick([0,1,2,3],r(5)), bw = w-(L?1.2:.5), dp = L?4.6:4; pave(h,"#8d8a82"); B(0,0,L?-d*.16:-.4,bw,H,dp,c,50,S(h,m,h.com&&!L?1:0)); const z = L?-d*.16:-.4; B(bw*(r(6)<.5?.36:-.36),0,z-.1,1.5,H+.8*e,dp+.3,h.pick(["#8f8a80","#6d6a66","#a89f8e"],7),44,S(h,2)); B(0,H,z,bw+.08,.3,dp+.08,c); plant(h,-bw*.12,H+.3,z,bw*.7,dp); if(r(8)>.5) O(bw*.05,H+.3,z-.6,1,1,"#b5b3aa"); B(0,1.15*e,z+dp/2+.3,1.6,.08,.7,GRY[1]); if(L){ for(let i=0;i<3;i++) h.car(-w*.32+i*1.5,d/2-1.3,0,i); B(w*.26,.05,d/2-1.4,w*.3,.12,1.8,grass(h.C)); h.T(w*.22,d/2-1.4,1); h.T(w*.38,d/2-1.1,2); for(let i=0;i<5;i++) B(-w*.42+i*.32,.05,z+dp/2+.5,.07,.4,.7,GRY[i%4]); } else { B(-w*.4,.05,2.25,.7,.45,.5,"#566045"); h.T(w*.42,2.3,1,.6); } });
 add("pencil building with stacked tenants","SN",[2,6],R("c",{jp:8,kr:7,hk:5,cn:2,sg:.8},0),h => { const {w,e,v,r,B,P,SL} = h, n = w>5.4?2:1, u = w/n; pave(h,"#85827a"); for(let i=0;i<n;i++){ const x = (i-(n-1)/2)*u, f = max(2,min(10,flo(h,20+i))), H = f*1.12*e, c = h.pick(["#a7a59c","#8a6f5c","#c4bfb2","#6d7072","#94988f","#b3a48c","#54575a"],24+i), k = floor(r(28+i)*5), bw = u-.12, s = r(32+i)<.5?1:-1; B(x,0,-.15,bw,H,4.7,c,[44,2,55,44,46][k],S(h,[0,0,2,3,2][k],1,i)); B(x,H,-.15,bw+.05,.35,4.75,c); const m = min(f-1,6); for(let j=0;j<m;j++) if(r(100+i*8+j)>.22) B(x+s*(bw/2-.02),1.3+j*1.12*e,2.5,.14,.92*e,.62,h.pick(SGN,110+i*8+j)); awn(h,x,1.08*e,2.15,bw*.9,h.pick(AWN,36+i),.5); if(r(40+i)>.55){ B(x,H+.75,1.6,bw*.86,1.5,.12,h.pick(SGN,44+i)); for(const q of [-1,1]) P(x+q*bw*.3,H+.3,1.35,.08,1.6,"#5f6466"); } B(x-s*bw*.2,H+.35,-1,1,.8,1.1,GRY[i]); ac(h,x+s*bw*.1,H+.35,.2); ac(h,x+s*bw*.3,H+.35,.6); } if(n===1&&r(6)>.5) stairs(h,-w/2+.25,-1.6,min(4,floor(v+1)),1.12*e); });
 // ── Shops and low commercial buildings
