@@ -202,7 +202,7 @@ function* worldSteps(type,seed){
     for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
     // Between town and freeway: up one ramp from the kerb lane of the street, along the outer freeway lane, and down the opposite ramp of the same side into the street
     for(const c of ix) for(const sz of [-1,1]){ const f = d*-sz, m = hwAt(c.h,c.s), [,,e,s,dir] = c.ends[(c.ux*m.nx+c.uz*m.nz)*sz>0?1:0]; along(e,s,T); const k = (e.w===2?2.2:.72)*d*dir, kx = T[3]*k*dir, kz = -T[2]*k*dir;
-      const ramp = (sx,q) => ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz).p.map(p => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,lerp(.15,hwAt(c.h,c.s+sx*Lr*(1-p[1])).y+.02,1-smooth(.1,.97,p[1])),p[2]+kz*g]; });
+      const ramp = (sx,q) => { const r = ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz); return r.p.map((p,i) => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,max(.15,r.y[i]+.02),p[2]+kz*g]; }); };
       const up = new Path(ramp(f,-dir).reverse(),false), down = new Path(ramp(-f,dir),false), road = c.h.lane[sz], lane = road[0], near = q => { let b = 1e9, a = 0; for(let u=0;u<lane.len;u+=.5){ lane.at(u,P0); const g = hypot(P0[0]-q[0],P0[2]-q[2]); if(g<b){ b = g; a = u; } } return a; }, from = near(up.p.at(-1)), run = (near(down.p[0])-from+lane.len)%lane.len;
       const r = {i:E.length+w.ramps.length,w:1,up,road,lane,from,run,down,len:up.len+run+down.len,to:{e,s:dir>0?s:e.len-s,dir},most:c===ix[0]?18:min(8,floor(48/ix.length))}; w.ramps.push(r); (e.exits||(e.exits=[])).push({r,s:dir>0?e.len-s:s,dir:-dir}); } }
   yield;
