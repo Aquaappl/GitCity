@@ -2,7 +2,24 @@
 {
 // ── Facades. The whole part of the seed picks a variant 0-3; +4 puts shops on the ground floor
 const PRE = "float mm=floor(vS.x+.001),md=mod(mm,4.),shp=step(3.5,mm),sr=fract(vS.x),nf=max(1.,floor(vSc.y/fh+.06)),nr=1.-clamp(fwidth(u)*15.-.3,0.,1.),nv=1.-clamp(fwidth(vP.y)*15.-.3,0.,1.);vec3 dc=diffuseColor.rgb;";
-const POST = "win*=step(fl+.5,nf);if(shp>.5&&fl<.5&&face!=4.){win=bx(fract(u/1.3),.05,.95,fwidth(u)*.6)*bx(fy,.09,.66,wy);avg=.55;shade=bx(fy,.58,.66,wy);float sg=bx(fy,.71,.95,wy);vec3 s3=.5+.5*cos(6.283*(sr*3.7+vec3(0.,.33,.67)));s3=mix(vec3(dot(s3,vec3(.33))),s3,.26)*.26+.03;diffuseColor.rgb=mix(dc*.5,s3,sg);em+=(s3*sg*1.2+vec3(1.,.72,.42)*win*.4*(.5+.7*nn(vec2(u*2.,fy*3.))))*uLit;}";
+const POST = `
+  win*=step(fl+.5,nf);
+  if(shp>.5&&fl<.5&&face!=4.){
+    // Fit whole display bays to the wall, with a low threshold at the entrance.
+    float bays=max(1.,floor(w/1.65+.5)), bay=cx*bays/cols;
+    float pane=fract(bay), aa=max(.001,wx*bays/cols);
+    float door=1.-step(.5,abs(floor(bay)-floor(sr*bays)));
+    float glass=bx(pane,.045,.955,aa);
+    win=glass*bx(fy,mix(.14,.025,door),.68,wy);
+    win*=1.-.87*max(bx(fy,.51,.54,wy),door*bx(pane,.476,.524,aa))*(1.-far);
+    avg=.51; shade=bx(fy,.55,.68,wy);
+    float sg=bx(fy,.74,.93,wy)*bx(fx,.035,.965,wx);
+    vec3 s3=.5+.5*cos(6.283*(sr*3.7+vec3(0.,.33,.67)));
+    s3=mix(vec3(dot(s3,vec3(.33))),s3,.26)*.26+.03;
+    diffuseColor.rgb=mix(dc*mix(.32,.72,glass),s3,sg);
+    diffuseColor.rgb*=1.-.48*bx(fy,.65,.74,wy);
+    em+=(s3*sg*1.2+vec3(1.,.72,.42)*win*.4*(.5+.7*nn(vec2(u*2.,fy*3.))))*uLit;
+  }`;
 const BRI = "{vec2 bk=vec2(u*3.8+step(.5,fract(vP.y*5.))*.5,vP.y*10.);vec2 bf=fract(bk);diffuseColor.rgb*=1.-nr*nv*(.2*max(step(bf.y,.14),step(bf.x,.05))-.24*(nh(floor(bk)+sr*40.)-.5));diffuseColor.rgb*=.9+.2*nn(vec2(u*1.4,vP.y*1.1)+sr*50.);}";
 const fac = (id,cw,fh,glsl,o) => FACADE.push({id,cw,fh,glsl:PRE+glsl+POST,...o});
 // 44 concrete: 0 punched, 1 deep grid, 2 slits, 3 strips
@@ -89,7 +106,23 @@ const S = (h,m=0,shop=0,k=0) => m+4*shop+h.r(90+k)*.96, grass = C => C.dry?"#948
 const lawn = (h,c) => h.B(0,0,0,h.w,.08,h.d,c||grass(h.C)), pave = (h,c=PV) => h.B(0,0,0,h.w,.09,h.d,c);
 const hc = (h,i=1) => h.pick(h.C.house,i), tc = (h,i=2) => h.pick(h.C.tile,i), fc = (h,i=1) => h.pick(h.C.flat,i), oc = (h,i=1) => h.pick(h.C.office,i);
 const flo = (h,k=3) => max(1,Math.round(lerp(h.v>1?FLOORS[h.v-1]+1:1,FLOORS[h.v],.1+.9*h.r(k))));   // storeys: spread inside the level so that neighbours differ
-const plant = (h,x,y,z,sx,sz,k=0) => { const s = h.r(60+k)<.5?1:-1; h.B(x+s*sx*.2,y,z-sz*.2,min(1.5,sx*.32),.6+h.r(62+k)*.45,min(1.4,sz*.34),h.pick(GRY,61+k)); h.B(x-s*sx*.22,y,z-sz*.1,min(1,sx*.24),.42,.55,"#a4a8a7"); if(h.r(63+k)>.45) h.B(x-s*sx*.12,y,z+sz*.22,.5,.34,.46,"#8f9392"); if(h.r(64+k)>.65) h.P(x+s*sx*.32,y,z+sz*.1,.05,1.5,"#73787a"); };
+const plant = (h,x,y,z,sx,sz,k=0) => {
+  const s = h.r(60+k)<.5?1:-1, X = x+s*sx*.2, Z = z-sz*.2;
+  const w = min(1.5,sx*.32), d = min(1.4,sz*.34), t = .6+h.r(62+k)*.45;
+  h.B(X,y,Z,w,t,d,h.pick(GRY,61+k));
+  h.B(X,y+t,Z,w+.08,.075,d+.08,"#c3c4bf");
+  h.O(X,y+t+.075,Z,min(w,d)*.72,.045,"#434b50");
+  h.B(x-s*sx*.22,y,z-sz*.1,min(1,sx*.24),.42,.55,"#a4a8a7");
+  if(h.r(63+k)>.45) h.B(x-s*sx*.12,y,z+sz*.22,.5,.34,.46,"#8f9392");
+  if(h.r(64+k)>.65) h.P(x+s*sx*.32,y,z+sz*.1,.05,1.5,"#73787a");
+  // A raised coping frames the inset roof on larger blocks.
+  if(sx>3 && sz>3){
+    for(const side of [-1,1]){
+      h.B(x,y,z+side*(sz-.1)/2,sx,.16,.1,"#a7a59c");
+      h.B(x+side*(sx-.1)/2,y,z,.1,.16,sz-.2,"#a7a59c");
+    }
+  }
+};
 const crown = (h,x,y,z,sx,sz,c="#7d8487") => { const q = h.r(66), t = .9+h.r(67)*.8; h.B(x,y,z,sx*.8,t,sz*.76,c,54,S(h,0,0,9)); if(q<.22&&min(sx,sz)>3){ h.O(x,y+t+.12,z,min(sx,sz)*.7,.12,"#666c6e"); h.O(x,y+t+.2,z,min(sx,sz)*.5,.06,"#8b918f"); h.B(x,y+t+.26,z,.12,.03,.8,"#c9c7bd"); } else { for(const a of [-1,1]) h.O(x+a*sx*.18,y+t-.1,z+sz*.1,min(.9,sx*.22),.42,"#9aa0a0"); h.B(x+sx*.1,y+t-.05,z-sz*.2,sx*.3,.5,sz*.18,"#8a8f90"); if(q>.72) h.P(x-sx*.2,y+t,z-sz*.18,.1,2.4+h.v*.45,"#8f9496"); } };
 const awn = (h,x,y,z,sx,c,dp=.75) => h.SL(x,y,z+dp/2,sx,.05,dp,-.36,c);
 const chim = (h,x,y,z,t,c="#7d6357") => { h.B(x,y,z,.36,t,.42,c); h.B(x,y+t,z,.46,.07,.52,"#a39c8e"); };
