@@ -88,7 +88,7 @@ function hud(){
 }
 function paintTown(){ rebuild(min(shown,target()),width(),shown); hud(); }
 // Grow from step a to what the commits have earned. Buildings up to step `whole` stand already; the ones still under construction go on
-function growTo(a,sec){ whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
+function growTo(a,sec){ dropSince(); whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
 function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.map(m => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"); a.textContent = markName(m.name); c.textContent = N>=m.at?tr("view"):tr("at",{n:num(missing(m.at))}); b.append(a,c); b.disabled = N<m.at; b.onclick = () => look(m); return b; })); }
 
 const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
@@ -98,7 +98,29 @@ function listTowns(){ const fd = fitDiff(), had = $("types").contains(document.a
 const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
   if(W.rail) for(let s=0;s<W.rail.len;s+=5){ W.rail.at(s,tmpP); if(hypot(tmpP[0]-m.x,tmpP[2]-m.z)<D) near.push([tmpP[0]-m.x,tmpP[2]-m.z,tmpP[1]+4,1.5]); }
   for(const o of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.1,-2.1,2.7,3.14]){ const a = a0+o, s = sin(a), c = cos(a); let n = abs(o)*1.2; for(const [x,z,h,r] of near){ const t = x*s+z*c, d = abs(x*c-z*s); if(t<4||t>D*.92||d>r+3+t*.12) continue; const e = lerp(y*.35,y*.5+D*.42,t/(D*.9)); if(h>e) n += 3; else if(h>e*.75) n += .6; } if(W.ground(m.x+s*D*.9,m.z+c*D*.9)>y*.5+D*.42-6) n += 20; if(n<best[0]) best = [n,a]; } return best[1]; };
-function look(m){ ctl.autoRotate = false; const h = new THREE.Box3().setFromObject(m.g), y = min(70,h.max.y), D = clamp(y*1.55+20,36,125), a = clearView(m,D,y,(m.rot||0)+.42), to = new THREE.Vector3(m.x+sin(a)*D*.9,y*.5+D*.42,m.z+cos(a)*D*.9), ta = new THREE.Vector3(m.x,y*.32,m.z); if(still){ camera.position.copy(to); ctl.target.copy(ta); } else fly = {t:0,a:camera.position.clone(),b:to,c:ctl.target.clone(),d:ta}; }
+function look(m){ ctl.autoRotate = false; const y = m.tall||min(70,new THREE.Box3().setFromObject(m.g).max.y), D = clamp(y*1.55+20,36,125), a = clearView(m,D,y,(m.rot||0)+.42), to = new THREE.Vector3(m.x+sin(a)*D*.9,y*.5+D*.42,m.z+cos(a)*D*.9), ta = new THREE.Vector3(m.x,y*.32,m.z); if(still){ camera.position.copy(to); ctl.target.copy(ta); } else fly = {t:0,a:camera.position.clone(),b:to,c:ctl.target.clone(),d:ta}; }
+// What was built since the last visit: a line in the info box, and thin lines along the lots that changed
+let since = null;
+function dropSince(){ if(!since) return; if(since.lines){ since.lines.removeFromParent(); since.lines.geometry.dispose(); since.lines.material.dispose(); } since = null; $("since").className = ""; $("since").firstChild.textContent = ""; $("since").lastChild.hidden = true; }
+function sinceVisit(a){
+  const N = target(), lots = new Map(), marks = W.marks.filter(m => m.at>a&&m.at<=N); for(const [,l,v] of W.events.slice(a,N)) lots.set(l,lots.get(l)||v===1);
+  if(lots.size){ since = {lots:[...lots.keys()],fresh:[...lots.values()].filter(Boolean).length,marks,t:0}; if(!anim) showSince(); }
+}
+function sinceText(){ if(!since?.lines) return; const {lots,fresh,marks} = since, n = lots.length-fresh; $("since").firstChild.textContent = tr("since",{x:marks.length>2?`${tr("marks")} +${marks.length}`:marks.length?marks.map(m => markName(m.name)).join(" · "):[fresh&&tr("fresh",{n:num(fresh)}),n&&tr("bigger",{n:num(n)})].filter(Boolean).map(x => x.replaceAll(" ","\u00a0")).join(" · ")}); }
+function showSince(){
+  if(!since) return; const P = [], O = [], I = []; for(const l of since.lots){ const c = cos(l.rot), s = sin(l.rot), n = P.length/3; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],i) => { const p = u*(l.w/2+.1), q = v*(l.d/2+.1), x = l.x+c*p+s*q, z = l.z-s*p+c*q, y = max(.3,W.ground(x,z)+.15), j = (i+1)%4*2; for(const k of [0,1]){ P.push(x,y,z); O.push(k*(c*u+s*v),k*(c*v-s*u)); } I.push(n+i*2,n+i*2+1,n+j,n+j,n+i*2+1,n+j+1); }); }
+  const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({color:"#ffb52e",transparent:true,depthWrite:false,side:THREE.DoubleSide}); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("aO",new THREE.Float32BufferAttribute(O,2)); g.setIndex(I);
+  // The lines keep their width on the screen at every distance
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aO;").replace("#include <begin_vertex>",`#include <begin_vertex>\ntransformed.xz+=aO*max(.07,distance(position,cameraPosition)*${(3.6*Math.tan(camera.fov*PI/360)/innerHeight).toFixed(6)});`); };
+  since.lines = new THREE.Mesh(g,m); since.lines.frustumCulled = false; W.root.add(since.lines); since.t = T; $("since").className = "on"; sinceText(); $("since").lastChild.hidden = false;
+}
+// The lines fade after 12 seconds. On a small screen the text then gives its place back
+function sinceStep(){ if(!since?.lines) return; const t = T-since.t, m = since.lines.material; m.opacity = still?1:smooth(0,.8,t)*smooth(12,9,t); since.lines.visible = t<12; if(t>30&&!$("since").contains(document.activeElement)) $("since").classList.add("old"); }
+$("since").lastChild.onclick = () => {
+  const {lots,marks} = since; since.t = T; if(marks.length) return look(marks.at(-1));
+  let best = []; for(const l of lots){ const q = lots.filter(o => hypot(o.x-l.x,o.z-l.z)<20); if(q.length>best.length) best = q; }   // where most of it happened
+  look({x:best.reduce((s,l) => s+l.x,0)/best.length,z:best.reduce((s,l) => s+l.z,0)/best.length,rot:best[0].rot,tall:clamp(FLOORS[max(...best.map(l => l.ev.findLastIndex(e => e<=target())))]*FH,16,45)});
+};
 function frameCity(){
   const N = max(60,target()), F = W.C.focus||[0,0], H = W.C.hubs[0], ev_ = W.events.slice(0,N), cx = ev_.length?ev_.reduce((s,e) => s+e[1].x,0)/ev_.length:H[0], cz = ev_.length?ev_.reduce((s,e) => s+e[1].z,0)/ev_.length:H[1], ds = ev_.map(e => hypot(e[1].x-cx,e[1].z-cz)).sort((a,b) => a-b), R = ds.length?ds[floor(ds.length*.9)]:40, por = clamp(1.25/(innerWidth/innerHeight),1,1.8), D = clamp((R*1.12+46)*por,90,400); fly = null;
   const vo = disaster.goal>0&&disaster.kind==="volcano"&&(W.C.peaks||[]).find(p => p[4]===1), base = vo?atan2(cx-vo[0],cz-vo[1])+.12:.473;
@@ -109,10 +131,10 @@ function frameCity(){
 }
 function shadowFit(){ const D = camera.position.distanceTo(ctl.target), e = clamp(D*.86+20,50,330), c = sun.shadow.camera; if(abs(c.right-e)/e<.12) return; Object.assign(c,{left:-e,right:e,top:e,bottom:-e,near:60,far:1300}); c.updateProjectionMatrix(); dirty = true; }
 let kind = "", seed = 1; const seedOf = s => { let h = 7; for(const c of s) h = Math.imul(h,31)+c.charCodeAt(0)|0; return abs(h)%99991; }, save = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} }, read = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
-// What a visitor picked, and the last growth step seen of each town: {"user/town/seed": step}. The older form "town:step" belongs to the saved seed
+// What a visitor picked, and the last growth step seen of each town: {"user/town/seed": [step, the highest step seen while the town rebuilds]}. The older form "town:step" belongs to the saved seed
 const choose = (t,s) => { if(!sampleData){ save("town-city",t); save("town-seed",s); } }, visitKey = (t,s) => [user,t,s].join("/");
-const visits = () => { const v = read("town-seen")||"", [t,n] = v.split(":"); if(CITY[t]) return {[visitKey(t,read("town-seed"))]:+n}; try{ return {...JSON.parse(v)}; }catch(e){ return {}; } };
-function saveVisit(){ if(sampleData||copyDay!==null||extra||$("ix").value!=="auto") return; const v = visits(), k = visitKey(kind,seed); delete v[k]; v[k] = target(); save("town-seen",JSON.stringify(Object.fromEntries(Object.entries(v).slice(-30)))); }
+const visits = () => { const v = read("town-seen")||"", [t,n] = v.split(":"); if(CITY[t]) return {[visitKey(t,read("town-seed"))]:[+n]}; try{ return {...JSON.parse(v)}; }catch(e){ return {}; } };
+function saveVisit(){ if(sampleData||copyDay!==null||extra||$("ix").value!=="auto") return; const v = visits(), k = visitKey(kind,seed), N = target(), p = v[k]?.at(-1)??ruinTo; delete v[k]; v[k] = [N,progress.debt>0?max(N,p):N]; save("town-seen",JSON.stringify(Object.fromEntries(Object.entries(v).slice(-30)))); }
 function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
 function enter(type,sd,world,sec,keepView){
   kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
@@ -129,7 +151,8 @@ function step(dt,real=dt){
   if(fly){ fly.t += dt/1.6; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
   ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
-  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); }
+  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); if(!anim) showSince(); }
+  sinceStep();
   weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }
@@ -140,7 +163,7 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
 
 // ───────── Controls ─────────
 function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
-for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
+for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); sinceText(); };
 const pickTown = (k,s) => { choose(k,s); switchTo(k,s,7); }; $("dice").onclick = () => pickTown(kind,floor(Math.random()*99991));
 $("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
 $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
@@ -158,9 +181,9 @@ addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
 { const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed");
-  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); const a = visits()[visitKey(t,s)]; if(!q.has("city")&&!q.has("seed")) choose(t,s);   // the town that was chosen automatically stays the same when the pace changes
+  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); const [a,peak=a] = visits()[visitKey(t,s)]||[]; if(!q.has("city")&&!q.has("seed")) choose(t,s);   // the town that was chosen automatically stays the same when the pace changes
   enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
-  const N = target(); if(a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
+  const N = target(); if(a>0){ if(N>a){ growTo(a,clamp((N-a)/12,1.5,8)); sinceVisit(max(a,peak)); } } else growTo(0,REPLAY_SECONDS); }
 window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
 requestAnimationFrame(t => { prev = t; loop(t+1); });
