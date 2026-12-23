@@ -35,7 +35,7 @@ const post = (() => {
 })();
 
 // ───────── Commits → growth ─────────
-let user = "octocat", history_ = [], total = 0, extra = 0, streak = 0, idle = 0, recent = 0, yearly = 0, sampleData = false, T = 0, anim = null, shown = 0, from = 0, quality = innerWidth<700?1:2, autoQ = true;
+let user = "octocat", history_ = [], total = 0, extra = 0, streak = 0, idle = 0, recent = 0, yearly = 0, sampleData = false, T = 0, anim = null, shown = 0, whole = 0, quality = innerWidth<700?1:2, autoQ = true;
 const dayNo = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d)/864e5; }, today = () => { const t = new Date(); return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5; };
 const damage = gap => { let v = 0; for(let i=0;i<DAMAGE.length;i++) if(gap>=DAMAGE[i][0]){ const [d,p] = DAMAGE[i], n = DAMAGE[i+1]; v = n?lerp(p,n[1],min(1,(gap-d)/(n[0]-d))):p; } return v; };
 // Replay the whole history: a gap of a week or more costs progress, and commits after it count double until the loss is made good
@@ -76,17 +76,19 @@ function status(){
   if(auto) g = dw; else if(C.world) g = [0,0,0,0,[0,.35,.7,1][w]]; else if(clima.cold) g = [[0],[.75],[.92,0,0,.55],[1,0,0,1]][w]; else g = [[0],[.75],[.92,.75],[1,1,1]][w]; ["cover","rain","storm","snow","dust"].forEach((k,j) => goal[k] = g[j]||0);
   trains = t&&!pr&&W.rail?t[1]:0; coaches = t?t[2]:0; paraders = pr&&t?[16,34,64][TRAIN.indexOf(t)]:0; if(W.railG) W.railG.visible = trains>0; renderer.shadowMap.needsUpdate = true; setFleet(target(),recent);
   $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
+  if(trains) coaches = min(coaches,floor(W.rail.len/trains/5-.5));   // a short loop has room for shorter trains only
   msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
   $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):copyDay!==null?tr("stale",{d:new Date(copyDay*864e5).toLocaleDateString(lang,{timeZone:"UTC"})}):""; if(copyDay!==null) $("note").append(retry());
 }
 function hud(){
-  const N = min(floor(shown),W.CAP), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
+  const N = min(floor(shown),target()), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
   $("name").textContent = `${cityName(W.type)} · ${tr("r"+i)}`; $("place").textContent = user; document.title = `${user} · ${cityName(W.type)} | GitCity`;
   $("next").textContent = f>=1?tr("full"):mk&&mk.at<=nAt?tr("next",{n:num(missing(mk.at)),x:markName(mk.name)}):tr("next",{n:num(missing(nAt)),x:tr("r"+(i+1))}); $("prog").firstChild.style.width = f*100+"%";
   $("pop").textContent = num(pop); $("bld").textContent = num(built); $("tot").textContent = num(total+extra);
 }
-function paintTown(){ rebuild(shown,width()); hud(); }
-function growTo(a,sec){ from = a; const end = target()+width(); if(still||sec<=0){ shown = end; anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,end}; } }
+function paintTown(){ rebuild(min(shown,target()),width(),shown); hud(); }
+// Grow from step a to what the commits have earned. Buildings up to step `whole` stand already; the ones still under construction go on
+function growTo(a,sec){ whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
 function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.map(m => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"); a.textContent = markName(m.name); c.textContent = N>=m.at?tr("view"):tr("at",{n:num(missing(m.at))}); b.append(a,c); b.disabled = N<m.at; b.onclick = () => look(m); return b; })); }
 
 const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
@@ -114,7 +116,7 @@ function enter(type,sd,world,sec,keepView){
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
-async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b); if(queued){ w.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
+async function switchTo(k,s,sec,keep){ queued = [k,s,sec,keep]; if(busy) return; busy = true; document.body.setAttribute("aria-busy",true); try{ while(queued){ const [a,b,c,d] = queued; queued = null; anim = null; $("toast").textContent = cityName(a); $("toast").classList.add("on"); await yieldMain(); const w = await makeWorldSoon(a,b,() => queued); if(queued){ w?.dispose(); continue; } enter(a,b,w,c,d); toast(cityName(a)); } }finally{ busy = false; document.body.removeAttribute("aria-busy"); } }
 function resize(){ const dpr = min(devicePixelRatio,quality>1?2:quality?1.5:1); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); if(quality) post.size(floor(innerWidth*dpr),floor(innerHeight*dpr),quality); }
 const setQ = q => { quality = q; resize(); };
 let sx0 = 0, sz0 = 0, avg = 0;
@@ -123,13 +125,13 @@ function step(dt,real=dt){
   if(fly){ fly.t += dt/1.6; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
   ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
-  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(from,anim.end,k*k*(3-2*k)); const done = k===1; if(done) anim = null; paintTown(); }
+  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); }
   weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }
 let prev = 0;
 function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
-  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.4),raw>.1?.15:.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on slow devices
+  if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
   step(min(raw,.1),min(raw,1.5)); }
 
 // ───────── Controls ─────────
@@ -141,8 +143,13 @@ $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { c
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
 const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
 addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+// On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
+{ const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
+new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));
 renderer.domElement.tabIndex = 0; ctl.listenToKeyEvents(renderer.domElement); ctl.keyPanSpeed = 26;
 $("lab").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const n = +b.dataset.add; extra = n?extra+n:0; if(!n) for(const k of ["ix","sx","wx"]) $(k).value = "auto"; refresh(n>10?4:n?1.5:0); });
+// "View" closes a panel that would lie over the landmark, as on phones
+$("marks").onclick = e => { if(e.target.closest("button")&&$("town").offsetLeft<innerWidth*.6){ showPanel(null); $("townBtn").focus(); } };
 addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
@@ -150,5 +157,5 @@ translate(); digest(await load()); tally(); resize(); clockNow();
   if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
   const N = target(), a = +seen[1]; if(seen[0]===t&&a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
-window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ anim = null; shown = target()+width(); paintTown(); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
+window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
 requestAnimationFrame(t => { prev = t; loop(t+1); });
