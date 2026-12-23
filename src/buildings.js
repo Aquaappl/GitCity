@@ -46,7 +46,7 @@ let fleet = [], trains = 0, coaches = 0, paraders = 0;
 function setFleet(N,recent){
   const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
   fleet = []; let id = 0; const calm = disaster.power>0?.45:1, mk = o => { const k = id++; return {...o,k,col:(W.C.world?ROVER:CAR)[floor(hash(k,52)*(W.C.world?ROVER:CAR).length)],big:hash(k,53)<.1,f:.88+hash(k,51)*.24}; };
-  if(W.C.car){ W.paths.forEach(([p,n,v]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v})); }); W.enter.forEach(([p,n0]) => { const n = n0||Math.round(clamp(6+floor(recent/8)+floor(N/200),6,18)*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
+  if(W.C.car){ W.paths.forEach(([p,n,v,fade]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v,fade})); }); W.enter.forEach(([p,n0]) => { const n = n0||Math.round(clamp(6+floor(recent/8)+floor(N/200),6,18)*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
   if(W.air) W.air.forEach((p,j) => { const n = clamp(floor(N/160)-j,0,10); for(let i=0;i<n;i++) fleet.push(mk({p,s:i/n*p.len+hash(id,50)*5,v:13,air:true})); });
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
   for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
