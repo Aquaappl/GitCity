@@ -24,7 +24,8 @@ function* worldSteps(type,seed){
     let h = k<=0||!C.hill?0:k*(.25+.75*((vnoise(x/110+5+seed%50,z/110)*.7+vnoise(x/42,z/42+8)*.3)**1.3))*C.hill*(1+.12*(vnoise(x/14,z/14)-.5)); h = max(h,bump(x,z)); if(h>0) h *= smooth(4,60,hwDfar(x,z))*smooth(-3,-46,wd); h += crater(x,z); return wd>-6?lerp(h,-7,smooth(-1.2,6,wd)):h; };
   let terrain;
   const flat = (x,z) => ground(x,z)<1.1;
-  { const n = innerWidth<700?250:380, E0 = 1400, g = new THREE.PlaneGeometry(2,2,n,n).rotateX(-PI/2), p = g.attributes.position, c = new Float32Array(p.count*3), G = (C.land||(C.dry?["#8a8a52","#a3945f","#74783f","#b59f73"]:["#687f47","#808f52","#4c653a","#8f8566"])).map(lin), B = ["#687f47","#7a8d4c","#52703a"].map(lin);
+  const coarseTerrain = innerWidth<700;
+  { const n = coarseTerrain?250:380, E0 = 1400, g = new THREE.PlaneGeometry(2,2,n,n).rotateX(-PI/2), p = g.attributes.position, c = new Float32Array(p.count*3), G = (C.land||(C.dry?["#8a8a52","#a3945f","#74783f","#b59f73"]:["#687f47","#808f52","#4c653a","#8f8566"])).map(lin), B = ["#687f47","#7a8d4c","#52703a"].map(lin);
     for(let i=0;i<p.count;i++){ let x=p.getX(i),z=p.getZ(i); const f = v => Math.sign(v)*(abs(v)*.36+abs(v)**3*.64)*E0; const cell = abs(f(x+2/n)-f(x)), cz_ = abs(f(z+2/n)-f(z)); x = f(x); z = f(z); if(!dry&&max(abs(x),abs(z))<700){ const wd = C.water(x,z)-.85, m = max(cell,cz_); if(abs(wd)<m*.72){ const h = .4, gx = C.water(x+h,z)-C.water(x-h,z), gz = C.water(x,z+h)-C.water(x,z-h), L = hypot(gx,gz); if(L>.2){ x -= clamp(gx/L*wd,-cell*.46,cell*.46); z -= clamp(gz/L*wd,-cz_*.46,cz_*.46); } } } const y = ground(x,z); p.setXYZ(i,x,y,z); const a=vnoise(x/55,z/55),b=vnoise(x/17,z/17+40),gr = C.green?C.green(x,z):0; for(let k=0;k<3;k++) c[i*3+k] = y<-.6?G[3][k]:lerp(lerp(lerp(G[0][k],G[1][k],b),G[2][k],smooth(.35,.75,a)),lerp(B[0][k],B[2][k],a),gr); }
     g.setAttribute("color",new THREE.BufferAttribute(c,3)); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.6}), fl = C.fields||0, rock = C.sand||C.world?"diffuseColor.rgb*.72":"vec3(.235,.215,.185)"; m.customProgramCacheKey = () => ["land",cl.straw,type,fl,C.limit,C.snowline,C.world,C.sand].join();
     m.onBeforeCompile = s => { s.uniforms.uSnow = U.uSnow; s.uniforms.uTown = U.uTown; s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vW,vG;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=position;vG=normal;");
@@ -152,7 +153,7 @@ function* worldSteps(type,seed){
     if(y<=0) return y;
     let d = Infinity;
     for(const [a,b,r] of cuts.at(x,z)) d = min(d,segD(x,z,a,b)-r);
-    const margin = innerWidth<700?9:6;
+    const margin = coarseTerrain?9:6;
     return y*smooth(margin,margin+10,d);
   };
   const pos = terrain.attributes.position;
