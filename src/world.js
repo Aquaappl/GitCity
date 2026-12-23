@@ -129,7 +129,8 @@ function* worldSteps(type,seed){
   // One growth step = build on a new lot, or replace a building with a bigger one. The seed decides where.
   for(const l of lots){ let near = 1e9, c = 0; for(const h of C.hubs){ const d = hypot(l.x-h[0],l.z-h[1]); near = min(near,d*.8+h[2]); c = max(c,1-d/h[3]); } l.near = near+l.row*6; l.c = c; l.tower = !!(C.towerAt&&C.towerAt(l.x,l.z)); }
   lots.sort((a,b) => a.near-b.near); lots.length = min(lots.length,MAX_LOTS);
-  const ev = []; for(const l of lots){ const id = l.id; l.r = rnd(id,4); l.zone = sn(l.x/27+60,l.z/27); l.park = rnd(id,5)<.05; const top = l.park?1:min(10,C.top(l)); l.com = l.c>.16+l.zone*.35||(top>7); l.ind = !C.style&&!C.euro&&!l.com&&l.zone>.73&&l.c<-.1; l.ev = [];
+  const industrialThreshold = type==="harbor"?.78:type==="alpine"||type==="island"?.85:.8;
+  const ev = []; for(const l of lots){ const id = l.id; l.r = rnd(id,4); l.zone = sn(l.x/27+60,l.z/27); l.park = rnd(id,5)<.05; const top = l.park?1:min(10,C.top(l)); l.com = l.c>.16+l.zone*.35||(top>7); l.ind = C.types==="modern"&&!C.euro&&!l.com&&!l.park&&l.zone>industrialThreshold&&l.c<.05; l.ev = [];
     const near = l.near+(sn(l.x/30+7,l.z/30)-.5)*58+(rnd(id,2)-.5)*18, step = l.c>.1?9+rnd(id,3)**1.6*24:15+rnd(id,3)**1.4*30; for(let v=1;v<=top;v++) ev.push([near+(v-1)*step+(v>1?8:0),l,v]); }
   ev.sort((a,b) => a[0]-b[0]); ev.forEach((e,i) => e[1].ev[e[2]] = i+1); w.lots = lots; w.events = ev; w.CAP = max(1,ev.length); marks.forEach(m => m.at = m.n?max(1,Math.round(min(.96,m.n/1650)**1.15*w.CAP)):0); marks.sort((a,b) => a.at-b.at);
   // A road opens with the first building beside it, together with its way back to the entrance
