@@ -1,7 +1,7 @@
 // ───────── Renderer ─────────
 let renderer;
 try{ renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"}); }
-catch(e){ const d = document.createElement("p"); d.id="err"; d.className="hud"; d.textContent=tr("nogl"); document.body.append(d); throw e; }
+catch(e){ const d = document.createElement("p"); d.id="err"; d.className="hud"; d.textContent=tr("nogl"); $("info").hidden = $("bar").hidden = true; document.body.append(d); throw e; }
 document.body.prepend(renderer.domElement); renderer.domElement.setAttribute("role","img");
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
