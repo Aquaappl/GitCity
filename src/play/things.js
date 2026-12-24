@@ -19,8 +19,10 @@ function planThing(k,x,z){
 }
 // l: [[kind,x,z,turned,size]]. What has no room is left out
 function placeThings(l){
-  const ok = []; let cost = 0; for(const [k,x,z,r,s] of l){ const p = planThing(k,x,z); if(!p.ok) continue; cost += p.cost; if(!canPay(cost)) return no("money",{cost}); const t = {id:newId(),k,x:rint(x*100)/100,z:rint(z*100)/100,r:rint(r*1000)/1000,s:rint(s*100)/100}; S.things.set(t.id,t); enterThing(t); if(THINGS[k].of==="tree") fellWild(x,z,.9); else fellWild(x,z,THINGS[k].rad+.6); touch("w",x,z,2); ok.push(t.id); }
-  if(!ok.length) return l.length===1?planThing(l[0][0],l[0][1],l[0][2]):no("noroom"); pay(cost,"build"); return {ok:true,ids:ok,cost};
+  // First all of them on trial, so that they see each other; they stay only if the whole lot can be paid and there is room for it
+  const set = []; let cost = 0; for(const [k,x,z,r,s] of l){ const p = planThing(k,x,z); if(!p.ok) continue; cost += p.cost; const t = {id:S.next+set.length,k,x:rint(x*100)/100,z:rint(z*100)/100,r:rint(r*1000)/1000,s:rint(s*100)/100}; S.things.set(t.id,t); enterThing(t); set.push(t); }
+  const why = !set.length?l.length===1?planThing(l[0][0],l[0][1],l[0][2]):no("noroom"):S.things.size>ROOM.things?no("room",{n:ROOM.things}):canPay(cost)?null:no("money",{cost}); if(why){ for(const t of set){ S.things.delete(t.id); D.things.delete(t.id); } return why; }
+  S.next += set.length; for(const t of set){ const T = THINGS[t.k]; fellWild(t.x,t.z,T.of==="tree"?.9:T.rad+.6); touch("w",t.x,t.z,2); } pay(cost,"build"); return {ok:true,ids:set.map(t => t.id),cost};
 }
 const fellWild = (x,z,r) => { for(const i of wildNear(x,z,r)) S.felled.add(i); };
 function dropThing(id){ const t = S.things.get(id); if(!t) return; S.things.delete(id); D.things.delete(id); touch("w",t.x,t.z,2); }
