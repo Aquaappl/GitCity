@@ -1,8 +1,10 @@
 // ───────── Buildings ─────────
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
+// Whether a lot has a building at step N. A landmark that opens takes the lots on its ground (l.until); their later steps stay in the count but show nothing
+const stands = (l,N) => l.ev[1]<=N&&!(N>=l.until);
 function buildLot(l,N,w,head){
-  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!v) return;
+  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!stands(l,N)) return;
   const C = W.C, g = anim&&l.ev[v]>whole?clamp((head-l.ev[v]+1)/w,0,1):1, ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
   const B = (lx,y,lz,sx,sy,sz,col,st=0,sd=seed) => W.boxes.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot,sx,max(.01,sy),sz,col,sd,st);
   const T = (lx,lz,k) => { const h = hash(id*9+k,33), e = (.7+h*.45)*(v>1?1:ease); if(!C.world) W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,e,e*1.15,e,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); };
@@ -33,10 +35,10 @@ function buildLot(l,N,w,head){
 // head is N while the town grows, then runs w steps further, so that the last buildings are finished too
 function rebuild(N,w,head){
   const L = [W.boxes,W.cyls,W.posts,W.roofs,W.hips,W.squares,W.east,W.domes,W.vaults,...W.lofts,W.lotTrees]; for(const i of L) i.n = 0; pop = built = 0;
-  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w,head); }
+  W.built_ = 0; for(const l of W.lots) if(stands(l,N)){ W.built_++; buildLot(l,N,w,head); }
   if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
   W.streetTrees.m.count = upto(W.trees,p => p[3]<=N); const lamps = upto(W.lamps,p => p[3]<=N); W.poles.m.count = W.pools.m.count = lamps; W.bulbs.geometry.setDrawRange(0,lamps); W.parkedM.m.count = upto(W.parked,p => p[3]<=N); W.wildM.forEach((m,k) => m.m.count = upto(W.wild[k],p => p[3]>N));
-  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
+  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(m.k||1,(m.k||1)*max(.02,k),m.k||1); }
   renderer.shadowMap.needsUpdate = true;
 }
 let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"),2600); }
@@ -54,10 +56,10 @@ function setFleet(N,recent){
   const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
   fleet = []; let id = 0; const calm = disaster.power>0?.45:1, mk = o => { const k = id++; return {...o,k,col:(W.C.world?ROVER:CAR)[floor(hash(k,52)*(W.C.world?ROVER:CAR).length)],big:hash(k,53)<.1,f:.88+hash(k,51)*.24}; };
   if(W.C.car){ W.paths.forEach(([p,n,v]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v})); }); W.enter.forEach(([p,n]) => { for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
-  for(const r of W.ramps){ r.n = Math.round(min(r.most,6+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
+  for(const r of W.ramps){ r.n = Math.round(min(r.most,r.base+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
   if(W.air) W.air.forEach((p,j) => { const n = clamp(floor(N/160)-j,0,10); for(let i=0;i<n;i++) fleet.push(mk({p,s:i/n*p.len+hash(id,50)*5,v:13,air:true})); });
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
-  for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
+  const taken = new Map(); for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; const c = mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6}); fleet.push(W.C.car?startPlace(c,i,ed,taken):c); }
   for(const c of fleet) if(c.p) c.f = 1;                    // one speed per lane: nobody drives through the car in front
 }
 // Small street users follow open blocks. Buses use the local vehicle routing.
@@ -87,7 +89,7 @@ function streetLife(t,N,flood){
     const [x,z]=along(e,s,P4), [x0,z0]=along(e,s-1.5,P4), [x1,z1]=along(e,s+1.5,P4);
     if(W.C.water(x,z)>-1) continue;
     const l=hypot(x1-x0,z1-z0)||1, dx=(x1-x0)/l, dz=(z1-z0)/l;
-    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.33))+turn*dir*wide*sin(a);
+    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.4))+turn*dir*wide*sin(a);
     const X=x+dz*off,Z=z-dx*off,y=bike?.47:.35,u=sin(r),v=cos(r);
     mesh.put(X,y,Z,r,.21,.29,.15,PEOPLE[e.i%PEOPLE.length]);
     mesh.put(X,y+.3,Z,r,.15,.16,.15,hex("#bd9271"));
@@ -117,10 +119,10 @@ function cityBus(c,night){
   for(const d of [-.8,0,.8]) mesh.put(x+sin(r)*d,.7,z+cos(r)*d,r,.91,.46,.06,hex("#b6b9ab"));
 }
 
-const P0 = [0,0,0], P1 = [0,0,0], P4 = [0,0,0,0];
+const P0 = [0,0,0], P1 = [0,0,0], P2 = [0,0,0], P3 = [0,0,0], P4 = [0,0,0,0];
 function drive(t,dt){
   updateJunctions(t,U.uN.value);
-  const lanes = W.signals||W.ramps.length ? trafficQueues() : null;
+  const lanes = W.C.car ? trafficQueues() : null;
   const C = W.C, cars = W.cars, beams = W.beams, N = U.uN.value, night = U.uLit.value>.05&&C.car, flood = disaster.kind==="flood"&&disaster.power>.4; cars.n = beams.n = 0; if(W.drones) W.drones.n = 0;
   const put = (x,y,z,r,c,pt=0,k=1) => { const a = C.car?(c.big?1.35:1)*k:(.85+c.f*.25), b = C.car&&c.big&&!c.air?1.5:1; cars.put(x,y,z,r,a,a*b,a*b,C.car?c.col:PEOPLE[c.k%PEOPLE.length],0,0,pt); if(night){ const u = sin(r), w = cos(r); beams.put(x+u*2.6,y+.13,z+w*2.6,r,2.2,1,4.4,c.air?[.3,.5,.7]:[.9,.82,.6]); beams.put(x-u*1.1,y+.42,z-w*1.1,r,1,1,1,[1,.06,.03]); } else if(!C.car&&U.uLit.value>.3&&c.k%3===0) beams.put(x+.2,y+.12,z,0,1.6,1,1.6,[.9,.45,.15]); };
   streetLife(t,N,flood);
@@ -128,29 +130,11 @@ function drive(t,dt){
     if(c.p){ const s = c.s+t*c.v*c.f; c.p.at(s,P0); c.p.at(s+.9,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2]; if(hypot(dx,dz)>3) continue; if(c.air){ W.drones.put(P0[0],P0[1],P0[2],atan2(dx,dz),1.15,1.15,1.15,[1,1,1]); if(night) beams.put(P0[0],P0[1]-.3,P0[2],0,1.1,1,1.1,[.6,.8,1]); continue; } let k = 1; const q = ((s%c.p.len)+c.p.len)%c.p.len; if(c.fade) k = clamp(min(q,c.p.len-q)/3,.01,1); put(P0[0],P0[1]+(C.neon&&!c.air?.25:0),P0[2],atan2(dx,dz),c,(P1[1]-P0[1])/.9,k); continue; }
     // In town, vehicles wander from road to road, using only the ones that are open
     if(c.e.at>N) continue;                                   // its road is not open yet during the replay
-    const signal = c.dir>0?c.e.endSignal:c.e.startSignal;
-    const stop = signal?.red ? c.e.len-signal.stop-vehicleRadius(c) : Infinity;
-    // Vehicles past the line clear the intersection. Never push a vehicle backwards.
-    const limit = min(c.s>stop?Infinity:stop,lanes?c.followLimit:Infinity);
-    const s0 = c.s; c.s = max(c.s,min(limit,c.s+dt*(c.e.up?rampSpeed(c,t,lanes):c.v*c.f)));
-    if(useRamp(c,s0,lanes)){ if(rampAt(c,dt)&&!(flood&&P0[1]<1)) put(c.x,P0[1]+(C.neon?.25:0),c.z,c.r,c,(P1[1]-P0[1])/.9); continue; }
-    if(c.s>c.e.len){
-      const n = c.dir>0?c.e.b:c.e.a;
-      const exits = n.e.filter(e => e!==c.e&&e.at<=N&&e.a!==e.b);
-      const e = nextRoad(c,n,exits,N,t);
-      const dir = e===c.e?-c.dir:e.a===n?1:-1;
-      const key = laneKey(e,dir,c), queue = lanes?.get(key);
-      const tail = queue?.at(-1);
-      if(tail && tail.s<vehicleRadius(c)+vehicleRadius(tail)+.5){
-        c.s=c.e.len;
-      } else {
-        c.s=0; c.dir=dir; c.e=e;
-        if(queue) queue.push(c);
-        else if(lanes) lanes.set(key,[c]);
-      }
-    }
-    if(flood) continue; const e = c.e; along(e,c.dir>0?c.s:e.len-c.s,P4); const ux = P4[2]*c.dir, uz = P4[3]*c.dir, o = C.car?(e.w===2?(c.k%2?.85:2.2):.62)*-C.side:c.off, tx = P4[0]-uz*o, tz = P4[1]+ux*o;
-    if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?5:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*7)); }
+    const s0 = c.s, from = c.e; if(c.e.up) c.s = max(c.s,min(c.followLimit,c.s+dt*rampSpeed(c,t,lanes))); else if(C.car) driveStreet(c,t,dt,N,lanes); else stroll(c,t,dt,N);
+    if(c.e===from&&useRamp(c,s0,lanes)){ if(rampAt(c,dt)&&!(flood&&P0[1]<1)) put(c.x,P0[1]+(C.neon?.25:0),c.z,c.r,c,(P1[1]-P0[1])/.9); continue; }
+    if(flood) continue; const e = c.e; let tx, tz, ux, uz; if(e.way){ e.way.at(c.s,P0); e.way.at(min(c.s+.2,e.len),P1); if(c.s+.05>=e.len) e.way.at(e.len-.2,P0); tx = P0[0]; tz = P0[2]; ux = P1[0]-P0[0]; uz = P1[2]-P0[2]; }
+    else { along(e,c.dir>0?c.s:e.len-c.s,P4); ux = P4[2]*c.dir; uz = P4[3]*c.dir; const o = C.car?laneOff(e,c.k):c.off; tx = P4[0]-uz*o; tz = P4[1]+ux*o; }
+    if(c.x===null){ c.x = tx; c.z = tz; c.r = atan2(ux,uz); } else { const f = 1-Math.exp(-dt*(C.car?12:3)); c.x += (tx-c.x)*f; c.z += (tz-c.z)*f; let a = atan2(ux,uz)-c.r; a -= Math.round(a/(2*PI))*2*PI; c.r += a*(1-Math.exp(-dt*(C.car?14:7))); }
     if(W.life&&c.k%16===0) cityBus(c,night);
     else put(c.x,C.neon?.4:.15,c.z,c.r,c);
   }
@@ -165,7 +149,9 @@ function drive(t,dt){
 const onRoad = (r,s,o) => s<r.up.len?r.up.at(s,o):s<r.up.len+r.run?r.lane.at(r.from+s-r.up.len,o):r.down.at(min(s-r.up.len-r.run,r.down.len),o);
 function rampAt(c,dt){
   onRoad(c.e,c.s,P0); onRoad(c.e,c.s+.9,P1);
-  const dx = P1[0]-P0[0], dz = P1[2]-P0[2], f = c.x===null||hypot(P0[0]-c.x,P0[2]-c.z)>9?1:1-Math.exp(-dt*(5+c.s));
+  const dx = P1[0]-P0[0], dz = P1[2]-P0[2], r = c.e;
+  if(r.two&&c.k%4<2){ const q = c.s-r.up.len, k = smooth(20,70,min(q,r.run-q)); if(k){ onRoad(r,c.s-3,P2); onRoad(r,c.s+3,P3); const x = P3[0]-P2[0], z = P3[2]-P2[2], o = 2.4*k*W.C.side/(hypot(x,z)||1); P0[0] -= z*o; P0[2] += x*o; } }   // every other car takes the inner lane, and comes back in good time
+  const f = c.x===null||hypot(P0[0]-c.x,P0[2]-c.z)>9?1:1-Math.exp(-dt*(5+c.s));
   c.x = lerp(c.x??P0[0],P0[0],f); c.z = lerp(c.z??P0[2],P0[2],f); if(hypot(dx,dz)>3) return false;   // from the far end of the freeway back to its start
   const to = atan2(dx,dz), a = to-(c.r??to); c.r = to-(a-Math.round(a/(2*PI))*2*PI)*(f===1?0:Math.exp(-dt*7)); return true;
 }
@@ -186,7 +172,7 @@ function useRamp(c,s0,lanes){
     const {e,s,dir} = c.e.to, key = laneKey(e,dir,c), queue = lanes.get(key)||[];
     c.e = e; c.s = s; c.dir = dir; queue.push(c); queue.sort((a,b) => b.s-a.s); lanes.set(key,queue); return false;
   }
-  const x = c.e.exits?.find(x => x.dir===c.dir&&s0<x.s&&c.s>=x.s); if(!x||c.k%2||W.life&&c.k%16===0) return false;
+  const x = c.e.exits?.find(x => x.dir===c.dir&&s0<x.s&&c.s>=x.s); if(!x||c.k%2&&(x.r.road.open||c.e.w===2)||W.life&&c.k%16===0) return false;
   const key = laneKey(x.r,1,c), queue = lanes.get(key)||[]; if(queue.length>=x.r.n||queue.some(q => q.s<vehicleRadius(c)+vehicleRadius(q)+.5)) return false;
   c.e = x.r; c.s -= x.s; c.dir = 1; queue.push(c); lanes.set(key,queue); return true;
 }
@@ -206,7 +192,7 @@ function wayTo(goal,N,t){
 const tripCost = e => e.len/(e.w===2?1.7:1)+3, oneOf = (l,k) => { let q = Math.random()*l.reduce((s,x) => s+k(x),0); for(const x of l) if((q -= k(x))<0) return x; return l.at(-1); };
 function nextRoad(c,n,exits,N,t){
   if(!exits.length) return c.e; if(!W.C.car) return exits[floor(Math.random()*exits.length)];
-  const wander = () => oneOf(exits,e => e.keep?6:e.w===2?3:1); c.commutes ??= hash(c.k,58)<COMMUTERS; if(!c.commutes) return wander();
+  const wander = () => oneOf(exits,e => (e.keep?6:e.w===2?3:1)*(hairpin(c,n,e)?.05:1)); c.commutes ??= hash(c.k,58)<COMMUTERS; if(!c.commutes) return wander();
   const R = W.routes||(W.routes = {t:-9,N:-1,open:0,centres:[],gates:[]}); if(R.N!==N&&abs(t-R.t)>1.5){ R.N = N; R.t = t; R.open++; const g = tripGoals(N); for(const k of ["centres","gates"]) R[k] = g[k].map(x => R[k].find(o => o.n===x.n&&o.via===x.via)||x); }
   if(c.free>0){ c.free--; return wander(); }
   if(!c.goal||c.goal.n===n){
@@ -215,8 +201,9 @@ function nextRoad(c,n,exits,N,t){
     if(!R.centres.length) return wander(); c.goal = oneOf(R.centres,x => x.k); if(c.goal.n===n) return wander();
   }
   const D = wayTo(c.goal,N,t); if(!D) return wander(); const cost = e => tripCost(e)+D[(e.a===n?e.b:e.a).id], best = min(...exits.map(cost)); if(best===Infinity){ c.goal = null; return wander(); }
-  return oneOf(exits,e => Math.exp((best-cost(e))/8));                                                                      // not everybody takes the shortest way
+  return oneOf(exits,e => Math.exp((best-cost(e))/8)*(hairpin(c,n,e)?.2:1));                                                                      // not everybody takes the shortest way
 }
+const hairpin = (c,n,e) => { const [,,u,v] = along(c.e,c.dir>0?c.e.len:0,P4), [,,x,z] = along(e,e.a===n?0:e.len,P4); return (u*x+v*z)*c.dir*(e.a===n?1:-1)<-.42; };   // almost back the way one came
 const COMMUTERS = .25;
 const PEOPLE = ["#4a5a78","#7a3a30","#5a6b48","#c9b48a","#8a7a9a","#3a3f4a","#a8764a"].map(lin);
 
@@ -235,6 +222,12 @@ function updateJunctions(t,N){
         const [x,z,u,v] = along(e,dir>0?e.len-stop:stop,P4);
         if(W.C.water(x,z)>-1) continue;
         const arm = {n,e,x,z,stop,r:atan2(u*dir,v*dir),phase:abs(ax*u+az*v)<.7?8:0};
+        // Nothing is painted where the lane before the line lies on another road, or on the same one coming back
+        const f = W.C.side*dir*e.hw/2, back = (a,b)=>(b[0]-a[0])*u+(b[1]-a[1])*v<0;
+        arm.under = n.e.filter(q=>q===e?e.p.some((b,k)=>k&&back(e.p[k-1],b)&&segD(x,z,e.p[k-1],b)<e.hw*1.5):q.at<Infinity&&lineD(x+v*f,z-u*f,q.p)<q.hw);
+        // The post stands on the pavement: across the street if another road takes its place, and nowhere if both sides are taken
+        const near = [...new Set(n.e.flatMap(q=>[...q.a.e,...q.b.e]))].filter(q=>q.at<Infinity);
+        arm.post = [1,-1].find(k=>{ const o=W.C.side*k*dir*(e.hw+.33); return near.every(q=>lineD(x+v*o,z-u*o,q.p)>q.hw+.1); });
         arms.push(arm);
         e[dir>0?"endSignal":"startSignal"] = arm;
       }
@@ -255,11 +248,14 @@ function updateJunctions(t,N){
     if(e.at>N||open.length<3||!open.some(q=>q.w===2)) continue;
     const phase = (tick+a.phase+n.id%16)%16;
     a.red=phase>=7;
-    const c=cos(r),s=sin(r), edge=side*(e.hw+.33);
+    const c=cos(r),s=sin(r), edge=side*(e.hw+.33)*a.post;
     const put=(mesh,l,y,d,w,h,b,col,turn=0)=>mesh.put(x+c*l+s*d,y,z-s*l+c*d,r+turn,w,h,b,hex(col));
-    put(poles,edge,.07,0,.075,2.3,.075,"#41484b");
-    put(poles,edge,1.69,0,.28,.73,.22,"#24292b");
-    put(lights,edge,phase<6?1.76:phase<7?1.98:2.2,-.12,.16,.15,.04,phase<6?"#36edab":phase<7?"#ffbd36":"#ff4234");
+    if(a.post){
+      put(poles,edge,.07,0,.075,2.3,.075,"#41484b");
+      put(poles,edge,1.69,0,.28,.73,.22,"#24292b");
+      put(lights,edge,phase<6?1.76:phase<7?1.98:2.2,-.12,.16,.15,.04,phase<6?"#36edab":phase<7?"#ffbd36":"#ff4234");
+    }
+    if(a.under.some(q=>q.at<=N)) continue;
     put(poles,side*e.hw/2,.151,0,e.hw-.12,.012,.14,"#deded7");
     if(e.w!==2||e.len<22) continue;
     // Use the two existing lanes. Only paint turns that have an open exit.
@@ -281,6 +277,11 @@ function updateJunctions(t,N){
 
 const laneKey = (e,dir,c) => e.i*4+(dir>0?2:0)+(e.w===2?c.k%2:0);
 const vehicleRadius = c => (W.life&&c.k%16===0)||c.big?1.8:1;
+// How much shorter a lane on the inside of a bend is than the middle of the road between two cars
+function shortOf(c,front){
+  const e = c.e; if(!e.p||e.p.length<3||front.s-c.s>7) return 0;
+  const [,,x,z] = along(e,c.dir>0?c.s-1:e.len-c.s+1,P4), [,,u,v] = along(e,c.dir>0?front.s+1:e.len-front.s-1,P4); return max(0,Math.asin(clamp(x*v-z*u,-1,1))*laneOff(e,c.k));
+}
 function trafficQueues(){
   const lanes=new Map();
   for(const c of fleet){
@@ -293,7 +294,7 @@ function trafficQueues(){
     queue.sort((a,b)=>b.s-a.s||a.k-b.k);
     let front=null;
     for(const c of queue){
-      c.followLimit=front?front.s-vehicleRadius(front)-vehicleRadius(c)-.5:Infinity;
+      c.followLimit=front?front.s-vehicleRadius(front)-vehicleRadius(c)-.5-shortOf(c,front):Infinity;
       front=c;
     }
   }

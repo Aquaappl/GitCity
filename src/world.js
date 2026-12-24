@@ -62,7 +62,7 @@ function* worldSteps(type,seed){
 
   yield;
   // ── Landmarks: reserve their sites first
-  const marks = C.marks.map(m => ({n:m[0],name:m[1],x:m[2],z:m[3],r:m[4],f:m[5],rot:m[6]||0}));
+  const marks = C.marks.map(m => ({n:m[0],name:m[1],x:m[2],z:m[3],r:m[4],f:m[5],rot:m[6]||0,site:m[7]}));
   const mainD = (x,z) => { let d = 99; for(const r of C.roads) if(r.w===2||r.keep) d = min(d,lineD(x,z,r.p)-3.4); return d; }, hwl = (x,z) => { let d = 99; for(const h of C.hw) d = min(d,lineD(x,z,h.p)-h.h); return d; };
   for(const m of marks) if(m.r){ const ok = (x,z) => C.water(x,z)<-m.r*.7&&hwl(x,z)>m.r*.8&&ground(x,z)<3, bad = (x,z) => (ok(x,z)?0:40)+max(0,m.r*.8-mainD(x,z)); let best = bad(m.x,m.z), bx = m.x, bz = m.z; for(let i=1;i<90&&best>.5;i++){ const a = i*2.4, R = 1.7*Math.sqrt(i)*(C.geo?1.6:2.2), x = m.x+R*cos(a), z = m.z+R*sin(a), v = bad(x,z)+R*.16; if(v<best){ best=v; bx=x; bz=z; } } m.x = bx; m.z = bz; }
   const blocked = (x,z,wd) => marks.some(m => m.r&&hypot(x-m.x,z-m.z)<m.r*(wd===2?.55:.92));
@@ -154,6 +154,36 @@ function* worldSteps(type,seed){
   E.forEach(e => { if(e.at===Infinity&&min(e.a.at,e.b.at)<Infinity&&e.p.some(p => C.water(p[0],p[1])>3)) e.at = min(e.a.at,e.b.at); }); nodeAt();
 
   yield;
+  // ── Make room for the landmarks. The town above is laid out without a look at the real size of the models, and stays exactly as it is: every town that people have grown depends on it. Only what a landmark touches is mended here
+  {
+    const ASIDE = C.geo?6:8, yet = {C,ground,clima:cl,water:w.water,root:new THREE.Group(),nodes:[],edges:[],lots:[],trees:[],wild:[],wildM:[]};
+    // The ground plan of the model itself, measured on a trial piece
+    for(const m of marks) if(m.site!=="open"&&(m.r||m.site==="solid")){ const k = new Kit(); k.S = C.geo?1:C.S||1; k.w = yet; ({...m}).f(k); m.plan = k.plan(); m.k = 1; yield; }
+    const solid = marks.filter(m => m.plan&&m.plan.R), main = e => e.w===2||e.keep, near = (e,m,d) => { const p = e.p[e.p.length>>1]; return hypot(p[0]-m.x,p[1]-m.z)<m.plan.R+e.len/2+d; };
+    const covers = (m,x,z) => { const a = (x-m.x)/m.k, b = (z-m.z)/m.k, c = cos(m.rot), s = sin(m.rot); return hypot(a,b)<=m.plan.R&&m.plan.has(a*c-b*s,a*s+b*c); };
+    const strip = (e,hw) => { const o = []; for(let s=0;s<=e.len;s+=.8){ along(e,s,T); for(let j=-3;j<=3;j++) o.push([T[0]-T[3]*hw*j/3,T[1]+T[2]*hw*j/3,s]); } return o; }, hits = (m,l) => l.reduce((n,p) => n+covers(m,p[0],p[1]),0);
+    // Where a side street can end before the landmarks: undefined = clear of them, null = it is the only way to a part of the town or to a house
+    const gap = (e,L) => { const S = L.filter(m => near(e,m,4)).flatMap(m => strip(e,e.hw+.5).filter(p => covers(m,p[0],p[1])).map(p => p[2])); if(S.length<3) return; const lo = min(...S)-1.4, hi = max(...S)+1.4;
+      const D = new Map([[e.a,0]]), via = new Map(), Q = [e.a]; while(Q.length){ Q.sort((a,b) => D.get(a)-D.get(b)); const n = Q.shift(); if(n===e.b) break; for(const q of n.e) if(q!==e&&!q.cut&&q.at<Infinity){ const o = q.a===n?q.b:q.a, d = D.get(n)+q.len; if(d<(D.get(o)??1e9)){ D.set(o,d); via.set(o,q); if(!Q.includes(o)) Q.push(o); } } }
+      const [a,b] = [[e.a,0,lo],[e.b,hi,e.len]].map(([n,s0,s1]) => !n.e.every(q => q===e||q.at===Infinity)?0:lots.some(l => l.e===e&&!l.until&&[.3,.7].some(k => { along(e,lerp(s0,s1,k),T); return hypot(l.x-T[0],l.z-T[1])<max(5,(s1-s0)*.3+3); }))?1:2);   // 0 goes on, 1 dead end with houses, 2 dead end without
+      const way = []; if(D.has(e.b)) for(let n=e.b;n!==e.a;){ const q = via.get(n); way.push(q); n = q.a===n?q.b:q.a; } else if(a<2&&b<2) return null; return {lo:a===2?-1:lo,hi:b===2?e.len+1:hi,way}; };
+    // A landmark that reaches into a road that has to stay steps aside, but never far from its place, and as a last resort it is built a little smaller
+    for(const m of solid){ const {x:x0,z:z0,rot:r0_,plan:{R}} = m, cells = []; for(let i=-Math.ceil(R);i<=R;i+=2) for(let j=-Math.ceil(R);j<=R;j+=2) if(m.plan.has(i,j)) cells.push([i,j]);
+      const bad = () => { const c = cos(m.rot), s = sin(m.rot); return cells.reduce((n,[a,b]) => { const x = m.x+c*a+s*b, z = m.z-s*a+c*b; return n+(C.water(x,z)>-1||hwD(x,z)<6||rampD(x,z)<2||railD(x,z)<2||marks.some(q => q!==m&&q.plan&&covers(q,x,z))); },0); }, bad0 = bad(), stay = new Set(E.filter(e => e.at<Infinity&&main(e)&&near(e,m,ASIDE)));
+      for(let t=0;t<3;t++){ const all = E.filter(e => e.at<Infinity&&!main(e)&&near(e,m,4)); for(const e of all) (e.cut = gap(e,[m]))===null&&stay.add(e); all.forEach(e => delete e.cut); const road_ = [...stay].flatMap(e => strip(e,e.hw-.3)); if(hits(m,road_)<4) break;
+        let best = [1e9,x0,z0,r0_]; for(const a of [0,.12,-.12,.24,-.24,.36,-.36]) for(let i=0;i<(m.site==="stay"?1:90);i++){ const q = ASIDE*Math.sqrt(i/89); m.x = x0+q*cos(i*2.4); m.z = z0+q*sin(i*2.4); m.rot = r0_+(m.site==="stay"?0:a); let v = q*.5+abs(a)*4+hits(m,road_)*2; if(v<best[0]&&(v += max(0,bad()-bad0)*8)<best[0]) best = [v,m.x,m.z,m.rot]; } [,m.x,m.z,m.rot] = best;
+        const n = hits(m,road_); while(m.k>.8&&hits(m,road_)>3) m.k -= .04; if(hits(m,road_)>n/2) m.k = 1; } yield; }
+    w.site = (x,z) => solid.find(m => covers(m,x,z));
+    // Houses on its ground make way on the day it is finished
+    for(const l of lots){ const c = cos(l.rot), s = sin(l.rot); for(const m of solid) if(hypot(l.x-m.x,l.z-m.z)<m.plan.R+9&&LOTPTS.some(([u,v]) => { const a = u*l.w*.9, b = v*l.d*.9; return covers(m,l.x+c*a+s*b,l.z-s*a+c*b); })) l.until = min(l.until??Infinity,max(1,m.at)); }
+    // Side streets end before it, and the way round is open by the time they would have been. What is left of them on both sides goes to the end of the list, so that no other street changes its number
+    const cut = []; for(const e of [...E]) if(e.at<Infinity&&!main(e)){ const g = gap(e,solid); if(!g) continue; g.way.forEach(q => { q.was ??= q.at; q.at = min(q.at,e.at); }); e.cut = g; cut.push(e); }
+    let id = nodes.reduce((m,n) => max(m,n.id),0); for(const e of cut){ const at = e.at, {lo,hi} = e.cut, part = (s0,s1,a,b) => { if(s1-s0<5) return; const X = s => { along(e,s,T); return [T[0],T[1]]; }, p = [X(s0),...e.p.filter((_,i) => e.L[i]>s0+.4&&e.L[i]<s1-.4),X(s1)], L = [0]; for(let i=1;i<p.length;i++) L.push(L[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+        const end = q => { const n = {x:q[0],z:q[1],e:[],id:++id,d:(a||b).d,at}; nodes.push(n); return n; }, f = {...e,p,L,len:L.at(-1),a:a||end(p[0]),b:b||end(p.at(-1)),i:E.length,at,cut:undefined,stub:true}; f.a.e.push(f); f.b.e.push(f); E.push(f); for(let i=1;i<p.length;i++) road.add((p[i][0]+p[i-1][0])/2,(p[i][1]+p[i-1][1])/2,(L[i]-L[i-1])/2+5,[p[i-1],p[i],e.hw+(C.car?.72:.25),f]); };
+      part(0,lo,e.a,null); part(hi,e.len,null,e.b); for(const n of [e.a,e.b]) n.e = n.e.filter(q => q!==e); e.was ??= at; e.at = Infinity; } nodeAt();
+  }
+
+  yield;
   // Streets have a fixed elevation. Grade the surrounding terrain far enough
   // back to keep coarse terrain triangles from covering the pavement.
   const cuts = new Grid(20);
@@ -187,10 +217,14 @@ function* worldSteps(type,seed){
   const naturalHeight = ground;
   ground = w.ground = (x,z) => graded(x,z,naturalHeight(x,z));
 
+  // Only now the freeways get the ends they are built with
+  const ends = {C,w,ix,ramps,loops,Lr,openD,road,lots,marks,ground,T,E,open:[],landing,rampPts}; planEnds(ends);
+  if(ends.plan.length){ meets.splice(0,meets.length,...crossings(C.hw)); for(let i=ramps.length;i--;) if(ramps[i].c.half&&ramps[i].sx!==ramps[i].c.half) ramps.splice(i,1); }
   // ── Freeway heights: on the ground in open country, lifted over roads, water and each other
   C.hw.forEach((h,hi) => { const G = h.p.map(p => max(0,ground(p[0],p[1]))); h.G = G; h.ys = h.p.map((p,i) => { if(h.closed&&h.y>7||h.up) return h.y; let y = G[i]+.4; if(C.water(p[0],p[1])>-3) y = max(y,3.6); if(roadD(p[0],p[1])<h.h+1.4) y = max(y,G[i]+min(h.y,5.5)); for(const c of ix) if(c.h===h&&hypot(p[0]-c.x,p[1]-c.z)<13) y = max(y,5.5); for(const m of meets){ const d = hypot(p[0]-m.x,p[1]-m.z); if(d<15&&(m.B===h)) y = max(y,G[i]+(m.A.closed||m.A.up||m.A.y>7?h.y+4:7.2)); } return y; });
     for(let k=0;k<2;k++){ const n = h.p.length, sl = .062; for(let i=1;i<n;i++) h.ys[i] = max(h.ys[i],h.ys[i-1]-sl*(h.L[i]-h.L[i-1])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); for(let i=n-2;i>=0;i--) h.ys[i] = max(h.ys[i],h.ys[i+1]-sl*(h.L[i+1]-h.L[i])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); }
     for(let k=0;k<3;k++) h.ys = h.ys.map((y,i,a) => max(y*.6,(a[max(0,i-1)]+y*2+a[min(a.length-1,i+1)])/4)); });
+  endHeights(ends);
   // A ramp is down before it enters its avenue. If it would cut through another street on the way, it comes down before that street, or starts its descent later and passes over it
   for(const r of ramps){ const on = r.p.map(p => openD(p[0],p[2])<1), n = 30-[...on].reverse().indexOf(false), H = r.p.map(p => hwAt(r.c.h,r.c.s+r.sx*Lr*(1-p[1])).y); let best = 1e9; for(let b=max(n,18);b>17;b--) for(let a=3;a<b-14;a+=2){ const y = r.p.map((p,i) => .17+(H[i]-.02)*(1-smooth(a/30,b/30,p[1]))), v = y.filter((h,i) => on[i]&&h>.3&&h<2.1).length*9+H[0]*30/(b-a); if(v<best){ best = v; r.y = y; } } }
   for(const l of loops){ const ya = hwAt(l.m.A,l.m.sa).y, yb = hwAt(l.m.B,l.m.sb).y; l.y = l.p.map(p => lerp(ya,yb,smooth(.02,.98,p[2]))+.03); }
@@ -199,31 +233,31 @@ function* worldSteps(type,seed){
   // ── Meshes: pavements, streets, freeways, lamps
   const walk = new Ribbon(), street = new Ribbon(), high = new Ribbon(), lamps = [], trees = [], parked = [], sw = C.car?.75:.12, kd = {1:1,2:8,6:6,9:9}; let acc = 0, cnt = 0; const statics = w.statics = new Inst(root,unitBox(),wallMat,5200,true);
   street.gap = (x,y,z) => openD(x,z)<.1;                     // bridge walls stop where another road joins
-  for(const e of E){ if(e.at===Infinity) continue; const deg = n => n.e.filter(x => x.at<Infinity).length, half = n => max(...n.e.map(x => x.hw)), P = y => e.p.map(p => [p[0],y,p[1]]);
-    walk.add(P(.07),e.hw+sw,C.car?0:9,e.at); street.add(P(e.w===2?.135:.125),e.hw,kd[C.road===9&&e.w!==2?9:e.w],e.at,0,...zebras(e,deg,half));
-    let run = []; const flush = () => { if(run.length>2) street.add(run,e.hw+.35,C.car?4:9,e.at,.9,-1,-1,.6); run = []; }; for(let s=0;s<=e.len;s+=2.5){ along(e,s,T); if(C.water(T[0],T[1])>-1.2){ run.push([T[0],.05,T[1]]); if(run.length%5===3&&C.water(T[0],T[1])>1) statics.put(T[0],-7,T[1],atan2(T[2],T[3]),e.hw*1.6,6.2,.9,STONE); } else flush(); } flush();
-    for(let s=4.6;s<e.len-4.2;s+=1){ if((acc+=1)<4.6) continue; acc = 0; cnt++; along(e,s,T); if(max(abs(T[0]),abs(T[1]))>C.limit*1.2||C.water(T[0],T[1])>-1) continue; const q = cnt%4<2?1:-1, o = e.hw+sw*.6; (cnt%3===1?lamps:trees).push([T[0]-T[3]*o*q,0,T[1]+T[2]*o*q,e.at,atan2(T[3]*q,-T[2]*q)]); if(C.car&&!C.neon&&e.w!==2&&hash(cnt,41)<.5){ const u = e.hw-.15; parked.push([T[0]-T[3]*u*-q,T[1]+T[2]*u*-q,atan2(T[2],T[3])+(q*C.side>0?0:PI),e.at,cnt]); } } }
+  for(const e of E){ if(e.at===Infinity&&!e.cut) continue; const deg = n => n.e.filter(x => x.at<Infinity).length, half = n => max(...n.e.map(x => x.hw)), P = y => e.p.map(p => [p[0],y,p[1]]);
+    if(!e.cut){ walk.add(P(.07),e.hw+sw,C.car?0:9,e.at); street.add(P(e.w===2?.135:.125),e.hw,kd[C.road===9&&e.w!==2?9:e.w],e.at,0,...zebras(e,deg,half));
+    let run = []; const flush = () => { if(run.length>2) street.add(run,e.hw+.35,C.car?4:9,e.at,.9,-1,-1,.6); run = []; }; for(let s=0;s<=e.len;s+=2.5){ along(e,s,T); if(C.water(T[0],T[1])>-1.2){ run.push([T[0],.05,T[1]]); if(run.length%5===3&&C.water(T[0],T[1])>1) statics.put(T[0],-7,T[1],atan2(T[2],T[3]),e.hw*1.6,6.2,.9,STONE); } else flush(); } flush(); } if(e.stub) continue;
+    for(let s=4.6;s<e.len-4.2;s+=1){ if((acc+=1)<4.6) continue; acc = 0; cnt++; along(e,s,T); if(max(abs(T[0]),abs(T[1]))>C.limit*1.2||C.water(T[0],T[1])>-1) continue; const q = cnt%4<2?1:-1, o = e.hw+sw*.6; (cnt%3===1?lamps:trees).push([T[0]-T[3]*o*q,0,T[1]+T[2]*o*q,e.cut?e.was:e.at,atan2(T[3]*q,-T[2]*q),0,e.was??e.at]); if(C.car&&!C.neon&&e.w!==2&&hash(cnt,41)<.5){ const u = e.hw-.15; parked.push([T[0]-T[3]*u*-q,T[1]+T[2]*u*-q,atan2(T[2],T[3])+(q*C.side>0?0:PI),e.cut?e.was:e.at,cnt]); } } }
   for(const n of nodes){ if(n.at===Infinity||n.d>1e8) continue; const L = n.e.filter(x => x.at<Infinity); if(!L.length) continue; const h = max(...L.map(x => x.hw)); walk.disc(n.x,.072,n.z,h+sw,C.car?0:9,n.at); street.disc(n.x,.14,n.z,h,L[0].w===6?6:L[0].w===9?9:7,n.at); }
+  if(C.car){ // Trees and lamps stand well back from the kerb, and no parked car narrows the lane beside it on the inside of a bend
+    for(const l of [trees,lamps]) for(const p of l){ p[0] -= sin(p[4])*sw*.22; p[2] -= cos(p[4])*sw*.22; }
+    let n = 0; for(const p of parked){ const [x,z,r] = p; let e = null, b = 9; for(const [,,,q] of road.at(x,z)) if(q.p&&q.w!==2){ const v = lineD(x,z,q.p); if(v<b){ b = v; e = q; } } if(!e||[-1.7,-.9,.9,1.7].every(k => lineD(x+sin(r)*k,z+cos(r)*k,e.p)>e.hw-.17)) parked[n++] = p; } parked.length = n; }
   const bank = (p,y,hw) => { const over = p.map((c,i) => y[i]>1.2&&openD(c[0],c[1])<hw+.75); for(const q of [-1,1]){ const base = high.p.length/3; p.forEach((c,i) => { const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1,nx=-dz/l*q,nz=dx/l*q,g=max(-.3,ground(c[0]+nx*(hw+3),c[1]+nz*(hw+3))),d=y[i]-g; let o=d<3.5&&d>.05?d*1.5+.7:0; while(o>0&&openD(c[0]+nx*(hw+o),c[1]+nz*(hw+o))<.75) o = max(0,o-.4); for(const s of [0,1]){ high.p.push(c[0]+nx*(hw-.1+o*s),s?y[i]-(o?d+.25:.1):y[i]-.05,c[1]+nz*(hw-.1+o*s)); high.n.push(nx*.5,.85,nz*.5); high.u.push(0,i); high.k.push(10,1,-1,-1); high.at.push(0); } if(i&&!over[i]&&!over[i-1]){ const k = base+i*2; q>0?high.ix.push(k-2,k-1,k,k-1,k+1,k):high.ix.push(k-2,k,k-1,k-1,k,k+1); } }); }
     p.forEach((c,i) => { const j = over[i-1]?i-1:i+1, h = y[i]-.35; if(!over[i]&&over[j]&&h<3.2) statics.put(c[0],-.3,c[1],atan2(p[j][0]-c[0],p[j][1]-c[1]),hw*2-.1,h+.3,.5,STONE); }); };   // abutments where the bank stops at a street below
-  C.hw.forEach((h,i) => { high.add(h.p.map((p,k) => [p[0],h.ys[k],p[1]]),h.h,h.h<4?3:2,0,.7); if(!C.world) bank(h.p,h.ys,h.h); let s = 0; for(let k=1;k<h.p.length;k++){ const a=h.p[k-1],b=h.p[k],d=hypot(b[0]-a[0],b[1]-a[1]); s += d; if(s<15) continue; s = 0; if(max(abs(b[0]),abs(b[1]))>C.limit*1.7) continue; const r = atan2(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/d, uz=(b[1]-a[1])/d, y1 = h.ys[k]; if(hypot(b[0],b[1])<C.limit*1.15) for(const q of [-1,1]) lamps.push([b[0]-uz*q*(h.h-.2),y1,b[1]+ux*q*(h.h-.2),0,atan2(uz*q,-ux*q)]);
+  high.gap = (x,y,z) => ends.open.some(l => abs(y-l[6][2])<2&&lineD(x,z,l)<.3);
+  C.hw.forEach((h,i) => { high.add(h.p.map((p,k) => [p[0],h.ys[k],p[1]]),h.h,h.h<4?11:2,0,.7); if(!C.world) bank(h.p,h.ys,h.h); let s = 0; for(let k=1;k<h.p.length;k++){ const a=h.p[k-1],b=h.p[k],d=hypot(b[0]-a[0],b[1]-a[1]); s += d; if(s<15) continue; s = 0; if(max(abs(b[0]),abs(b[1]))>C.limit*1.7) continue; const r = atan2(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/d, uz=(b[1]-a[1])/d, y1 = h.ys[k]; if(hypot(b[0],b[1])<C.limit*1.15) for(const q of [-1,1]) lamps.push([b[0]-uz*q*(h.h-.2),y1,b[1]+ux*q*(h.h-.2),0,atan2(uz*q,-ux*q)]);
       // Pillars stand beside the roads below, if need be a little further along the freeway
       const legs = h.h<4?[0]:[-.52*h.h,.52*h.h], p = [0,2,-2,4,-4,6,-6].map(o => hwAt(h,h.L[k]+o)).find(p => legs.every(q => openD(p.x+p.nx*q,p.z+p.nz*q)>.8)&&!C.hw.some((o,j) => j!==i&&lineD(p.x,p.z,o.p)<8)), g = p&&ground(p.x,p.z); if(!p||p.y-g<3.4) continue; const y = min(0,g), t = atan2(p.dx,p.dz); for(const q of legs) statics.put(p.x+p.nx*q,y,p.z+p.nz*q,t,1.05,p.y-.6-y,1.05,STONE); statics.put(p.x,p.y-1.2,p.z,t,h.h*1.65,.6,1.3,STONE); } });
-  const signs = []; for(const c of ix) for(const q of [-1,1]){ const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
+  for(let i=lamps.length;i--;) if(lamps[i][1]>0&&ends.open.some(l => lineD(lamps[i][0],lamps[i][2],l)<1)) lamps.splice(i,1);
+  const signs = []; for(const c of ix) for(const q of [-1,1]){ if(!ramps.some(r => r.c===c&&r.sx===q)) continue; const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
   // Ramp walls leave the way free where a street joins or crosses at the same level. The last piece is part of the junction
   high.gap = (x,y,z) => y<1.2&&openD(x,z)<.75;
   for(const r of ramps){ const q = r.p.map((p,i) => [p[0],r.y[i],p[2]]).slice(2); let k = q.length-1; while(k>1&&openD(q[k-1][0],q[k-1][2])<0) k--; high.add(q.slice(0,k+1),1.35,3,0,.35); high.add(q.slice(k),1.35,7); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.35); } for(const l of loops){ const q = l.p.map((p,i) => [p[0],l.y[i],p[1]]); high.add(q,1.45,3,0,.35); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.45); }
+  buildEnds(ends,high,statics); w.ends = ends.plan; if(w.ends.some(e => e.shut)) w.shut = new Inst(root,unitBox(),wallMat,w.ends.length*13,true);
   walk.mesh(root); street.mesh(root); high.mesh(root).castShadow = true;
 
   yield;
   // ── Where vehicles drive
-  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; w.ramps = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); if(q===o.at(-1)) (h.lane||(h.lane = {}))[s] = w.paths.at(-1); } });
-    for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
-    // Between town and freeway: up one ramp from the kerb lane of the street, along the outer freeway lane, and down the opposite ramp of the same side into the street
-    for(const c of ix) for(const sz of [-1,1]){ const f = d*-sz, m = hwAt(c.h,c.s), [,,e,s,dir] = c.ends[(c.ux*m.nx+c.uz*m.nz)*sz>0?1:0]; along(e,s,T); const k = (e.w===2?2.2:.72)*d*dir, kx = T[3]*k*dir, kz = -T[2]*k*dir;
-      const ramp = (sx,q) => { const r = ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz); return r.p.map((p,i) => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,max(.15,r.y[i]+.02),p[2]+kz*g]; }); };
-      const up = new Path(ramp(f,-dir).reverse(),false), down = new Path(ramp(-f,dir),false), road = c.h.lane[sz], lane = road[0], near = q => { let b = 1e9, a = 0; for(let u=0;u<lane.len;u+=.5){ lane.at(u,P0); const g = hypot(P0[0]-q[0],P0[2]-q[2]); if(g<b){ b = g; a = u; } } return a; }, from = near(up.p.at(-1)), run = (near(down.p[0])-from+lane.len)%lane.len;
-      const r = {i:E.length+w.ramps.length,w:1,up,road,lane,from,run,down,len:up.len+run+down.len,to:{e,s:dir>0?s:e.len-s,dir},most:c===ix[0]?18:min(8,floor(48/ix.length))}; w.ramps.push(r); (e.exits||(e.exits=[])).push({r,s:dir>0?e.len-s:s,dir:-dir}); } }
+  w.paths = []; w.enter = []; w.ramps = []; if(C.car){ freewayLanes(ends); for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]); }
   yield;
   w.paths.forEach((p,i) => p[2] *= .9+hash(i,51)*.2);        // every freeway lane has its own speed
   // ── Railway
@@ -244,15 +278,16 @@ function* worldSteps(type,seed){
     st.done(); }
   yield;
   // ── Trees; the town clears them as it spreads
-  const mark = new Grid(8), rm = (x,z,r,at) => mark.add(x,z,r,[x,z,r*r,at]); lots.forEach(l => rm(l.x,l.z,l.size==="L"?hypot(l.w,l.d)/2+1:5.1,l.ev[1])); E.forEach(e => { if(e.at<Infinity) for(let s=0;s<=e.len;s+=2){ along(e,s,T); if(max(abs(T[0]),abs(T[1]))<700) rm(T[0],T[1],e.hw+1.4,e.at); } }); marks.forEach(m => m.r&&rm(m.x,m.z,m.r+1,max(1,m.at))); C.hw.forEach(h => h.p.forEach((p,i) => { if(max(abs(p[0]),abs(p[1]))<1000){ rm(p[0],p[1],h.h+4.5,0); if(i){ const q=h.p[i-1]; rm((p[0]+q[0])/2,(p[1]+q[1])/2,h.h+4.5,0); } } })); ramps.forEach(r => r.p.forEach(p => rm(p[0],p[2],3.6,0))); loops.forEach(l => l.p.forEach(p => rm(p[0],p[1],3.6,0))); if(rail) rail.forEach(p => rm(p[0],p[1],2.4,1));
+  const mark = new Grid(8), rm = (x,z,r,at) => mark.add(x,z,r,[x,z,r*r,at]); lots.forEach(l => rm(l.x,l.z,l.size==="L"?hypot(l.w,l.d)/2+1:5.1,l.ev[1])); E.forEach(e => { if(e.at<Infinity) for(let s=0;s<=e.len;s+=2){ along(e,s,T); if(max(abs(T[0]),abs(T[1]))<700) rm(T[0],T[1],e.hw+1.4,e.at); } }); marks.forEach(m => m.r&&rm(m.x,m.z,m.r+1,max(1,m.at))); C.hw.forEach(h => h.p.forEach((p,i) => { if(max(abs(p[0]),abs(p[1]))<1000){ rm(p[0],p[1],h.h+4.5,0); if(i){ const q=h.p[i-1]; rm((p[0]+q[0])/2,(p[1]+q[1])/2,h.h+4.5,0); } } })); ramps.forEach(r => r.p.forEach(p => rm(p[0],p[2],3.6,0))); loops.forEach(l => l.p.forEach(p => rm(p[0],p[1],3.6,0))); ends.plan.forEach(e => (e.line||e.sides?.flatMap(s => s.edge)||[]).forEach(p => rm(p[0],p[1],e.line?(p[3]||e.h.h)+3:5,0))); if(rail) rail.forEach(p => rm(p[0],p[1],2.4,1));
   const wild = [[],[]], NT = dry?0:(innerWidth<700?14000:30000)*(C.sparse?.3:1), PB = C.parkBox; for(let i=0;i<NT;i++){ const pk = PB&&i<2600; let x, z; if(pk){ x = lerp(PB[0][0],PB[1][0],hash(i,18)); z = lerp(PB[0][1],PB[1][1],hash(i,19)); if(!C.parks(x,z)) continue; } else { const r = 9+(hash(i,11)**.6)*(C.limit+430), t = hash(i,12)*2*PI; x = r*cos(t); z = r*sin(t); }
     const gr = C.green?C.green(x,z):0; if(C.sand&&C.green&&hash(i,20)>gr*1.3+.06) continue; if(!pk&&vnoise(x/38+20+seed%31,z/38)<(C.sparse&&!C.green?.52:C.dry&&!C.green?.56:.42)+hash(i,13)*.2||C.water(x,z)>-3.2) continue; const y = ground(x,z); if(C.snowline&&y>C.snowline+hash(i,21)*12-4) continue; if(y>4){ const sl = hypot(ground(x+3,z)-y,ground(x,z+3)-y)/3; if(sl>1.05) continue; }
-    let at = Infinity; for(const q of mark.at(x,z)) if((q[0]-x)**2+(q[1]-z)**2<q[2]) at = min(at,q[3]); if(at>0) wild[vnoise(x/60,z/60+70)>.52||y>26?1:0].push([x,y-.12,z,at,i]); }
+    let at = Infinity; for(const q of mark.at(x,z)) if((q[0]-x)**2+(q[1]-z)**2<q[2]) at = min(at,q[3]); const on = w.site(x,z); if(on) at = min(at,max(1,on.at)); if(at>0) wild[vnoise(x/60,z/60+70)>.52||y>26?1:0].push([x,y-.12,z,at,i]); }
   w.wild = wild; w.wildM = wild.map((l,k) => { l.sort((a,b) => b[3]-a[3]); const T_ = cl.bare&&(C.wild[k]==="wild"||C.wild[k]==="leaf")?"bare":C.wild[k], m = new Inst(root,TREE[T_](),treeMat,l.length); for(const [x,y,z,,i] of l){ const s = 1.05+hash(i,14)*.9, col = T_==="fir"?FIR[i%3]:C.sakura&&hash(i,17)<.2?w.bloom||(w.bloom=SAKURA)[i%3]:LEAF[i%5]; m.put(x,y,z,hash(i,15)*6,s,s*(.95+hash(i,16)*.35),s,Array.isArray(col[0])?col[i%3]:C.dry?col.map((v,j) => v*[1.15,.95,.8][j]):col); } return m.done(); });
   // Street furniture stays out of the carriageway of other roads, and no tree stands in front of a signal. A tree keeps its number, so that the others do not change
   const sight = new Grid(8), out = (l,ok) => { let n = 0; for(const p of l) if(ok(p)) l[n++] = p; l.length = n; }; if(C.types==="modern"&&C.car) for(const n of nodes) if(n.e.length>2&&n.e.some(e => e.w===2)) for(const e of n.e) if(e.at<Infinity&&e.len>=15) for(let s=0;s<9;s++){ const q = n===e.a?1:-1; along(e,q>0?s:e.len-s,T); const o = (e.hw+.45)*C.side*q; sight.add(T[0]-T[3]*o,T[1]+T[2]*o,.6,[T[0]-T[3]*o,T[1]+T[2]*o]); }
-  if(dry) trees.length = 0; trees.sort((a,b) => a[3]-b[3]); trees.forEach((p,i) => p[5] = i); out(trees,([x,,z]) => openD(x,z)>.2&&!sight.at(x,z).some(q => hypot(q[0]-x,q[1]-z)<.6)); out(lamps,([x,y,z]) => y>0||openD(x,z)>.2);
-  out(parked,([x,z,r]) => [-.6,.6].some(o => [-.8,0,.8].every(k => openD(x+cos(r)*o+sin(r)*k,z-sin(r)*o+cos(r)*k)>0)));
+  if(dry) trees.length = 0; trees.sort((a,b) => a[6]-b[6]); trees.forEach((p,i) => p[5] = i); trees.sort((a,b) => a[3]-b[3]); const kerb = (x,z) => openD(x,z)<2&&!w.site(x,z);   // beside a street that is there, and clear of the landmarks
+  out(trees,([x,,z]) => openD(x,z)>.2&&kerb(x,z)&&!sight.at(x,z).some(q => hypot(q[0]-x,q[1]-z)<.6)); out(lamps,([x,y,z]) => y>0||openD(x,z)>.2&&kerb(x,z));
+  out(parked,([x,z,r]) => kerb(x,z)&&[-.6,.6].some(o => [-.8,0,.8].every(k => openD(x+cos(r)*o+sin(r)*k,z-sin(r)*o+cos(r)*k)>0)));
   w.trees = trees; w.streetTrees = new Inst(root,TREE[C.tree==="leaf"&&cl.bare?"bare":C.tree](),treeMat,trees.length); trees.forEach(([x,,z,,,i]) => { const s = (C.palm?.95:.78)+hash(i,5)*.32, h = C.palm?1+hash(i,8)*.7:1.1; w.streetTrees.put(x,.1,z,hash(i,6)*6,s,s*h,s,C.sakura&&i%2?SAKURA[i%3]:LEAF[i%5]); }); w.streetTrees.done();
   w.lotTrees = new Inst(root,TREE[C.tree==="leaf"&&cl.bare?"bare":C.tree](),treeMat,dry?1:14000);
   // Street lamps

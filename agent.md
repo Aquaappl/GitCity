@@ -23,15 +23,16 @@ The README explains the rules and lists every file. This is how the parts hand o
 4. `makeWorldSoon()` in `world.js` lays out the whole town in advance: terrain, `network()` for the roads, lots along the roads, and `events`, the ordered list of steps. Each step is a new building or a bigger one on a lot. Every random choice uses `rnd(id, k)`, so a seed always gives the same town.
 5. `rebuild(N)` in `buildings.js` draws the town at step `N`. For each lot it picks an entry of `TYPES` by size, level, place and weight, and the entry adds instanced boxes, roofs, posts and trees. It runs again for every step of the growth animation, so entries must be cheap.
 6. `status()` in `main.js` sets weather, trains and disaster from the streak and the idle days. `sky.js` draws them, and `ruins()` puts rubble, fire and smoke on the lots that were lost.
-7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. The graphics level drops by itself on slow devices.
+7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. A car crosses a junction on a *way* (`junctions.js`), a short road of its own that it may only enter when no car on a crossing way is in front of it; `tools/check/traffic.mjs` counts contacts. The graphics level drops by itself on slow devices.
 
 ## How to change it
 
 - **Building:** add to the list of an era in `src/eras/`: `{n: name, s: lot sizes "S", "N", "L", v: [from level, to level], p: weight or (lot, town) => weight, f: h => {...}}`. `h` has the lot size, stable random numbers `h.r(i)` and the drawing functions defined in `buildLot()`. The street is at +z. `park: true` marks open spaces such as squares and gardens. Every size and level a town can reach needs several choices.
 - **Wall:** `FACADE.push({id, cw, fh, glsl})` adds a facade style, drawn per pixel by the wall material in `render.js`. Ids must be unique across all files.
+- **Freeway of a real city:** its line may stop anywhere in the town. `freeway-ends.js` builds the end after the town is laid out, so lots and streets stay the same. `tools/check/freeways.mjs` checks every end.
 - **Town:** add an entry to `CITY` with roads, side streets, water, hills, centres, landmarks, climate and disasters. Give it a difficulty in `cityMeta` and a place in `GROUPS` (`main.js`), and a name in all languages in `i18n.js`.
 - **Real city:** make its data with `tools/geo/` first. Keep the OpenStreetMap credit.
-- **Landmark:** add a function to `M` that draws with the `Kit` from `landmarks-1.js`, and list it in the `marks` of its town as `[order, "English|日本語", x, z, clear radius, function, rotation]`. The higher the order (0 to about 1,600), the later it is built.
+- **Landmark:** add a function to `M` that draws with the `Kit` from `landmarks-1.js`, and list it in the `marks` of its town as `[order, "English|日本語", x, z, clear radius, function, rotation]`. The higher the order (0 to about 1,600), the later it is built. `world.js` makes room for it afterwards without changing the layout: houses on its ground go when it opens, side streets end before it, and it may step aside a little for a main road. Radius 0 is for bridges and walls that meet the streets; `towns.js` lists the options for special cases.
 - **Rules:** the numbers are at the top of `settings.js`. Keep the tables in both READMEs in step with them.
 
 ## How to check it
@@ -40,3 +41,4 @@ The README explains the rules and lists every file. This is how the parts hand o
 - Run `node build.mjs` and open `dist/index.html`. The settings panel previews weather, seasons, streaks, long breaks and extra commits.
 - In the browser console, `town.openCity("edo", 7, 0)` opens a town with a seed, `town.at(0.5)` shows it at a stage from 0 to 1, and `town.setHour(18)` changes the time of day.
 - Look at the result at street level and from above, early and fully grown, by day and by night, with more than one seed.
+- `tools/check/layout.mjs` also runs on every pull request: the layout of every town (lots, order of building, landmarks' steps, streets) has to stay as it is in `layouts.json`, because people have grown towns on it. `tools/check/landmarks.mjs` runs beside it: a landmark takes the houses on its ground (`l.until`), and nothing may count, outline or ruin a house that does not stand (`stands`).

@@ -20,6 +20,20 @@ jobs:
           for tz in UTC Asia/Tokyo America/Los_Angeles; do
             TZ=$tz GITCITY=. node --test tools/check/rules.test.mjs tools/check/load.test.mjs tools/check/visit.test.mjs
           done
+  # The layout of every town is the same as before, so that nobody's town is rebuilt
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node build.mjs
+      - run: |   # the same three.js version as in src/page.html
+          v=$(grep -o 'three@[0-9.]*' src/page.html | head -1)
+          mkdir -p "$RUNNER_TEMP/three" && cd "$RUNNER_TEMP/three" && npm pack "$v" && tar xzf three-*.tgz
+      - run: node tools/check/layout.mjs . "$RUNNER_TEMP/three/package"
+      - run: node tools/check/landmarks.mjs . "$RUNNER_TEMP/three/package"
   # Slow: every town, laid out and drawn without a browser. Started by hand only
   towns:
     if: github.event_name == 'workflow_dispatch'
@@ -35,3 +49,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/three" && cd "$RUNNER_TEMP/three" && npm pack "$v" && tar xzf three-*.tgz
       - run: node tools/check/towns.mjs . "$RUNNER_TEMP/three/package" 1280
       - run: node tools/check/towns.mjs . "$RUNNER_TEMP/three/package" 390
+  # Every freeway of a real city ends in something cars can use
+  freeways:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node build.mjs
+      - run: |   # the same three.js version as in src/page.html
+          v=$(grep -o 'three@[0-9.]*' src/page.html | head -1)
+          mkdir -p "$RUNNER_TEMP/three" && cd "$RUNNER_TEMP/three" && npm pack "$v" && tar xzf three-*.tgz
+      - run: node tools/check/freeways.mjs . "$RUNNER_TEMP/three/package" 4242,77

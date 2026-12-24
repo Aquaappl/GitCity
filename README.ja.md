@@ -113,8 +113,10 @@ npx serve dist
 | `src/eras/` | 時代別の建物。`modern`(現代)、`edo`(江戸)、`europe`(ローマ・中世)、`desert`(エジプト・西部)、`future`(未来)、`space`(宇宙)。過去・未来・宇宙の街と、オリジナルの街2つの図面も入っている |
 | `src/landmarks-*.js` | 名所。1〜3は部品と共通の名所、ほかは地域別 |
 | `src/network.js` | 幹線道路と細い道を1つの道路網につなぐ |
+| `src/freeway-ends.js` | 実在の都市の高速道路の端: 合流、街路へ下りる道、車線 |
 | `src/world.js` | 街を設計する(地形、道路、敷地、建つ順番、高速道路、鉄道、木) |
 | `src/buildings.js` | 敷地ごとに建物を選んで建て、車・人・電車を動かす |
+| `src/junctions.js` | 車が交差点を通る方法: 車線、曲線、通る順番 |
 | `src/render.js`、`src/shapes.js` | 壁・窓・屋根・道路の質感、木、基本の形 |
 | `src/sky.js` | 時間帯の光、季節、天気、災害 |
 | `tools/geo/` | OpenStreetMapの道路から `src/geodata.js` を作ったスクリプト |

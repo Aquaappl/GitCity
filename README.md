@@ -113,8 +113,10 @@ npx serve dist
 | `src/eras/` | Building types by era: `modern`, `edo`, `europe` (Rome, Middle Ages), `desert` (Egypt, Wild West), `future`, `space`. Also the plans of the past, future and space towns and of two original towns |
 | `src/landmarks-*.js` | Landmarks: 1 to 3 hold the building kit and shared ones, the others are sorted by region |
 | `src/network.js` | Joins main roads and side streets into one road network |
+| `src/freeway-ends.js` | How the freeways of real cities end: junctions, ways down to a street, lanes |
 | `src/world.js` | Lays out a town: terrain, roads, lots, order of growth, freeways, railway, trees |
 | `src/buildings.js` | Picks and draws the building for every lot, moves cars, people and trains |
+| `src/junctions.js` | How cars cross a junction: lanes, curves, who goes first |
 | `src/render.js`, `src/shapes.js` | Materials for walls, windows, roofs and roads, trees, basic shapes |
 | `src/sky.js` | Daylight, seasons, weather, disasters |
 | `tools/geo/` | Scripts that turned OpenStreetMap roads into `src/geodata.js` |
