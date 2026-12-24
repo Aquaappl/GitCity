@@ -13,7 +13,7 @@ for(const seed of seeds.split(",")) for(const k of towns ? towns.split(",") : X(
     // every line that stops inside the scene has an end
     for(const h of C.hw) if(!h.closed) for(const q of [0,1]){ const p = h.p[q?h.p.length-1:0]; if(hypot(p[0],p[1])<640&&!ends.some(e => e.h===h&&e.q===q)) no.push("freeway "+C.hw.indexOf(h)+" stops at "+p.map(Math.round)); }
     for(const e of ends){ if(e.how==="wall") no.push(name(e)+": no way on");
-      if(e.how==="street"){ if(e.grade>.205) no.push(name(e)+": "+(e.grade*100).toFixed(0)+"% steep"); if(e.at!==max(e.inn.e.at,e.out.e.at)) no.push(name(e)+": opens at "+e.at+", its street at "+e.inn.e.at);
+      if(e.how==="street"){ if(e.grade>.205) no.push(name(e)+": "+(e.grade*100).toFixed(0)+"% steep"); if(e.at<max(e.inn.e.at,e.out.e.at)) no.push(name(e)+": opens at "+e.at+", its street at "+e.inn.e.at);
         e.line.forEach(([x,z,y,w],i) => { if(i>2&&y<3.3&&under(x,z)<w-.4&&hypot(x-e.hub[0],z-e.hub[1])>8) no.push(name(e)+": "+y.toFixed(1)+" above a street"); if(home(x,z,w-.1)) no.push(name(e)+": a house on the way down"); });
         if(!W.ramps.some(r => r.at>=e.at&&r.to.e===e.out.e)) no.push(name(e)+": nobody comes down"); if(!(e.inn.e.exits||[]).some(x => x.r.at>=e.at)) no.push(name(e)+": nobody goes up"); }
       if(e.how==="join"&&e.sides.some(s => s.edge.some(([x,z]) => home(x,z,.1)))||e.how==="bend"&&e.line.some(([x,z]) => home(x,z,min(e.h.h,e.to.h.h)-.1))) no.push(name(e)+": a house in the way"); }

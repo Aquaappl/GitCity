@@ -218,7 +218,7 @@ function* worldSteps(type,seed){
   ground = w.ground = (x,z) => graded(x,z,naturalHeight(x,z));
 
   // Only now the freeways get the ends they are built with
-  const ends = {C,w,ix,ramps,loops,Lr,openD,road,lots,marks,ground,T,E,open:[]}; planEnds(ends);
+  const ends = {C,w,ix,ramps,loops,Lr,openD,road,lots,marks,ground,T,E,open:[],landing,rampPts}; planEnds(ends);
   if(ends.plan.length){ meets.splice(0,meets.length,...crossings(C.hw)); for(let i=ramps.length;i--;) if(ramps[i].c.half&&ramps[i].sx!==ramps[i].c.half) ramps.splice(i,1); }
   // ── Freeway heights: on the ground in open country, lifted over roads, water and each other
   C.hw.forEach((h,hi) => { const G = h.p.map(p => max(0,ground(p[0],p[1]))); h.G = G; h.ys = h.p.map((p,i) => { if(h.closed&&h.y>7||h.up) return h.y; let y = G[i]+.4; if(C.water(p[0],p[1])>-3) y = max(y,3.6); if(roadD(p[0],p[1])<h.h+1.4) y = max(y,G[i]+min(h.y,5.5)); for(const c of ix) if(c.h===h&&hypot(p[0]-c.x,p[1]-c.z)<13) y = max(y,5.5); for(const m of meets){ const d = hypot(p[0]-m.x,p[1]-m.z); if(d<15&&(m.B===h)) y = max(y,G[i]+(m.A.closed||m.A.up||m.A.y>7?h.y+4:7.2)); } return y; });
@@ -248,7 +248,7 @@ function* worldSteps(type,seed){
       // Pillars stand beside the roads below, if need be a little further along the freeway
       const legs = h.h<4?[0]:[-.52*h.h,.52*h.h], p = [0,2,-2,4,-4,6,-6].map(o => hwAt(h,h.L[k]+o)).find(p => legs.every(q => openD(p.x+p.nx*q,p.z+p.nz*q)>.8)&&!C.hw.some((o,j) => j!==i&&lineD(p.x,p.z,o.p)<8)), g = p&&ground(p.x,p.z); if(!p||p.y-g<3.4) continue; const y = min(0,g), t = atan2(p.dx,p.dz); for(const q of legs) statics.put(p.x+p.nx*q,y,p.z+p.nz*q,t,1.05,p.y-.6-y,1.05,STONE); statics.put(p.x,p.y-1.2,p.z,t,h.h*1.65,.6,1.3,STONE); } });
   for(let i=lamps.length;i--;) if(lamps[i][1]>0&&ends.open.some(l => lineD(lamps[i][0],lamps[i][2],l)<1)) lamps.splice(i,1);
-  const signs = []; for(const c of ix) for(const q of [-1,1]){ if(c.half===-q) continue; const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
+  const signs = []; for(const c of ix) for(const q of [-1,1]){ if(!ramps.some(r => r.c===c&&r.sx===q)) continue; const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
   // Ramp walls leave the way free where a street joins or crosses at the same level. The last piece is part of the junction
   high.gap = (x,y,z) => y<1.2&&openD(x,z)<.75;
   for(const r of ramps){ const q = r.p.map((p,i) => [p[0],r.y[i],p[2]]).slice(2); let k = q.length-1; while(k>1&&openD(q[k-1][0],q[k-1][2])<0) k--; high.add(q.slice(0,k+1),1.35,3,0,.35); high.add(q.slice(k),1.35,7); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.35); } for(const l of loops){ const q = l.p.map((p,i) => [p[0],l.y[i],p[1]]); high.add(q,1.45,3,0,.35); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.45); }
