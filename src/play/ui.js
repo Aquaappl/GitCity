@@ -44,7 +44,7 @@ function bar(){
   P.tools.replaceChildren(...["view","road","zone","doze"].map(k => button(k,say(k),() => take(k),{"aria-pressed":P.now===k}))); const o = tool?.options()||[]; P.opts.replaceChildren(...o); P.opts.hidden = !o.length; hint(); requestAnimationFrame(() => P&&measure());
 }
 const measure = () => { for(const [k,e] of [["--pbar",P.bar],["--ptop",P.top]]) if(e.offsetHeight) document.body.style.setProperty(k,e.offsetHeight+"px"); };
-const clockText = () => { const m = month(), h = S.tick%DAY/HOUR; return [new Date(Date.UTC(2000+floor(m/12),m%12,1)).toLocaleDateString(lang,{month:"short",timeZone:"UTC"})+" "+(floor(m/12)+1),`${String(floor(h)).padStart(2,"0")}:${String(floor(h%1*6)*10).padStart(2,"0")}`]; };
+const clockText = () => { const m = month(), h = S.tick%DAY/HOUR; return [say("when",{m:new Date(Date.UTC(2000,m%12,1)).toLocaleDateString(lang,{month:"short",timeZone:"UTC"}),y:floor(m/12)+1}),`${String(floor(h)).padStart(2,"0")}:${String(floor(h%1*6)*10).padStart(2,"0")}`]; };
 function hud(){ const [d,t] = clockText(); P.money.textContent = free()?say("freeMode"):cash(S.money/100); P.date.textContent = d; P.time.textContent = t; P.undo.disabled = !(past.length&&past.at(-1).tick===S.tick); }
 let speed = 1; const setSpeed = n => { speed = n; [...P.speed.children].forEach((b,i) => b.setAttribute("aria-pressed",i===n)); };
 
@@ -87,7 +87,7 @@ function open(o){
 }
 // A town: d as saved, or a new one as wished
 function begin(d,o){
-  if(S) endTown(); slot = null; savedTick = -1; trouble_ = ""; if(d) unpack(d); else newTown(o); back.W.root.visible = false; anim = null; openView(); U.uTown.value = 0; U.uNeon.value = 0; U.uSigns.value = 1; U.uDirt.value.setRGB(1,1,1); clima = V.clima; U.uSnow.value = clima.snow; disaster.kind = null; disaster.power = disaster.goal = 0; for(const k in wx) wx[k] = goal[k] = 0; followClock = false; ctl.autoRotate = false; fly = null; ctl.mouseButtons = {LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE}; ctl.touches = {ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE}; ctl.zoomToCursor = true; sky(true);
+  if(S) endTown(); slot = null; savedTick = -1; trouble_ = ""; if(d) unpack(d); else newTown(o); back.W.root.visible = false; anim = null; openView(); U.uTown.value = 0; U.uNeon.value = 0; U.uSigns.value = 1; U.uDirt.value.setRGB(1,1,1); clima = V.clima; U.uSnow.value = clima.snow; disaster.kind = null; disaster.power = disaster.goal = 0; monthSeen = month(); drawSeason(); for(const k in wx) wx[k] = goal[k]; followClock = false; ctl.autoRotate = false; fly = null; ctl.mouseButtons = {LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE}; ctl.touches = {ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE}; ctl.zoomToCursor = true; sky(true);
   document.title = `${S.name||say("title")} | GitCity`; past = []; P.top.hidden = P.bar.hidden = false; closeMenu(); take(d?"view":"road"); setSpeed(1); const [x,z] = S.start; ctl.target.set(x,0,z); camera.position.set(x+26,46,z+58); if(d){ wholeTown(); if(fly){ camera.position.copy(fly.b); ctl.target.copy(fly.d); fly = null; } } shadowFit(); dirty = true; acc = 0; lastAuto = performance.now(); savedNote(); hud(); drawGuide();
 }
 function endTown(){ tool?.end(); for(const k in P.shapes) show(k,null); P.shapes = {}; closeView(); S = D = null; past = []; asked = null; shown_ = null; for(const k of ["info","books","why","more","guide","ask","tip","hint"]) P[k].hidden = true; }
@@ -100,7 +100,7 @@ function frame(raw){
   if(!S) return step(min(raw,.1),min(raw,1.5)); autosave();
   const dt = min(raw,.1); T += dt; U.uTime.value = T; renderer.info.reset(); const go = P.menu.hidden?SPEEDS[speed]:0; acc = min(acc+dt*TPS*go,TPS*go*.25+1); const t0 = performance.now(); while(acc>=1){ acc--; tick(); if(performance.now()-t0>14){ acc = min(acc,2); break; } } sky();
   moveCamera(dt); if(last&&!press&&!stroke&&P.menu.hidden){ const q = pointAt(last.x,last.y); if(q){ place(last.x,last.y); tool.move(q,last.e); } } flushView();
-  shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; } weatherStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment);
+  shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; } drawSeason(); weatherStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment);
   drawLife(speed?clamp(acc,0,1):0); drawZones(); panels(); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } hud();
 }
 return {open,leave,frame,run:c => eval(c)};

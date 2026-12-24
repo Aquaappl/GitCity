@@ -112,7 +112,7 @@ function buildRoad(q){
   // Places on roads become junctions first, the farthest along each road first, so that the others keep their number
   const ids = p.stops.map(s => s.n), at = p.stops.map((s,i) => i).filter(i => p.stops[i].e!==undefined).sort((i,j) => p.stops[j].u-p.stops[i].u); for(const i of at) ids[i] = splitEdge(p.stops[i].e,p.stops[i].u).id;
   p.stops.forEach((s,i) => ids[i] ??= addNode(s.x,s.z,s.y).id); const made = [];
-  for(const w of p.pieces){ const e = {id:newId(),a:ids[w.a],b:ids[w.b],c:w.c&&w.c.map(v => rint(v*100)/100),k:q.k,h:w.h}; S.edges.set(e.id,e); shape(e); made.push(e.id); }
+  for(const w of p.pieces){ const e = {id:newId(),a:ids[w.a],b:ids[w.b],c:w.c&&w.c.map(v => rint(v*100)/100),k:q.k,h:w.h}; S.edges.set(e.id,e); shape(e); fellRoad(e); made.push(e.id); }
   relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost,edges:made,nodes:ids};
 }
 // A junction in the middle of a road. The first half keeps its number

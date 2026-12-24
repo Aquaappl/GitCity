@@ -16,12 +16,12 @@ class Paving{
 }
 
 function openView(){
-  const C = enlarge(CITY.plains()); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,ground:new Map(),roads:new Map(),lots:new Map()};
+  const C = enlarge({...CITY.plains(),clim:MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
+  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},ground:new Map(),woods:new Map(),roads:new Map(),lots:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
-  V.land = landMat({...C,fields:.7},clima_,"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
-  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); } openLife(); D.dirty.clear();
+  V.land = landMat({...C,fields:.7},{...clima_,live:V.straw},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
+  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
 function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
@@ -75,11 +75,26 @@ function makeRoads(i,j){
   const g = new THREE.Group(), P = new Paving(), B = new Paving(); V.piers = []; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(blockOf(c[0])===i&&blockOf(c[1])===j) paveEdge(P,B,e); } for(const n of S.nodes.values()) if(blockOf(n.x)===i&&blockOf(n.z)===j) paveNode(P,n);
   P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } furnish(g,i,j); V.root.add(g); V.roads.set(id,g);
 }
+// ── Trees that nobody planted
+const seasonKey = c => [LEAF===AUTUMN,LEAF===BARK,c.bare].join();
+const treesOf = (parent,l,far) => { const o = {}; for(const t of l) (o[t[3]?"fir":V.clima.bare?"bare":"wild"] ||= []).push(t); for(const k in o){ const I = new Inst(parent,TREE[k](),treeMat,o[k].length,false,!far); for(const [x,y,z,fir,q] of o[k]){ const s = 1.05+hash(q,14)*.8; I.put(x,y-.12,z,hash(q,15)*6,s,s*(.95+hash(q,16)*.35),s,fir?FIR[q%3]:LEAF[q%5]); } I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; } };
+function makeWoods(i,j){
+  const id = i*99+j, l = [], g = new THREE.Group(), x0 = i*BLOCK, z0 = j*BLOCK; free_(V.woods.get(id)); for(let b=floor(z0/CELL);b<=min(WOOD-1,floor((z0+BLOCK)/CELL));b++) for(let a=floor(x0/CELL);a<=min(WOOD-1,floor((x0+BLOCK)/CELL));a++){ const n = b*WOOD+a, t = !S.felled.has(n)&&wildTree(n); if(!t||blockOf(t.x)!==i||blockOf(t.z)!==j) continue; const y = floorAt(t.x,t.z); if(y>-.3) l.push([t.x,y,t.z,t.fir,t.q]); }
+  treesOf(g,l); V.root.add(g); V.woods.set(id,g);
+}
+// Beyond the building land: woods on the hills, thinner with the distance
+function farWoods(){ free_(V.farWoods); const g = V.farWoods = new THREE.Group(), l = []; for(let i=0;i<(innerWidth<700?9000:20000);i++){ const a = hash(i,11)*2*PI, r = SIZE+(hash(i,12)**1.4)*420, x = cos(a)*r*1.05, z = sin(a)*r*1.05; if(abs(x)<=SIZE&&abs(z)<=SIZE||vnoise(x/52+20+S.seed%61,z/52)*.7+vnoise(x/15,z/15+8)*.3<.5+hash(i,13)*.1||D.wetFar(x,z)>-4||[...D.roads.near(x,z,5)].some(id => nearest(edge(id),x,z).d<6)) continue; const y = D.high(x,z); l.push([x,y,z,vnoise(x/60+S.seed%13,z/60+70)+y*.012>.54,i]); } treesOf(g,l,true); V.root.add(g); }
+// The look of the month: meadow, leaves and snow. Everything with leaves is drawn again when they turn
+let monthSeen = -1;
+function drawSeason(){
+  const m = month(); if(m!==monthSeen){ monthSeen = m; const c = climate(V.C,seasonDay()); V.clima = W.clima = clima = c; LEAF = c.leaf; if(seasonKey(c)!==V.season){ V.season = seasonKey(c); for(let i=0;i<NB;i++) for(let j=0;j<NB;j++) for(const k of "rlw") wait[k].add(i*99+j); farWoods(); } }
+  V.straw.value += (V.clima.straw-V.straw.value)*.02; const w = weatherAt(S.tick), cold = V.clima.temp<1.5; goal.cover = w.cover; goal.rain = cold?0:w.rain; goal.storm = cold?0:w.storm; goal.snow = cold?w.rain:0; goal.dust = 0;
+}
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
-let wait = {g:new Set(),r:new Set(),l:new Set()};
+let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){
-  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s") wait.g.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size) return;
-  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
+  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"){ wait.g.add(k); wait.w.add(k); } if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
+  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround],[wait.w,makeWoods]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
 
 // ── Buildings, by the catalogue of GitCity: buildLot() draws a plot into whatever W offers, here into lists that become instances of exactly that size

@@ -3,7 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import {rules} from "./play.mjs";
 const G = await rules();
 // A flat dry field without the first road, so that every length is known
-G(`globalThis.field = () => { newTown({map:"river",seed:1,mode:"free"}); S.nodes.clear(); S.edges.clear(); S.next = 1; const d = D.base; derive(); D.base = d.fill(0); D.high = () => 0; }`);
+G(`globalThis.field = () => { newTown({map:"river",seed:1,mode:"free"}); S.nodes.clear(); S.edges.clear(); S.next = 1; const d = D.base; derive(); D.base = d.map(() => 0); D.high = () => 0; }`);
 G(`globalThis.at = (x,z,r=2) => snap(x,z,r); globalThis.road = (x0,z0,x1,z1,k="street",c=null,lift) => buildRoad({a:at(x0,z0),b:at(x1,z1),c,k,lift}); globalThis.look = (x0,z0,x1,z1,k="street",c=null,lift) => planRoad({a:at(x0,z0),b:at(x1,z1),c,k,lift})`);
 // Everything the graph promises. Returns what is wrong
 G(`globalThis.faults = () => { const o = []; for(const e of S.edges.values()){ for(const k of [e.a,e.b]) if(!S.nodes.has(k)) o.push("edge "+e.id+" without node "+k); else if(arms(k).filter(x => x===e.id).length!==1) o.push("edge "+e.id+" is not an arm of "+k); if(e.a===e.b) o.push("loop "+e.id); if(!(e.len>4)) o.push("short "+e.id+" "+e.len); if(e.h.some(v => !Number.isFinite(v))) o.push("height "+e.id);
@@ -31,6 +31,13 @@ test("taking a road away leaves no loose ends", () => { G("field(); road(-50,0,5
 test("too steep, too poor", () => {
   G("field()"); assert.equal(G("look(0,0,20,0,'avenue',null,[0,5])").err, "steep"); G("newTown({seed:3}); S.money = 50"); const [x, z] = G("S.start"), s = G("JSON.stringify([...S.nodes])"); assert.equal(G(`road(${x},${z},${x},${z + 40})`).err, "money"); assert.equal(G("S.money"), 50); assert.equal(G("JSON.stringify([...S.nodes])"), s);
 });
+test("woods give way to roads and buildings, stay where they are otherwise, and a felled wood stays felled", () => {
+  for(const map of ["river", "meet", "coast", "hills"]){ G(`newTown({map:"${map}",seed:5})`); const all = G("wildNear(0,0,400).length"); assert.ok(all > 900 && all < 12000, map + all);
+    assert.equal(G("wildNear(0,0,400).filter(i => { const t = wildTree(i); return isWet(t.x,t.z)||[...D.roads.near(t.x,t.z,3)].some(id => nearest(edge(id),t.x,t.z).d<edge(id).hw+.8); }).length"), 0); }
+  G("newTown({map:'river',seed:5})"); const [x, z] = G("S.start"), ok = JSON.parse(G(`JSON.stringify((() => { for(let a=0;a<6.2;a+=.2){ const x = ${x}+Math.cos(a)*70, z = ${z}+Math.sin(a)*70, p = planRoad({a:snap(${x},${z}),b:{x,z},k:"street"}); if(p.ok&&p.line.p.some(p => wildNear(p[0],p[1],3).length)) return [x,z]; } return null; })())`)); assert.ok(ok);
+  const n = G("S.felled.size"), r = G(`buildRoad({a:snap(${x},${z}),b:{x:${ok[0]},z:${ok[1]}},k:"street"})`), m = G("S.felled.size"); assert.ok(m > n); assert.ok(G(`removeRoad(${r.edges[0]}).ok`)); assert.equal(G("S.felled.size"), m); G("unpack(JSON.parse(JSON.stringify(pack())))"); assert.equal(G("S.felled.size"), m);
+});
+test("the weather follows from seed and clock, and the first morning is dry", () => { G("newTown({map:'river',seed:5})"); assert.equal(G("weatherAt(S.tick).rain"), 0); const l = JSON.parse(G("JSON.stringify(Array.from({length:600},(_,i) => weatherAt(DAY*2+i*DAY/10)))")), wet = l.filter(w => w.rain > .3).length; assert.ok(wet > 20 && wet < 240, wet); assert.deepEqual(JSON.parse(G("JSON.stringify(weatherAt(DAY*2))")), l[0]); });
 test("a thousand random orders on every map keep the graph sound", () => {
   for(const map of ["river", "meet", "coast", "hills"]){ let made = 0, r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, P = () => Math.round((R() * 2 - 1) * 110);
     G(`newTown({map:"${map}",seed:5,mode:"free"})`); for(let i = 0; i < 250; i++){ const k = ["lane", "street", "avenue", "oneway", "path"][Math.floor(R() * 5)], [a, b, c, d] = [P(), P(), P(), P()], bend = R() < .4 ? `[${P()},${P()}]` : "null";

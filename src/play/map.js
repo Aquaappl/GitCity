@@ -2,10 +2,10 @@
 // Heights are kept on a grid of points two units apart; everything asks the same grid, the picture as well as the rules. S.land holds what the player has changed, in centimetres
 const STEP = 2, HALF = 256, N1 = HALF*2/STEP+1;
 const MAPS = {
-  river:{way:[-1,.12],lines:s => [{w:9+hash(s,1)*4,p:meander(s,[-300,90],[300,40],38)}]},
-  meet:{way:[1,-.45],lines:s => [{w:10,p:meander(s,[-300,-40],[300,70],30)},{w:6.5,p:meander(s+7,[60,-300],[95,48],26)}]},
-  coast:{way:[-1,-.35],sea:s => (x,z) => z-(92+34*sin(x/88+hash(s,3)*6)+26*vnoise(x/46+s%91,3)-34*exp2((x-40*hash(s,4)-20)/42))},
-  hills:{way:[-1,.3],lines:s => [{w:6,p:meander(s,[-300,-10],[300,-60],44)}],hill:1}
+  river:{clim:[-1,25],way:[-1,.12],lines:s => [{w:9+hash(s,1)*4,p:meander(s,[-300,90],[300,40],38)}]},
+  meet:{clim:[1,27],way:[1,-.45],lines:s => [{w:10,p:meander(s,[-300,-40],[300,70],30)},{w:6.5,p:meander(s+7,[60,-300],[95,48],26)}]},
+  coast:{clim:[6,26],way:[-1,-.35],sea:s => (x,z) => z-(92+34*sin(x/88+hash(s,3)*6)+26*vnoise(x/46+s%91,3)-34*exp2((x-40*hash(s,4)-20)/42))},
+  hills:{clim:[-5,22],way:[-1,.3],lines:s => [{w:6,p:meander(s,[-300,-10],[300,-60],44)}],hill:1}
 };
 const exp2 = v => Math.exp(-v*v);
 // A river between two points that swings to both sides
@@ -37,6 +37,6 @@ function firstRoad(){
   for(let k=0;k<40;k++){ const a = hash(S.seed*3+k,21)*70*wx, z1 = z0*.35+(hash(S.seed*3+k,22)-.5)*150, x1 = a+wx*18; let bad = 0; for(let t=0;t<=1;t+=.02){ const x = lerp(x0,x1,t), z = lerp(z0,z1,t); if(height(x,z)<0) bad += 4; bad += abs(height(x,z)-height(x+2,z)); }
     let room = 0; for(let i=-9;i<=9;i++) for(let j=-9;j<=9;j++){ const h = height(x1+i*8,z1+j*8); if(h>-.1&&h<2) room++; } const near = D.wetFar(x1,z1), v = room-bad*3-abs(near+34)*1.2; if(!best||v>best.v) best = {v,x1,z1}; }
   const {x1,z1} = best, ex = wx*(SIZE-2), ez = lerp(z0,z1,(ex-x0)/(x1-x0)), A = addNode(x0,z0,max(.1,height(x0,z0))), B = addNode(ex,ez,max(.1,height(ex,ez))), M = addNode(x1,z1,max(.1,height(x1,z1)));
-  A.ext = true; B.lock = true; for(const [a,b] of [[A,B],[B,M]]){ const e = {id:newId(),a:a.id,b:b.id,c:null,k:"avenue",h:null}; e.h = profile(bez([a.x,a.z],null,[b.x,b.z]),a.y,b.y,"avenue").h; if(a===A) e.lock = true; S.edges.set(e.id,e); shape(e); }
+  A.ext = true; B.lock = true; for(const [a,b] of [[A,B],[B,M]]){ const e = {id:newId(),a:a.id,b:b.id,c:null,k:"avenue",h:null}; e.h = profile(bez([a.x,a.z],null,[b.x,b.z]),a.y,b.y,"avenue").h; if(a===A) e.lock = true; S.edges.set(e.id,e); shape(e); fellRoad(e); }
   S.start = [x1,z1];
 }

@@ -36,7 +36,7 @@ function wants(T){
 const hourly = () => { D.link = linked(); count(); };
 
 // ── Building sites
-function start(l,v){ const lv = USES[l.use].lv; v = clamp(v,lv[0],lv[1]); let k = null; for(;v>=1&&!(k = pickKind(l.use,l.size,v,rand()));v--); if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; touch("l",l.x,l.z,l.w); D.count++; return true; }
+function start(l,v){ const lv = USES[l.use].lv; v = clamp(v,lv[0],lv[1]); let k = null; for(;v>=1&&!(k = pickKind(l.use,l.size,v,rand()));v--); if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; fellPlot(l); touch("l",l.x,l.z,l.w); D.count++; return true; }
 const stage = (l,t) => floor(clamp((t-l.b.from)/(l.b.done-l.b.from),0,.999)*5);   // of a building site
 function grow(){
   const T = D.sum, W_ = D.want; for(const of of ["home","shop","work","office"]){ let n = W_[of].n; if(n<(of==="home"?3:2)||!T.empty[of]) continue; const list = [...S.lots.values()].filter(l => !l.b&&l.e&&USES[l.use]?.of===of&&D.link.has(edge(l.e)?.a)); if(!list.length) continue;

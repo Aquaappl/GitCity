@@ -2,6 +2,7 @@
 // One row a text, in the order of LANGS: en ja zh zh-Hant ko es fr de pt. A row that is still short falls back to English
 const WORDS = {
   title:["Build a town","街をつくる"],
+  when:["{m}, year {y}","{y}年目 {m}"],
   back:["Back to my town","元の街へ"],
   road:["Roads","道路"], doze:["Remove","撤去"], view:["Look","見る"],
   k_path:["Footpath","歩道"], k_lane:["Lane","路地"], k_street:["Street","生活道路"], k_oneway:["One-way street","一方通行"], k_avenue:["Avenue","大通り"],
