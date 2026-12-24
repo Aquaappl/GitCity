@@ -26,6 +26,8 @@ const PROP = {
   deck:() => all_([...Array.from({length:19},(_,i) => bx3(i%3?"#a5825b":"#97744f",.145,.035,2.8,-1.35+i*.15,.42,0)),...[-1.25,0,1.25].flatMap(x => [-1.2,0,1.2].map(z => cy3("#6f5a45",.05,.06,1.7,7,x,-.43,z))),...[-1.38,1.38].flatMap(x => [tube(STEEL_,[x,.77,-1.35],[x,.77,1.35],.016),tube(STEEL_,[x,.62,-1.35],[x,.62,1.35],.008)]),tube(STEEL_,[-1.38,.77,-1.35],[1.38,.77,-1.35],.016),tube(STEEL_,[-1.38,.62,-1.35],[1.38,.62,-1.35],.008),...[-1.38,-.46,.46,1.38].map(x => cy3(STEEL_,.014,.014,.36,6,x,.6,-1.35)),...[-1.38,1.38].flatMap(x => [-.45,.45,1.35].map(z => cy3(STEEL_,.014,.014,.36,6,x,.6,z)))]),
   steps:() => all_(Array.from({length:7},(_,i) => bx3(i%2?"#aaa396":"#b5aea0",1.1,.08,.22,0,.04+i*.07-.02,.66-i*.22)).concat([-.6,.6].map(x => bx3("#9b9486",.1,.6,1.6,x,.16,0,-.0))))
 };
+// A shelter with a bench, open to the road, and the sign of the stop
+const STOP_ = () => all_([...[-.5,.5].flatMap(x => [bx3(IRON_,.03,.78,.03,x,.39,-.16),bx3(IRON_,.03,.78,.03,x,.39,.1)]),bx3("#59636b",1.14,.03,.42,0,.79,-.03),bx3("#9fb8bf",.96,.52,.012,0,.44,-.165),bx3("#9fb8bf",.012,.52,.22,-.5,.44,-.04),bx3(WOOD_,.6,.02,.12,.1,.17,-.09),bx3(IRON_,.03,.17,.09,-.12,.085,-.09),bx3(IRON_,.03,.17,.09,.32,.085,-.09),bx3(IRON_,.03,.95,.03,.78,.475,.08),bx3("#2f6fb0",.2,.2,.02,.78,.98,.08),bx3("#f4f1e8",.12,.05,.024,.78,1,.08)]);
 const PLANT = {
   bush:() => treeGeo([],[...crown(8,0,.3,0,.36,.26,.62,0,3),...crown(4,.1,.32,0,.16,.14,.6,0,9)],.25), hedge:() => treeGeo([],Array.from({length:10},(_,i) => [-.42+i*.094,.2+.05*(i%2),(i%2?1:-1)*.09,.42,.44,-.25+.5*hash(i,1),PI*(i%2)+(hash(i,2)-.5)*.7,hash(i,3)*6,0]).concat([[-.25,.36,0,.5,.34,-1.4,.2,0,0],[.25,.36,0,.5,.34,-1.4,1.9,0,0]]),.18),
   flowers:() => treeGeo([],crown(9,0,.1,0,.52,.05,.46,0,3),.02), petals:() => treeGeo([],Array.from({length:12},(_,i) => { const a = i*2.4, r = .52*Math.sqrt((i+.5)/12); return [r*cos(a),.2+.05*hash(i,4),r*sin(a),.2,.2,-1.1,a,0,0]; }),.1), reeds:() => TREE.reed(), boulder:() => mergeGeometries([blob(.42,1,0,.1,0,.6,3),blob(.24,1,.42,.06,.2,.65,8)])
@@ -56,6 +58,7 @@ function drawGround(g,a,n,flat){
 }
 const sideOut = p => p.reduce((n,a,i) => { const b = p[(i+1)%p.length]; return n+a[0]*b[1]-b[0]*a[1]; },0)>0?1:-1;
 function drawThings(g,i,j){
+  const stops = [...S.stops.values()].filter(s => blockOf(s.x)===i&&blockOf(s.z)===j&&edge(s.e)); if(stops.length){ const I = new Inst(g,STOP_(),propMat,stops.length); for(const s of stops){ const o = on(edge(s.e),s.s); I.put(s.x-o[2]*.9,o[4]+KERB,s.z-o[3]*.9,atan2(o[3]*s.q,-o[2]*s.q),1,1,1,[1,1,1]); } I.done(); I.m.computeBoundingSphere(); }
   const l = [], x0 = i*BLOCK-SIZE, z0 = j*BLOCK-SIZE; for(const t of S.things.values()) if(blockOf(t.x)===i&&blockOf(t.z)===j) l.push([t,groundFor(t)]); putThings(g,l); let n = 0; for(const a of S.areas.values()){ n++; const [x,z] = middle(a.p); if(blockOf(x)===i&&blockOf(z)===j) drawGround(g,a,n); }
 }
 // Pavements lie higher than the meadow

@@ -128,7 +128,7 @@ function removeRoad(id){
   for(const k of [e.a,e.b]){ const l = arms(k).filter(x => x!==id); D.arms.set(k,l); if(!l.length){ S.nodes.delete(k); D.arms.delete(k); } } for(const l of [...S.lots.values()]) if(l.e===id&&!findRoad(l)&&!l.b) dropLot(l.id); relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost};
 }
 // Plots that lost their road may have found a new one
-function relink(){ for(const l of S.lots.values()) if(!l.e||!edge(l.e)) findRoad(l); D.count++; hourly(); startTraffic(); }
+function relink(){ if(S.stops?.size) fixStops(); for(const l of S.lots.values()) if(!l.e||!edge(l.e)) findRoad(l); D.count++; hourly(); startTraffic(); }
 const clearing = l => rint(l.w*l.d*(3+l.b.v*4));   // price of taking a building down
 // The nodes that can be reached from the way in, on roads for cars
 function linked(){ const from = [...S.nodes.values()].filter(n => n.ext).map(n => n.id), o = new Set(from); while(from.length) for(const id of arms(from.pop())){ const e = edge(id); if(!ROADS[e.k].lanes) continue; for(const n of [e.a,e.b]) if(!o.has(n)){ o.add(n); from.push(n); } } return o; }

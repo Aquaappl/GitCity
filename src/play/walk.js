@@ -35,6 +35,7 @@ function walkTick(){
     if(!last_){ const g = roundCorner(c); c.legs = g.legs; c.q = g.q; c.j = 0; c.f = 0; c.w = 0; if(!c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),startOf(c.r[c.i])); delete c.legs; } continue; }
     if(c.q!==plotSide(r,B)&&!c.over){ // across the road in front of the door
       let ok = c.w>120; if(!ok){ ok = true; for(const d of [1,-1]) for(let l=0;l<lanesOf(e);l++) for(const o of D.lanes.get(laneKey(d*e.id,l))||[]){ const s = d>0?o.s:e.len-o.s, me = r>0?c.s:e.len-c.s, z = (me-s)*d; if(z>-2.4&&z<2.4+o.v*34) ok = false; } } if(!ok){ c.w++; continue; } c.over = 1; } if(c.over){ c.over += v; if(c.over<footSide(e)*2) continue; }
+    if(c.bus){ S.walks.delete(c.id); joinQueue(c); continue; }
     if(c.to<0){ const o = footAt(r,c.s,c.q,[]); c.st = [r2(o[0]),r2(o[1]),B.x,B.z,2+floor(rand()*5),0]; c.way = [[c.st[0],c.st[1]]]; delete c.legs; continue; }
     S.walks.delete(c.id); const now = S.move.now; now.done++; now.time.push(S.tick-c.t); if(c.k==="shop"||c.k==="park") insertPlan([S.tick+rint(HOUR*(.4+hash(c.id,72))),c.to,c.from,c.n,"home"]); }
 }
