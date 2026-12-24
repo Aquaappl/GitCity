@@ -30,6 +30,9 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 | Take back | Ctrl + Z | The arrow at the top |
 | Drop a tool | Esc or right click | **Look** |
 | Pause, speed | Space, 1 2 3 | The buttons at the top |
+| Build without a mouse | Arrow keys lead a cross, Enter clicks | |
+
+The game speaks the nine languages of the page. Buildings of other times and places keep their English names outside Japanese.
 
 **Tasks** in the start menu are towns with a problem: one bridge for everybody, a quarter that was cut off, lorries among homes, a station to build, a village in debt, a blackout. Solve them, or just go on building.
 

@@ -12,7 +12,7 @@ function catalogueAll(){
   for(const era in TYPES) for(const t of TYPES[era]){ if(/site with a crane|under scaffolding/.test(t.n)) continue; const modern = era==="modern", hit = SORT.find(s => s[1].test(t.n))?.[0]; let use = t.park?"green":modern&&(CARE[t.n]||GEAR[t.n])?"civic":modern&&own[t.n]||(modern&&hit==="shops"&&/tower|tubes|boxes/i.test(t.n)?"office":hit)||(modern?t.v[1]<4?"low":"flats":"old"); out[modern?shelfOf[use]:era].push({k:t.n,use,size:t.s,v:t.park?[1,1]:t.v,...(modern?{}:{era})}); }
   for(const [k,m] of markOf) if(!STATIONS[k]) out[m.own?"civic":"mark"].push({k,use:m.own?"civic":"mark",size:"M",v:[3,3]}); out.civic.sort((a,b) => (GEAR[b.k]?2:CARE[b.k]?1:0)-(GEAR[a.k]?2:CARE[a.k]?1:0)); for(const k of ["home","work","shop","office"]) out[k].sort((a,b) => ZONES.indexOf(a.use)-ZONES.indexOf(b.use)); return shelf_ = out;
 }
-const nameOf_ = (k,era) => { if(era==="thing") return say("t_"+k); catalogueAll(); const m = markOf.get(k); if(m) return markName(m.name); const n = lang==="ja"?NAMES_JA[k]||k:k; return n[0].toUpperCase()+n.slice(1); };
+const nameOf_ = (k,era) => { if(era==="thing") return say("t_"+k); catalogueAll(); const m = markOf.get(k); const more = NAMES_MORE[k]?.[Object.keys(LANGS).indexOf(lang)-2]; if(m) return more||markName(m.name); const n = lang==="ja"?NAMES_JA[k]||k:more||k; return n[0].toUpperCase()+n.slice(1); };
 // Colours and materials of another time
 const eraC = era => { if(!era||era==="modern"||!TYPES[era]) return V.C; catalogueAll(); const k = "era_"+era; if(V[k]) return V[k]; const C = {...CITY[eraOf[era]]()}; for(const q of ["house","tile","flat","office"]) C[q] = (C[q]||[]).map(lin); C.types = era; return V[k] = C; };
 // A landmark on its own, without the town it was made for
