@@ -7,7 +7,7 @@ const up = l => l.b&&S.tick>=l.b.done, isHome = l => USES[l.use]?.of==="home";
 const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)?jobsIn(l.use,l.size,l.b.v):0;
 const workers = r => floor(r*.55), gone = l => sum(l.b.to,t => t[1]);
 
-const BOOKS = ["home","trade","build","roads","power","water"];       // the headings of the accounts
+const BOOKS = ["home","trade","build","roads","civic","power","water"];       // the headings of the accounts
 const book = (k,c) => { if(free()) return; S.money += c; S.month[k] = (S.month[k]||0)+c; };
 const freshMonth = () => ({open:S.money});
 
@@ -24,8 +24,8 @@ const costTo = (O,l) => { const e = edge(l.e); if(!e) return 1e9; const f = l.s/
 
 // ── Counting. Worked out again every hour and after every order
 function count(){
-  const T = {pop:0,homes:0,work:0,jobs:0,taken:0,shop:0,office:0,works:0,site:0,empty:{home:0,shop:0,office:0,work:0},soon:{home:0,shop:0,office:0,work:0},out:0,built:0}; for(const l of S.lots.values()){ const of = USES[l.use]?.of; if(!l.b){ if(of&&l.e&&D.link.has(edge(l.e)?.a)) T.empty[of]++; continue; }
-    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += workers(l.b.r); const j = jobs(l); T.jobs += j; T.taken += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
+  const T = {pop:0,homes:0,work:0,jobs:0,taken:0,shop:0,office:0,works:0,site:0,civic:0,mark:0,trade:0,empty:{home:0,shop:0,office:0,work:0},soon:{home:0,shop:0,office:0,work:0,civic:0,mark:0,green:0},out:0,built:0}; for(const l of S.lots.values()){ const of = USES[l.use]?.of; if(!l.b){ if(of&&l.e&&D.link.has(edge(l.e)?.a)) T.empty[of]++; continue; }
+    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += workers(l.b.r); const j = jobs(l); T.jobs += j; T.taken += l.b.n; if(of!=="civic"&&of!=="mark") T.trade += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
   T.busy ||= 0; T.idle = T.work-T.busy; T.open = T.jobs-T.taken+max(0,OUTSIDE.jobs-T.out); D.sum = T; D.want = wants(T); return T;
 }
 // What the town asks for, in people or jobs, with the reasons
@@ -60,8 +60,9 @@ function hunt(k){
     let idle = workers(l.b.r)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<OUTSIDE.jobs){ const v = out+90; if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }
 // ── Money: every hour its share of the month
+const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"?l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0);   // dollars a month for what the town itself looks after
 const upkeep = () => sum([...S.edges.values()],e => e.lock?0:ROADS[e.k].care*e.len);
-const monthly = () => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100,trade:T.taken*PROFIT*S.tax.trade/100,roads:-upkeep()*100,power:-(T.pop+T.taken*1.6)*POWER,water:-(T.pop+T.taken*.5)*WATERCOST}; };
+const monthly = () => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100,trade:T.trade*PROFIT*S.tax.trade/100,roads:-upkeep()*100,civic:-keepUp()*100,power:-(T.pop+T.taken*1.6)*POWER,water:-(T.pop+T.taken*.5)*WATERCOST}; };
 function settle(){ const m = monthly(); for(const k in m) book(k,rint(m[k]/24)); }
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
 

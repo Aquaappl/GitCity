@@ -116,3 +116,7 @@ function splitWay(c,id,s,id2,len){ const R_ = []; let i = c.i, at = c.s; c.r.for
 const trafficTick = () => { if(S.tick%6===0) changeLights(); while(S.plan.length&&S.plan[0][0]<=S.tick) setOut(S.plan.shift()); if(S.queue.length) release(); walkTick(); driveCars(); };
 // What the day was like: share that arrived, middle and slow journeys in minutes, share of the time spent standing. The clock runs a whole month in a day; journeys are told in the minutes they would take
 const journeys = m => { if(!m) return null; const t = [...m.time].sort((a,b) => a-b), q = f => t.length?t[min(t.length-1,floor(t.length*f))]/12:0; return {foot:m.foot,made:m.made,done:m.done,lost:m.lost,none:m.none,mid:q(.5),slow:q(.95)}; };
+// The second half q of a road goes back into the first half e: everybody on it goes on from the same place
+function joinWays(e,q){
+  for(const c of [...S.cars.values(),...S.walks.values(),...S.queue]){ if(!c.r.some(r => abs(r)===q.id)) continue; const r = [], cur = c.r[c.i]; let at = 0; c.r.forEach((w,j) => { const v = abs(w)===q.id?w>0?e.id:-e.id:w; if(r.at(-1)!==v) r.push(v); if(j===c.i) at = r.length-1; }); if(c.u===undefined||c.u<0){ if(cur===q.id) c.s += e.len; if(cur===-e.id) c.s += q.len; } else { c.s = cur===e.id?e.len:cur===-q.id?q.len:c.s; c.u = -1; } delete c.go; delete c.legs; c.r = r; c.i = at; }
+}

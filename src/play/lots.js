@@ -9,8 +9,14 @@ const USES = {   // size: share of narrow, small and large plots, lv: from the f
   shops: {of:"shop",size:{N:.1,S:.6,L:.3},  lv:[1,4],color:"#4f8fe0"},
   office:{of:"office",size:{N:.1,S:.4,L:.5},lv:[3,9],color:"#58bcd6"},
   works: {of:"work",size:{N:.15,S:.45,L:.4},lv:[1,4],color:"#d97b4a"},
-  depot: {of:"work",size:{L:1},             lv:[1,4],color:"#a9764f"}
+  depot: {of:"work",size:{L:1},             lv:[1,4],color:"#a9764f"},
+  // Only set by hand: homes of other times, public buildings, open space, landmarks
+  old:   {of:"home",  hand:1,color:"#b08d5a"},
+  civic: {of:"civic", hand:1,color:"#c9c2ae"},
+  green: {of:"green", hand:1,color:"#5f9a4c"},
+  mark:  {of:"mark",  hand:1,color:"#c98fb0"}
 };
+const ZONES = Object.keys(USES).filter(k => !USES[k].hand);
 // The buildings of the catalogue (src/eras/modern.js) that suit a use: name, sizes, from and to level, share, and where the style belongs: e Europe, j Japan, u America
 const KINDS = {
   low:[["house with a street gable","S",1,2,3,"eu"],["L-shaped house","S",1,2,3,"eu"],["bungalow with a veranda","S",1,1,2,"u"],["modern flat-roofed house","S",1,2,2,"euj"],["smallholding with a shed and beds","S",1,1,1,"eu"],["hipped villa","S",1,2,1.5,"eu"],["pair of semi-detached houses","S",2,2,2,"e"],["painted timber house","S",1,2,1.5,"e"],["tiled suburban house","S",1,2,5,"j"],["three-storey city house","SN",1,2,3,"j"],["narrow gabled house","N",1,2,3,"eu"],["slim townhouse with a garage","SN",1,2,2,"euj"],["terrace with bay windows","SN",1,2,2,"e"]],
@@ -23,10 +29,10 @@ const KINDS = {
   depot:[["warehouse with docks","L",1,4,3,"euj"],["container depot","L",1,4,1,"euj"],["tank yard","L",1,4,.6,"euj"]]
 };
 const FLOORS_ = [0,2,3,5,8,12,17,23,30,38,46];
-const BIG = {N:.7,S:1,L:2.4};
+const BIG = {N:.7,S:1,L:2.4,M:8};       // M: the size of a landmark
 // People and jobs in a finished building
-const roomFor = (use,size,v) => use==="low"?(v<2?4:6)-(size==="N"?1:0):use==="flats"?rint(FLOORS_[v]*4.2*BIG[size]):use==="towers"?rint(FLOORS_[v]*4.6*BIG[size]):use==="mixed"?rint(FLOORS_[v]*2.6*BIG[size]):0;
-const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):0;
+const roomFor = (use,size,v) => use==="low"?(v<2?4:6)-(size==="N"?1:0):use==="flats"?rint(FLOORS_[v]*4.2*BIG[size]):use==="towers"?rint(FLOORS_[v]*4.6*BIG[size]):use==="mixed"?rint(FLOORS_[v]*2.6*BIG[size]):use==="old"?rint((1.5+v*2)*BIG[size]):0;
+const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:0;
 
 const lot = id => S.lots.get(id);
 const corners = (l,m=0) => { const c = cos(l.rot), s = sin(l.rot), a = l.w/2+m, b = l.d/2+m; return [[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v]) => [l.x+c*u+s*v,l.z-s*u+c*v]); };
@@ -75,4 +81,4 @@ const kindsFor = (use,size,v) => KINDS[use].filter(k => k[1].includes(size)&&v>=
 function pickKind(use,size,v,r){ let l = kindsFor(use,size,v); if(!l.length) l = KINDS[use].filter(k => k[1].includes(size)&&v>=k[2]&&v<=k[3]); if(!l.length) return null; let q = r*sum(l,k => k[4]); for(const k of l) if((q -= k[4])<0) return k[0]; return l.at(-1)[0]; }
 function planClear(id){ const l = lot(id); return !l?no("gone"):!l.b?no("none"):l.pin&&!free()?no("pinned"):{ok:true,cost:l.b?clearing(l):0}; }
 // The building goes, its plot stays and may be built on again
-function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,cost:p.cost}; }
+function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; if(USES[l.use].hand) dropLot(id); else{ delete l.pin; delete l.hand; delete l.look; } D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,cost:p.cost}; }

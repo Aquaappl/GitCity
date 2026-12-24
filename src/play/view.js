@@ -17,13 +17,13 @@ class Paving{
 
 function openView(){
   const C = enlarge({...CITY.plains(),clim:MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},ground:new Map(),woods:new Map(),roads:new Map(),lots:new Map()};
+  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
   V.land = landMat({...C,fields:.7},{...clima_,live:V.straw},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
   for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
@@ -100,9 +100,9 @@ function flushView(all){
 // ── Buildings, by the catalogue of GitCity: buildLot() draws a plot into whatever W offers, here into lists that become instances of exactly that size
 const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],posts:[() => new THREE.CylinderGeometry(.5,.5,1,7,1).translate(0,.5,0),() => wallMat,1],roofs:[unitGable,() => roofMat],hips:[unitHip,() => roofMat],squares:[unitPagoda,() => roofMat],east:[unitEast,() => roofMat],domes:[unitDome,() => shellMat,1],vaults:[unitVault,() => shellMat,1],lotTrees:[() => TREE[V.C.tree==="leaf"&&V.clima.bare?"bare":V.C.tree](),() => treeMat]};
 LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
-const typeOf = {}; const catalogue = n => typeOf[n]||(typeOf[n] = TYPES.modern.find(t => t.n===n));
+const typeOf = {}; const catalogue = (n,era="modern") => typeOf[era+n]||(typeOf[era+n] = (TYPES[era]||TYPES.modern).find(t => t.n===n));
 function drawPlot(l,F){
-  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; W = F; if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k); buildLot({id:l.id,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t}},0,1,0); } W = W0;
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
 }
 // A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
 function site(l,F){
@@ -112,9 +112,16 @@ function site(l,F){
   if(f>3){ const h = f*1.1+4, x = l.w*.42, z = -l.d*.38; B(x,0,z,.28,h,.28,"#d9a62e"); B(x-l.w*.32,h,z,l.w*1.05,.2,.2,"#d9a62e"); B(x+l.w*.17,h-.5,z,.5,.5,.4,"#7c7f80"); B(x-l.w*.6,h-2.2,z,.04,2.2,.04,"#30363a"); }
 }
 function makeLots(i,j){
-  const id = i*99+j; free_(V.lots.get(id)); const g = new THREE.Group(), F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}; for(const k in LIST){ const l = got[k] = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; if(k.startsWith("loft")) F.lofts.push(o); else F[k] = o; }
-  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j) drawPlot(l,F); for(const k in got) if(got[k].length){ const [geo,mat,st] = LIST[k], q = new Inst(g,geo(),mat(),got[k].length,!!st); for(const a of got[k]) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } V.root.add(g); V.lots.set(id,g);
+  const id = i*99+j, s = shelves(), g = new THREE.Group(); free_(V.lots.get(id)); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.use==="mark"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else drawPlot(l,s.F); } bake(g,s.got); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
 }
+// Lists that take the pieces buildLot() puts down, and the meshes made of them
+function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
+  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use(); return {F,got}; }
+// Egypt and the Wild West have pieces of their own in some of the lists: their towns put them there, and here they do it for an empty one
+const partsOf = era => { const f = {egypt:egyptProps,west:westProps}[era], tree = era&&eraC(era).tree, k = f?era:""; if(!f&&tree!=="palm") return LIST; V.parts ||= {}; if(V.parts[era]) return V.parts[era]; const L = {...LIST}; if(tree==="palm") L.lotTrees = [TREE.palm,() => treeMat];
+  if(f){ const none = {children:[],add(){}}, w = {root:none,lofts:[],trees:[],wild:[],wildM:[],poles:{m:{}},C:{hubs:[]},streetTrees:{m:{},n:0,put(){},done(){}}}; f(w); const own = q => [() => q.m.geometry.clone(),() => q.m.material,q.s?1:0]; for(const n in w) if(w[n]?.m?.geometry&&n in LIST) L[n] = own(w[n]); w.lofts.forEach((q,i) => { L["loft"+i] = own(q); }); } return V.parts[era] = L; };
+function bake(g,got){ for(const k in got) if(got[k][1].length){ const [[geo,mat,st],list] = got[k], q = new Inst(g,geo(),mat(),list.length,!!st); for(const a of list) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } }
 const free_ = g => { if(!g) return; g.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); g.removeFromParent(); };
 // How tall a plot is, for pointing at it
-const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.use==="low"?3:FLOORS_[l.b.v]*1.15+2;
+const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.use==="mark"?markSize(l.b.k)[2]:l.use==="green"?1.2:l.use==="low"||l.use==="old"&&l.b.v<3?3:FLOORS_[l.b.v]*1.15+2;
