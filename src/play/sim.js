@@ -14,10 +14,9 @@ const freshMonth = () => ({open:S.money});
 // ── Roads as people use them: cost in ticks from a plot to every junction
 const edgeTime = e => e.len/ROADS[e.k].v;
 function reachFrom(l,back){                 // back: the way towards the plot
-  const e = edge(l.e), O = new Map(); if(!e) return O; const f = l.s/e.len, t = edgeTime(e), H = [], push = (n,c,v) => { if(c>=(O.get(n)?.c??1e9)) return; O.set(n,{c,v}); let i = H.length; H.push([c,n]); while(i){ const p = (i-1)>>1; if(H[p][0]<=H[i][0]) break; [H[p],H[i]] = [H[i],H[p]]; i = p; } };
+  const e = edge(l.e), O = new Map(); if(!e) return O; const f = l.s/e.len, t = edgeTime(e), H = new Heap(), push = (n,c,v) => { if(c>=(O.get(n)?.c??1e9)) return; O.set(n,{c,v}); H.push(c,n); };
   if(may(e,back?1:-1)) push(e.a,t*f,0); if(may(e,back?-1:1)) push(e.b,t*(1-f),0);
-  while(H.length){ const [c,n] = H[0], x = H.pop(); if(H.length){ H[0] = x; let i = 0; for(;;){ const a = i*2+1, b = a+1; let m = i; if(a<H.length&&H[a][0]<H[m][0]) m = a; if(b<H.length&&H[b][0]<H[m][0]) m = b; if(m===i) break; [H[m],H[i]] = [H[i],H[m]]; i = m; } } if(c>O.get(n).c) continue;
-    for(const id of arms(n)){ const q = edge(id); if(!ROADS[q.k].lanes||!may(q,(q.a===n?1:-1)*(back?-1:1))) continue; push(other(q,n),c+edgeTime(q)+4,id); } }
+  while(H.n){ const c = H.top(), n = H.pop(); if(c>O.get(n).c) continue; for(const id of arms(n)){ const q = edge(id); if(!ROADS[q.k].lanes||!may(q,(q.a===n?1:-1)*(back?-1:1))) continue; push(other(q,n),c+edgeTime(q)+4,id); } }
   return O;
 }
 const may = (e,dir) => !ROADS[e.k].dir||dir===(e.flip?-1:1);           // one-way streets
@@ -67,5 +66,7 @@ function settle(){ const m = monthly(); for(const k in m) book(k,rint(m[k]/24));
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
 
 function tick(){
-  const t = ++S.tick; if(t%30===0){ if(t%HOUR===0){ D.homes = null; hourly(); settle(); moving(); if(t%DAY===0) closeMonth(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1);
+  const t = ++S.tick; if(t%30===0){ if(t%HOUR===0){ D.homes = D.shops = null; hourly(); settle(); moving(); if(t%DAY===0) closeMonth(); if(t%DAY===3*HOUR) newDay(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1); trafficTick();
 }
+// Three in the morning: yesterday's traffic is kept, today's begins
+function newDay(){ planDay(); for(const e of S.edges.values()) if(e.tr){ e.tr.m = e.tr.n; e.tr.n = [0,0]; e.tr.t = e.tr.t.map((v,i) => e.tr.m[i]?v:rint(lerp(v,e.len/topSpeed(e),.5)*10)/10); } }

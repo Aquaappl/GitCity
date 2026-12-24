@@ -89,6 +89,6 @@ function frame(raw){
   const dt = min(raw,.1); T += dt; U.uTime.value = T; renderer.info.reset(); acc = min(acc+dt*TPS*SPEEDS[speed],TPS*SPEEDS[speed]*.25+1); const t0 = performance.now(); while(acc>=1){ acc--; tick(); if(performance.now()-t0>14){ acc = min(acc,2); break; } } sky();
   moveCamera(dt); if(last&&!press&&!stroke){ const q = pointAt(last.x,last.y); if(q){ place(last.x,last.y); tool.move(q,last.e); } } flushView();
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; } weatherStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment);
-  drawZones(); panels(); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } hud();
+  drawLife(speed?clamp(acc,0,1):0); drawZones(); panels(); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } hud();
 }
 return {open,leave,frame,run:c => eval(c)};

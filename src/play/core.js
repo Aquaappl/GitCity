@@ -31,10 +31,15 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name=""} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,tax:{...TAX0},turn:0,books:[],style:"mix"}; S.month = freshMonth();
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,tax:{...TAX0},turn:0,books:[],side:1,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style:"mix"}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
+
+// Smallest first
+class Heap{ constructor(){ this.a = []; } get n(){ return this.a.length; } top(){ return this.a[0][0]; }
+  push(c,v){ const a = this.a; let i = a.length; a.push([c,v]); while(i){ const p = (i-1)>>1; if(a[p][0]<=a[i][0]) break; const x = a[p]; a[p] = a[i]; a[i] = x; i = p; } }
+  pop(){ const a = this.a, o = a[0][1], x = a.pop(); if(a.length){ a[0] = x; let i = 0; for(;;){ const l = i*2+1, r = l+1; let m = i; if(l<a.length&&a[l][0]<a[m][0]) m = l; if(r<a.length&&a[r][0]<a[m][0]) m = r; if(m===i) break; const y = a[m]; a[m] = a[i]; a[i] = y; i = m; } } return o; } }
 
 // Spatial index: cells hold ids, so that a change touches only its own cells
 class Cells{ constructor(s){ this.s = s; this.m = new Map(); this.of = new Map(); }
@@ -47,7 +52,7 @@ class Cells{ constructor(s){ this.s = s; this.m = new Map(); this.of = new Map()
 function derive(){
   D = {roads:new Cells(16),lots:new Cells(12),count:0,arms:new Map(),joints:new Map(),ver:1,dirty:new Set()}; makeLand();
   for(const n of S.nodes.values()) D.arms.set(n.id,[]);
-  for(const e of S.edges.values()) shape(e); for(const l of S.lots.values()) enter(l); hourly();
+  for(const e of S.edges.values()) shape(e); for(const l of S.lots.values()) enter(l); hourly(); startTraffic();
 }
 // Places whose picture has to be drawn again: "r" roads, "g" ground, "l" plots with their ground, "s" only the buildings, each by the middle of the change
 const touch = (what,x,z,r=8) => D.dirty.add([what,x,z,r]);
@@ -59,8 +64,8 @@ const canPay = c => free()||S.money>=c*100;           // c in dollars, S.money i
 const pay = (c,k) => book(k,-c*100);
 
 // ── A plain copy of the town, for saving and for undo
-const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],land:S.land&&[...S.land]}));
-function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),land:d.land&&Int16Array.from(d.land)}; derive(); }
+const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:S.land&&[...S.land]}));
+function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:d.land&&Int16Array.from(d.land)}; derive(); }
 // Undo works while the clock stands still: the town of the same moment, before the last order
 let past = [];
 function order(f){ if(past.length&&past[0].tick!==S.tick) past = []; const before = JSON.stringify(pack()), r = f(); if(r.ok){ past.push({tick:S.tick,s:before}); if(past.length>40) past.shift(); } return r; }
