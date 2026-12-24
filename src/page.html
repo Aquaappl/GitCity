@@ -118,6 +118,8 @@ body:has(#err) .hud:not(#err){display:none}
 <div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <div id="photo" class="hud" role="group" hidden>
   <label><input id="who" type="checkbox"><span data-t="withName"></span></label>
+  <label><span data-t="compare"></span><select id="then"><option value="0" data-t="now_"></option><option value="30" data-t="ago30"></option><option value="365" data-t="ago365"></option></select></label>
+  <button id="again" data-t="sameView" hidden></button>
   <button id="take" data-t="savePic"></button><button id="endPhoto" data-t="photoEnd"></button>
 </div>
 <p id="cap" hidden></p>

@@ -40,9 +40,9 @@ const dayNo = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y
 const damage = gap => { let v = 0; for(let i=0;i<DAMAGE.length;i++) if(gap>=DAMAGE[i][0]){ const [d,p] = DAMAGE[i], n = DAMAGE[i+1]; v = n?lerp(p,n[1],min(1,(gap-d)/(n[0]-d))):p; } return v; };
 // Replay the whole history: a gap of a week or more costs progress, and commits after it count double until the loss is made good
 let progress = {g:0,debt:0,loss:0};
-function tally(){
+function tally(day){                                        // up to today, or as it was on an earlier day
   let g = 0, debt = 0, last = null; const hit = gap => { const v = damage(gap); if(v){ const l = g*v; g -= l; debt += l; } return v; }, add = n => { const b = min(n,debt); g += n+b; debt -= b; };
-  for(const [d,n] of history_){ if(last!==null) hit(d-last); add(n); last = d; } const gap = curIdle(); let loss = 0; if(extra){ if(damage(gap)) hit(gap); add(extra); if($("ix").value!=="auto") loss = hit(gap); } else loss = hit(gap); progress = {g,debt,loss};
+  for(const [d,n] of history_){ if(d>day) break; if(last!==null) hit(d-last); add(n); last = d; } const gap = day===undefined?curIdle():last===null?0:day-last; let loss = 0; if(extra&&day===undefined){ if(damage(gap)) hit(gap); add(extra); if($("ix").value!=="auto") loss = hit(gap); } else loss = hit(gap); progress = {g,debt,loss};
 }
 // Commits that count for a town after n more of them. A finished town loses its share too, however many commits are left over
 const need = C => NEED[C.diff], effective = (C,n=0) => { const b = min(n,progress.debt), g = progress.g+n+b, s = g+progress.debt-b; return s>0?min(s,need(C))*g/s:0; };
@@ -185,17 +185,31 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
 
 // ───────── Photo ─────────
 // The controls give way to the picture. It is drawn once at a larger size and saved on this device only; the view, the town and the graphics level stay as they are
-const caption = () => [cityName(kind),[$("who").checked?user:"",$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")];
-let turning = false;
-function photoMode(on){ if(on===!$("photo").hidden) return; if(on){ showPanel(null); turning = ctl.autoRotate; ctl.autoRotate = false; } else ctl.autoRotate = turning; document.body.classList.toggle("photo",on); $("photo").hidden = $("cap").hidden = !on; $("cap").textContent = caption().join("\n"); $(on?"take":"labBtn").focus(); }
+// It can also be compared with an earlier day: the same view of the town as the commits up to that day had built it, beside today's
+const dateText = day => new Date(day*864e5).toLocaleDateString(lang,{timeZone:"UTC",year:"numeric",month:"short",day:"numeric"});
+const caption = () => [cityName(kind),[$("who").checked?user:"",past?dateText(today()-past):$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")], viewKey = () => `town-view:${kind}:${seed}`;
+let turning = false, past = 0;
+function showDay(ago){
+  const now = progress, r = ruinTo; if(ago){ tally(today()-ago); ruinTo = 0; } const N = target(); progress = now; rebuild(N,width(),N); ruinTo = r; setFleet(N,recent); dirty = true; return `${dateText(today()-ago)} · ${tr("bld")} ${num(built)}`;
+}
+function photoMode(on){
+  if(on===!$("photo").hidden) return; if(on){ showPanel(null); if(anim){ anim = null; shown = target(); paintTown(); } turning = ctl.autoRotate; ctl.autoRotate = false; } else { ctl.autoRotate = turning; if(past){ past = 0; showDay(0); hud(); } }
+  const first = history_[0]?.[0]; $("then").value = 0; $("then").parentNode.hidden = first===undefined||first>today()-30; $("then").options[2].hidden = $("then").options[2].disabled = first>today()-365; $("again").hidden = !read(viewKey());
+  document.body.classList.toggle("photo",on); $("photo").hidden = $("cap").hidden = !on; $("cap").textContent = caption().join("\n"); $(on?"take":"labBtn").focus();
+}
 function takePhoto(){
-  const k = min(max(1.5,2560/max(innerWidth,innerHeight)),renderer.capabilities.maxTextureSize/max(innerWidth,innerHeight)), w = floor(innerWidth*k), h = floor(innerHeight*k), c = document.createElement("canvas"), g = c.getContext("2d"), fail = () => toast(tr("picFail")); c.width = w; c.height = h;
-  try{ renderer.setPixelRatio(1); renderer.setSize(w,h,false); if(quality) post.size(w,h,quality); step(0); g.drawImage(renderer.domElement,0,0); }catch(e){ return fail(); }finally{ resize(); step(0); }
-  const u = min(w,h)/100, font = getComputedStyle(document.body).fontFamily, [a,b] = caption(), put = (s,x,y,px,bold,align) => { g.font = `${bold?700:400} ${px*u}px ${font}`; g.textAlign = align; g.fillText(s,x,y); };
-  const dark = g.createLinearGradient(0,h-15*u,0,h); dark.addColorStop(0,"#0000"); dark.addColorStop(1,"#0008"); g.fillStyle = dark; g.fillRect(0,h-15*u,w,15*u);
-  g.fillStyle = "#fff"; g.shadowColor = "#000a"; g.shadowBlur = u; const m = h>w?1.5:1; put(b,2.2*u,h-2.4*u,2.1*m,false,"left"); put(a,2.2*u,h-(2.4+3*m)*u,3.6*m,true,"left"); if(!$("credit").hidden) put($("credit").textContent,w-2.2*u,h-2.4*u,h>w?2.2:1.5,false,"right"); $("cap").textContent = caption().join("\n");
+  const days = past?[past,0]:[0], n = days.length, k = min(max(n>1?1:1.5,(n>1?1800:2560)/max(innerWidth,innerHeight)),renderer.capabilities.maxTextureSize/max(innerWidth,innerHeight)), w = floor(innerWidth*k), h = floor(innerHeight*k), c = document.createElement("canvas"), g = c.getContext("2d"), fail = () => toast(tr("picFail")), notes = []; c.width = w*n; c.height = h;
+  try{ renderer.setPixelRatio(1); renderer.setSize(w,h,false); if(quality) post.size(w,h,quality); days.forEach((d,i) => { if(n>1) notes.push(showDay(d)); step(0); g.drawImage(renderer.domElement,i*w,0); }); }catch(e){ return fail(); }finally{ if(past) showDay(past); resize(); step(0); }
+  const W_ = w*n, u = min(w,h)/100, font = getComputedStyle(document.body).fontFamily, [a,b] = n>1?[cityName(kind),$("who").checked?user:""]:caption(), put = (s,x,y,px,bold,align) => { g.font = `${bold?700:400} ${px*u}px ${font}`; g.textAlign = align; g.fillText(s,x,y); };
+  const dark = g.createLinearGradient(0,h-15*u,0,h); dark.addColorStop(0,"#0000"); dark.addColorStop(1,"#0008"); g.fillStyle = dark; g.fillRect(0,h-15*u,W_,15*u);
+  g.fillStyle = "#fff"; if(n>1) g.fillRect(w-u*.25,0,u*.5,h); g.shadowColor = "#000a"; g.shadowBlur = u; const m = h>w?1.5:1; notes.forEach((s,i) => put(s,i*w+2.2*u,(2.2+2.6*m)*u,2.6*m,true,"left"));
+  put(b,2.2*u,h-2.4*u,2.1*m,false,"left"); put(a,2.2*u,h-(2.4+3*m*(b?1:0))*u,3.6*m,true,"left"); if(!$("credit").hidden) put($("credit").textContent,W_-2.2*u,h-2.4*u,h>w?2.2:1.5,false,"right"); $("cap").textContent = caption().join("\n");
+  save(viewKey(),JSON.stringify([...camera.position.toArray(),...ctl.target.toArray()].map(v => +v.toFixed(2)))); $("again").hidden = false;
   c.toBlob(f => { if(!f) return fail(); const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = `gitcity-${kind}-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,"")}.jpg`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href),60000); },"image/jpeg",.93);
 }
+$("then").onchange = e => { past = +e.target.value; showDay(past); $("cap").textContent = caption().join("\n"); };
+// Back to where the last picture of this town was taken
+$("again").onclick = () => { let v; try{ v = JSON.parse(read(viewKey())); }catch(e){} if(!Array.isArray(v)||v.length!==6||!v.every(Number.isFinite)) return; const p = new THREE.Vector3(...v), q = new THREE.Vector3(...v.slice(3)); if(still){ camera.position.copy(p); ctl.target.copy(q); } else fly = {t:0,a:camera.position.clone(),b:p,c:ctl.target.clone(),d:q}; };
 $("shoot").onclick = () => photoMode(true); $("endPhoto").onclick = () => photoMode(false); $("take").onclick = takePhoto; $("who").onchange = () => $("cap").textContent = caption().join("\n");
 addEventListener("keydown",e => { if(e.key==="Escape"&&!$("photo").hidden) photoMode(false); });
 
