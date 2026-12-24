@@ -14,7 +14,7 @@ let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly
 const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
-// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank
+// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way
 const NOISE = "float nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+1.),f.x),f.y);}";
 const roadMat = new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,envMapIntensity:.7});
 roadMat.onBeforeCompile = s => {
@@ -33,6 +33,7 @@ roadMat.onBeforeCompile = s => {
     else if(kd==8.){mk=max(ln(ax-.09,.045)*in_,ln(ax-1.55,.05)*step(.5,fract(v/3.4))*in_);mk=max(mk,zb*step(.5,fract(x*1.2+.25))*step(ax,2.9));rc*=1.-.12*max(ln(ax-.8,.22),ln(ax-2.3,.22));}
     else if(kd==2.){if(ax<.3)rc=vec3(.42);mk=max(ln(ax-5.05,.07),max(ln(ax-.55,.06),ln(ax-2.85,.06)*step(.55,fract(v/6.))));rc*=1.-.12*max(ln(ax-1.7,.3),ln(ax-4.,.3));}
     else if(kd==3.)mk=ln(ax-1.15,.055);
+    else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
     else if(kd==4.)rc=vec3(.44,.435,.42)*(.72+.4*nz);
     else if(kd==5.){rc=mix(vec3(.2,.19,.18),vec3(.32,.3,.28),step(.45,fract(v*1.6)))*(.8+.3*nz);mk=ln(ax-.46,.05)*.8;}
     else if(kd==6.){rc=mix(vec3(.4,.31,.2),vec3(.52,.42,.29),nz)*uDirt;rc*=1.-.22*ln(ax-.55,.16);}
@@ -40,8 +41,8 @@ roadMat.onBeforeCompile = s => {
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);
     // Ploughed carriageways stay darker than verges, even at city scale.
     float snowCover=kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.);
-    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.){
-      float width_=kd==8.?3.15:kd==2.?5.5:kd==3.?1.35:1.65;
+    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.){
+      float width_=kd==8.?3.15:kd==2.?5.5:kd==3.?1.35:kd==11.?2.75:1.65;
       float verge=smoothstep(width_-.46,width_,ax);
       float cleared=kd==1.?.48:.22;
       snowCover=mix(cleared*snowCover,.72,verge);

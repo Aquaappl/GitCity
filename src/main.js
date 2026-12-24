@@ -174,7 +174,7 @@ function step(dt,real=dt){
   ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
   if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); if(!anim) showSince(); }
-  sinceStep();
+  sinceStep(); closedEnds(U.uN.value);
   weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }

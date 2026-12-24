@@ -56,7 +56,7 @@ function setFleet(N,recent){
   const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
   fleet = []; let id = 0; const calm = disaster.power>0?.45:1, mk = o => { const k = id++; return {...o,k,col:(W.C.world?ROVER:CAR)[floor(hash(k,52)*(W.C.world?ROVER:CAR).length)],big:hash(k,53)<.1,f:.88+hash(k,51)*.24}; };
   if(W.C.car){ W.paths.forEach(([p,n,v]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v})); }); W.enter.forEach(([p,n]) => { for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
-  for(const r of W.ramps){ r.n = Math.round(min(r.most,6+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
+  for(const r of W.ramps){ r.n = Math.round(min(r.most,r.base+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
   if(W.air) W.air.forEach((p,j) => { const n = clamp(floor(N/160)-j,0,10); for(let i=0;i<n;i++) fleet.push(mk({p,s:i/n*p.len+hash(id,50)*5,v:13,air:true})); });
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
   for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
@@ -119,7 +119,7 @@ function cityBus(c,night){
   for(const d of [-.8,0,.8]) mesh.put(x+sin(r)*d,.7,z+cos(r)*d,r,.91,.46,.06,hex("#b6b9ab"));
 }
 
-const P0 = [0,0,0], P1 = [0,0,0], P4 = [0,0,0,0];
+const P0 = [0,0,0], P1 = [0,0,0], P2 = [0,0,0], P3 = [0,0,0], P4 = [0,0,0,0];
 function drive(t,dt){
   updateJunctions(t,U.uN.value);
   const lanes = W.signals||W.ramps.length ? trafficQueues() : null;
@@ -167,7 +167,9 @@ function drive(t,dt){
 const onRoad = (r,s,o) => s<r.up.len?r.up.at(s,o):s<r.up.len+r.run?r.lane.at(r.from+s-r.up.len,o):r.down.at(min(s-r.up.len-r.run,r.down.len),o);
 function rampAt(c,dt){
   onRoad(c.e,c.s,P0); onRoad(c.e,c.s+.9,P1);
-  const dx = P1[0]-P0[0], dz = P1[2]-P0[2], f = c.x===null||hypot(P0[0]-c.x,P0[2]-c.z)>9?1:1-Math.exp(-dt*(5+c.s));
+  const dx = P1[0]-P0[0], dz = P1[2]-P0[2], r = c.e;
+  if(r.two&&c.k%4<2){ const q = c.s-r.up.len, k = smooth(20,70,min(q,r.run-q)); if(k){ onRoad(r,c.s-3,P2); onRoad(r,c.s+3,P3); const x = P3[0]-P2[0], z = P3[2]-P2[2], o = 2.4*k*W.C.side/(hypot(x,z)||1); P0[0] -= z*o; P0[2] += x*o; } }   // every other car takes the inner lane, and comes back in good time
+  const f = c.x===null||hypot(P0[0]-c.x,P0[2]-c.z)>9?1:1-Math.exp(-dt*(5+c.s));
   c.x = lerp(c.x??P0[0],P0[0],f); c.z = lerp(c.z??P0[2],P0[2],f); if(hypot(dx,dz)>3) return false;   // from the far end of the freeway back to its start
   const to = atan2(dx,dz), a = to-(c.r??to); c.r = to-(a-Math.round(a/(2*PI))*2*PI)*(f===1?0:Math.exp(-dt*7)); return true;
 }
@@ -188,7 +190,7 @@ function useRamp(c,s0,lanes){
     const {e,s,dir} = c.e.to, key = laneKey(e,dir,c), queue = lanes.get(key)||[];
     c.e = e; c.s = s; c.dir = dir; queue.push(c); queue.sort((a,b) => b.s-a.s); lanes.set(key,queue); return false;
   }
-  const x = c.e.exits?.find(x => x.dir===c.dir&&s0<x.s&&c.s>=x.s); if(!x||c.k%2||W.life&&c.k%16===0) return false;
+  const x = c.e.exits?.find(x => x.dir===c.dir&&s0<x.s&&c.s>=x.s); if(!x||c.k%2&&(x.r.road.open||c.e.w===2)||W.life&&c.k%16===0) return false;
   const key = laneKey(x.r,1,c), queue = lanes.get(key)||[]; if(queue.length>=x.r.n||queue.some(q => q.s<vehicleRadius(c)+vehicleRadius(q)+.5)) return false;
   c.e = x.r; c.s -= x.s; c.dir = 1; queue.push(c); lanes.set(key,queue); return true;
 }

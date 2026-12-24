@@ -49,3 +49,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/three" && cd "$RUNNER_TEMP/three" && npm pack "$v" && tar xzf three-*.tgz
       - run: node tools/check/towns.mjs . "$RUNNER_TEMP/three/package" 1280
       - run: node tools/check/towns.mjs . "$RUNNER_TEMP/three/package" 390
+  # Every freeway of a real city ends in something cars can use
+  freeways:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node build.mjs
+      - run: |   # the same three.js version as in src/page.html
+          v=$(grep -o 'three@[0-9.]*' src/page.html | head -1)
+          mkdir -p "$RUNNER_TEMP/three" && cd "$RUNNER_TEMP/three" && npm pack "$v" && tar xzf three-*.tgz
+      - run: node tools/check/freeways.mjs . "$RUNNER_TEMP/three/package" 4242,77
