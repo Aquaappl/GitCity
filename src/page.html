@@ -60,6 +60,7 @@ body:has(#err) .hud:not(#err){display:none}
 .list span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.75;font-size:0.75rem}
 .list .fit::before{content:"★ ";color:var(--ac)}
 .list [aria-pressed=true] .fit::before{color:inherit}
+.panel:focus-visible{outline-offset:-3px}
 #toast{left:50%;top:18%;transform:translateX(-50%);padding:10px 20px;font-size:1.125rem;font-weight:700;pointer-events:none;opacity:0;transition:opacity .4s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .hud[hidden]{display:none!important}#err button{display:block;margin-top:14px}
@@ -82,13 +83,20 @@ body:has(#err) .hud:not(#err){display:none}
   <p id="next"></p><p id="state"></p><p id="alert"></p><p id="note"></p>
 </section>
 <div id="toast" class="hud" role="status"></div>
-<div id="town" class="hud panel" hidden>
+<div id="bar" class="hud">
+  <button id="townBtn" aria-expanded="false" aria-controls="town" data-t="towns"></button>
+  <span id="clock"></span>
+  <input id="time" type="range" min="0" max="24" step="0.05">
+  <button id="now" data-t="now"></button>
+  <button id="labBtn" aria-expanded="false" aria-controls="lab" data-t="lab"></button>
+</div>
+<div id="town" class="hud panel" role="group" aria-labelledby="townBtn" tabindex="-1" hidden>
   <button id="dice" data-t="reroll"></button>
   <h2 data-t="marks"></h2><div id="marks" class="list"></div>
   <p data-t="legend"></p>
   <div id="types" style="display:grid;gap:10px"></div>
 </div>
-<div id="lab" class="hud panel" hidden>
+<div id="lab" class="hud panel" role="group" aria-labelledby="labBtn" tabindex="-1" hidden>
   <label><span data-t="language"></span><select id="lx"></select></label>
   <label><span data-t="quality"></span><select id="qx"><option value="auto" data-t="auto"></option><option value="2" data-t="q2"></option><option value="1" data-t="q1"></option><option value="0" data-t="q0"></option></select></label>
   <label><span data-t="season"></span><select id="ex"><option value="auto" data-t="auto"></option><option value="0" data-t="spring"></option><option value="1" data-t="summer"></option><option value="2" data-t="autumn"></option><option value="3" data-t="winter"></option></select></label>
@@ -98,13 +106,6 @@ body:has(#err) .hud:not(#err){display:none}
   <div class="row"><button data-add="10">+10</button><button data-add="500">+500</button><button data-add="0" data-t="reset"></button></div>
   <button id="replay" data-t="replay"></button>
   <p data-t="labNote"></p>
-</div>
-<div id="bar" class="hud">
-  <button id="townBtn" aria-expanded="false" aria-controls="town" data-t="towns"></button>
-  <span id="clock"></span>
-  <input id="time" type="range" min="0" max="24" step="0.05">
-  <button id="now" data-t="now"></button>
-  <button id="labBtn" aria-expanded="false" aria-controls="lab" data-t="lab"></button>
 </div>
 <div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <script>
