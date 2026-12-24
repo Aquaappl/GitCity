@@ -8,7 +8,7 @@ function footAt(r,s,q,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); 
 const KERB_ = .17;
 // Shortest way on foot between two plots; one-way signs do not matter
 function footRoute(a,b){ const A = edge(a.e), B = edge(b.e); if(!A||!B) return null; if(A===B) return {r:[b.s>a.s?A.id:-A.id],len:abs(b.s-a.s)}; const O = new Map(), H = new Heap(), put = (n,c,v) => { const o = O.get(n); if(o&&c>=o.c) return; O.set(n,{c,v}); H.push(c,n); }; put(A.a,a.s,-A.id); put(A.b,A.len-a.s,A.id); let best = 1e9, end = null;
-  while(H.n){ const c = H.top(), n = H.pop(); if(c>=best) break; if(c>O.get(n).c) continue; if(n===B.a&&c+b.s<best){ best = c+b.s; end = [n,B.id]; } if(n===B.b&&c+B.len-b.s<best){ best = c+B.len-b.s; end = [n,-B.id]; } for(const id of arms(n)){ const e = edge(id); if(e.lock) continue; put(other(e,n),c+e.len*(ROADS[e.k].lanes?1:.92),e.a===n?id:-id); } }
+  while(H.n){ const c = H.top(), n = H.pop(); if(c>=best) break; if(c>O.get(n).c) continue; if(n===B.a&&c+b.s<best){ best = c+b.s; end = [n,B.id]; } if(n===B.b&&c+B.len-b.s<best){ best = c+B.len-b.s; end = [n,-B.id]; } for(const id of arms(n)){ const e = edge(id); if(e.lock||isRail(e)) continue; put(other(e,n),c+e.len*(ROADS[e.k].lanes?1:.92),e.a===n?id:-id); } }
   if(!end) return null; const r = [end[1]]; for(let n=end[0],k=0;k<300;k++){ const v = O.get(n).v; r.unshift(v); if(abs(v)===A.id) break; n = startOf(v); } return {r,len:best}; }
 const plotSide = (r,l) => r>0?l.q:-l.q;       // on which hand a plot lies for somebody who walks along r
 // By car or on foot: the longer the way, the more people drive
@@ -31,7 +31,7 @@ const blockedByWalkers = (id,a,b) => { const w = D.walkers.get(id); return !!w&&
 function walkTick(){
   D.walkers.clear(); const mark_ = (id,e) => { let w = D.walkers.get(id); if(!w) D.walkers.set(id,w = new Set()); w.add(e); };
   for(const c of S.walks.values()){ if(c.st){ stroll(c); continue; } const v = paceOf(c); if(c.legs){ const L = c.legs[c.j], arm = L[4], id = endOf(c.r[c.i]); if(arm&&!c.f){ if(!clearToCross(id,arm,c.w)){ if(++c.w>45) mark_(id,arm); continue; } } if(arm) mark_(id,arm); c.w = 0; c.f += v*(arm?1.25:1); if(c.f>=hypot(L[2]-L[0],L[3]-L[1])){ c.j++; c.f = 0; if(c.j>=c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),id); delete c.legs; } } continue; }
-    const r = c.r[c.i], e = edge(abs(r)), B = placeOf(c.to), last_ = c.i===c.r.length-1, end = last_?(r>0?B.s:e.len-B.s):e.len-backOf(e,endOf(r)); if(c.s<end){ c.s = min(end,c.s+v); continue; } if(c.s>end+.2&&last_){ c.s = max(end,c.s-v); continue; }
+    const r = c.r[c.i], e = edge(abs(r)), B = placeOf(c.to), last_ = c.i===c.r.length-1, end = last_?(r>0?B.s:e.len-B.s):e.len-backOf(e,endOf(r)); if(c.s<end){ const stop = c.s+barrier(r,c.s,.4,0,false); c.w = stop<c.s+v&&stop<end?1:0; c.s = min(end,stop,c.s+v); continue; } if(c.s>end+.2&&last_){ c.s = max(end,c.s-v); continue; }
     if(!last_){ const g = roundCorner(c); c.legs = g.legs; c.q = g.q; c.j = 0; c.f = 0; c.w = 0; if(!c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),startOf(c.r[c.i])); delete c.legs; } continue; }
     if(c.q!==plotSide(r,B)&&!c.over){ // across the road in front of the door
       let ok = c.w>120; if(!ok){ ok = true; for(const d of [1,-1]) for(let l=0;l<lanesOf(e);l++) for(const o of D.lanes.get(laneKey(d*e.id,l))||[]){ const s = d>0?o.s:e.len-o.s, me = r>0?c.s:e.len-c.s, z = (me-s)*d; if(z>-2.4&&z<2.4+o.v*34) ok = false; } } if(!ok){ c.w++; continue; } c.over = 1; } if(c.over){ c.over += v; if(c.over<footSide(e)*2) continue; }

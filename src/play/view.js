@@ -52,6 +52,7 @@ function farLand(){
 const TOP = .1, KERB = .17;               // height of the carriageway and of the pavement above the line of the road
 const side = (e,s,o,up,flip) => { const q = on(e,s,TMP), g = flip?-1:1; return [q[0]-q[3]*o*g,q[4]+up,q[1]+q[2]*o*g]; }, TMP = [];
 function paveEdge(P,B,e){
+  if(isRail(e)) return paveTrack(P,B,e);
   const R = ROADS[e.k], b0 = backOf(e,e.a), b1 = backOf(e,e.b), n = max(1,ceil((e.len-b0-b1)/2)), ss = Array.from({length:n+1},(_,i) => lerp(b0,e.len-b1,i/n)), L = ss.map(s => s-b0), len = L[n], line = (o,up) => ss.map(s => side(e,s,o,up)), hw = R.hw, w = hw+R.side;
   const zebra = id => { const J = joint(id); return R.lanes&&J.list.length>2&&len>9&&(e.k==="avenue"||J.wide>3||hash(id,7)<.3)?0:-1; };
   if(!R.lanes) P.strip(line(-w,TOP+.02),line(w,TOP+.02),9,-1,1,L,len); else { P.strip(line(-hw,TOP),line(hw,TOP),R.kind,-hw*(e.k==="lane"?1.2:1),hw*(e.k==="lane"?1.2:1),L,len,zebra(e.a),zebra(e.b)); for(const q of [-1,1]){ P.strip(line(hw*q,TOP),line(hw*q,KERB),4,0,0,L,len); P.strip(line(hw*q,KERB),line(w*q,KERB),0,0,1,L,len); P.strip(line(w*q,KERB),line(w*q,-.35),4,0,0,L,len); } }
@@ -64,6 +65,7 @@ function deck(B,e,run,w){
   const a = run[0], b = run.at(-1), n = floor((b-a)/11); for(let i=0;i<=n;i++){ const s = n?lerp(a+2,b-2,i/n):(a+b)/2, o = on(e,s), g = height(o[0],o[1]), y = o[4]-.7; if(y-g<.9) continue; const under = [...D.roads.near(o[0],o[1],w+1)].some(id => id!==e.id&&abs(on(edge(id),nearest(edge(id),o[0],o[1]).s)[4]-o[4])>1.6&&nearest(edge(id),o[0],o[1]).d<edge(id).hw+1.4); if(under) continue; V.piers.push([o[0],g-.4,o[1],atan2(o[2],o[3]),w,y-g+.4]); }
 }
 function paveNode(P,n){
+  if(railNode(n.id)) return paveRailNode(P,n);
   const J = joint(n.id), y = n.y; if(!J.list.length||J.smooth) return; const l = J.list, at = (a,o,up) => side(edge(a.e),edge(a.e).a===n.id?a.back:edge(a.e).len-a.back,o,up,edge(a.e).a!==n.id), k = l[0].car?7:9;
   if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); const air = isWet(n.x,n.z)||y-height(n.x,n.z)>1.6; P.strip(ring(r+w,KERB),ring(r+w,air?-.9:-.35),4,0,0); if(air) P.fan([n.x,y-.9,n.z],[...ring(r+w,-.9),ring(r+w,-.9)[0]].reverse(),4); } return; }
   const out = [], bend = (A,da,B,db) => { const q = da[0]*db[1]-da[1]*db[0], t = abs(q)<.12?null:((B[0]-A[0])*db[1]-(B[2]-A[2])*db[0])/q, m = t===null||t>0||t<-14?[(A[0]+B[0])/2,(A[2]+B[2])/2]:[A[0]+da[0]*t,A[2]+da[1]*t]; return Array.from({length:7},(_,i) => { const p = bezAt([A[0],A[2]],m,[B[0],B[2]],i/6); return [p[0],lerp(A[1],B[1],i/6),p[1]]; }); };

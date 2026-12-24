@@ -14,7 +14,7 @@ let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly
 const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
-// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way
+// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way, 12 ballast and sleepers of two tracks, 13 steel rail
 const NOISE = "float nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+1.),f.x),f.y);}";
 const roadMat = new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,envMapIntensity:.7});
 roadMat.onBeforeCompile = s => {
@@ -36,6 +36,8 @@ roadMat.onBeforeCompile = s => {
     else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
     else if(kd==4.)rc=vec3(.44,.435,.42)*(.72+.4*nz);
     else if(kd==5.){rc=mix(vec3(.2,.19,.18),vec3(.32,.3,.28),step(.45,fract(v*1.6)))*(.8+.3*nz);mk=ln(ax-.46,.05)*.8;}
+    else if(kd==12.){float sl=mix(step(.52,fract(v*2.1)),.48,clamp(fwidth(v)*3.4,0.,1.))*step(abs(ax-.82),.43);rc=mix(vec3(.245,.228,.205)*(.45+.95*nn(vQ*11.)+.25*nz),vec3(.4,.385,.355)*(.78+.3*nz),sl);}
+    else if(kd==13.)rc=vec3(.3,.275,.255);
     else if(kd==6.){rc=mix(vec3(.4,.31,.2),vec3(.52,.42,.29),nz)*uDirt;rc*=1.-.22*ln(ax-.55,.16);}
     else if(kd==10.)rc=uLand*(.7+.6*nz);
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);

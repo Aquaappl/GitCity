@@ -17,7 +17,7 @@ function placeLot(q){
 }
 // The same building at another place. Those who live and work there stay with it
 const orderOf = l => ({use:l.use,k:l.b.k,era:l.b.era,v:l.b.v,look:l.look??l.id,size:l.size,w:l.w,d:l.d});
-function moveLot(id,q){
+function moveLot(id,q){ if(STATIONS[lot(id)?.b?.k]) return no("stationfix");
   const l = lot(id); if(!l?.b) return no("gone"); const p = planPlace({...orderOf(l),...q},id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const i of p.hit) dropLot(i); touch("l",l.x,l.z,max(l.w,l.d)); const look = l.look??l.id; Object.assign(l,p.l,{look,hand:true}); if(q.on===undefined&&!p.l.e) l.e = 0; enter(l); fellPlot(l); touch("l",l.x,l.z,max(l.w,l.d)); D.count++; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,id,cost:p.cost};
 }
 // The same building again and again along the sides of roads. strokes: [{e,q,s0,s1}]. Places that are taken are left out

@@ -18,6 +18,7 @@ const ROADS = {
   lane:  {hw:1.3,lanes:1,v:.27,r:3,  cost:9, care:.05,side:.55,noise:.5,kind:1,grade:.14},
   street:{hw:1.65,lanes:1,v:.4,r:4.5,cost:14,care:.08,side:.75,noise:1, kind:1,grade:.13},
   oneway:{hw:1.65,lanes:2,v:.45,r:4.5,cost:15,care:.09,side:.75,noise:1.1,kind:1,grade:.13,dir:1},
+  rail:  {hw:1.75,lanes:0,v:0,  r:17, cost:30,care:.11,side:.3,noise:0, kind:4,grade:.045,rail:1},
   avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.2, side:.95,noise:2, kind:8,grade:.11}
 };
 const CLEAR = 2.7;                        // height between a road and the one it passes over
@@ -31,7 +32,7 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name="",style="mix",side=1} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,calls:[],soon:[],care:freshCare(),air:[],worth:40,parts:new Map(),stops:new Map(),lines:new Map(),wait:[],loans:[],story:[],goals:[],tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,calls:[],soon:[],care:freshCare(),air:[],worth:40,parts:new Map(),stops:new Map(),lines:new Map(),trains:new Map(),wait:[],loans:[],story:[],goals:[],tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
@@ -64,8 +65,8 @@ const canPay = c => free()||S.money>=c*100;           // c in dollars, S.money i
 const pay = (c,k) => book(k,-c*100);
 
 // ── A plain copy of the town, for saving and for undo
-const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:landPairs(S.land),felled:[...S.felled],things:[...S.things.values()],areas:[...S.areas.values()],parts:[...S.parts.values()],stops:[...S.stops.values()],lines:[...S.lines.values()]}));
-function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:landFrom(d.land),felled:new Set(d.felled),things:new Map(d.things.map(t => [t.id,t])),areas:new Map(d.areas.map(a => [a.id,a])),parts:new Map(d.parts.map(a => [a.id,a])),stops:new Map(d.stops.map(a => [a.id,a])),lines:new Map(d.lines.map(a => [a.id,a]))}; derive(true); }
+const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:landPairs(S.land),felled:[...S.felled],things:[...S.things.values()],areas:[...S.areas.values()],parts:[...S.parts.values()],stops:[...S.stops.values()],lines:[...S.lines.values()],trains:[...S.trains.values()]}));
+function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:landFrom(d.land),felled:new Set(d.felled),things:new Map(d.things.map(t => [t.id,t])),areas:new Map(d.areas.map(a => [a.id,a])),parts:new Map(d.parts.map(a => [a.id,a])),stops:new Map(d.stops.map(a => [a.id,a])),lines:new Map(d.lines.map(a => [a.id,a])),trains:new Map((d.trains||[]).map(a => [a.id,a]))}; derive(true); }
 // ── Orders of the player can be taken back one by one. While the clock stands still the town of the same moment comes back. After that only what the order changed is put back: roads, plots, plants, ground. Those who moved in since then leave again
 let past = [], changed = () => {};
 const KEEP = ["nodes","edges","lots","things","areas","parts","stops","lines"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n),...pickCtl(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v}}),things:t => t,areas:a => a,parts:a => a,stops:a => a,lines:({day,was,sent,...a}) => a};
