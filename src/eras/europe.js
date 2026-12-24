@@ -210,7 +210,7 @@ const stack = (h,x,y,z,H,c="#75604f") => { H = min(H,1.7); h.B(x,y,z,.36,H,.36,c
 const wattle = (h,x,z,L,turn) => h.B(x,.03,z,turn?.07:L,.44,turn?L:.07,"#7d6749",30,V(4,.3));
 const barrel = (h,x,z,k=1) => { h.O(x,.04,z,.4*k,.52*k,"#76573a"); h.O(x,.2*k,z,.43*k,.05,"#3f3a35"); };
 const beds = (h,x,z,w,d,n,i) => { for(let k=0;k<n;k++) h.B(x,.04,z-d/2+(k+.5)*d/n,w,.08+.1*h.r(i+k),d/n*.62,["#56613a","#6d6a42","#6f5c42","#4d5a34"][floor(h.r(i+k+5)*4)]); };
-const sign = (h,x,y,c) => { h.B(x,y+.42,h.F+.3,.05,.05,.7,"#3a332d"); h.B(x,y,h.F+.45,.05,.42,.4,c); };
+const sign = (h,x,y,c) => { h.B(x,y+.42,h.F+.08,.05,.05,1.14,"#3a332d"); h.B(x,y,h.F+.45,.05,.42,.4,c); };
 const yard = (h,c) => h.B(0,0,0,h.w,.05,h.d,c||GD);
 // One burgher house with its gable to the street
 const burgher = (h,x,w,fl,i,o={}) => { const {F,e,r,com} = h, D = o.D||4.3+r(i)*.5, z0 = F-D/2-.28, st = o.stone, c = o.c||h.pick(INF,i+1), rc = o.rc||roofs(h,i+2), g = 1.32; h.B(x,0,z0,w-.03,g,D,st?h.pick(RUB,i+3):c,st?29:28,st?V(1,r(i+4)):V(com||r(i+5)>.6?1:0,r(i+4))); let y = g, zf = F-.28; for(let k=1;k<fl;k++){ const jt = .13*k, dd = D+jt; h.B(x,y,z0+jt/2,w-.03+(k>1?.04:0),1.22*e,dd,c,28,V(0,(r(i+4)+k*.13)%1)); y += 1.22*e; zf = F-.28+jt; } const dd = zf-(F-.28)+D, zz = zf-dd/2, rh = w*(o.p||(.78+.4*r(i+6)))*(.5+.5*e); h.g0(x,y-.02,zz,w+.22,rh,dd+.5,rc,true); gab(h,x,y,zz,w+.2,rh,dd+.1,c,r(i+7)); barge(h,x,y,zf+.24,w+.22,rh,WD); if(r(i+8)>.35) stack(h,x+(r(i+9)-.5)*w*.5,y+rh*.5,zz-D*.22,rh*.5+.35); if(r(i+10)>.7){ h.B(x,y+rh*.74,zf+.42,.12,.12,.8,WD); } return [y,zf,rh]; };
