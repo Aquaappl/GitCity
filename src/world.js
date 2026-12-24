@@ -31,7 +31,9 @@ function* worldSteps(type,seed){
     m.onBeforeCompile = s => { s.uniforms.uSnow = U.uSnow; s.uniforms.uTown = U.uTown; s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vW,vG;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=position;vG=normal;");
       s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vW,vG;uniform float uSnow,uTown;float ra=0.,rh=0.;${NOISE}
         float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=i.xz+i.y*vec2(37.,17.),b=a+vec2(37.,17.);vec2 e=vec2(1.,0.);return mix(mix(mix(nh(a),nh(a+e),f.x),mix(nh(a+e.yx),nh(a+e.xx),f.x),f.z),mix(mix(nh(b),nh(b+e),f.x),mix(nh(b+e.yx),nh(b+e.xx),f.x),f.z),f.y);}`).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
-        if(ra>.01){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(dFdx(rh)*r1+dFdy(rh)*r2);normal=normalize(abs(dt)*normal-(1.-.75*sn)*.65*gr);}`).replace("#include <color_fragment>",`#include <color_fragment>
+        // Derivatives must run across the whole pixel quad, including rock boundaries.
+        {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 gradient=vec2(dFdx(rh),dFdy(rh));
+        if(ra>.01){vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(gradient.x*r1+gradient.y*r2);normal=normalize(abs(dt)*normal-(1.-.75*sn)*.65*gr);}}`).replace("#include <color_fragment>",`#include <color_fragment>
         vec2 q=vW.xz;float R=length(q),near=1.-clamp(fwidth(q.x)*2.2-.2,0.,1.);
         ${fl?`vec2 rq=mat2(.92,.39,-.39,.92)*(q+34.*vec2(nn(q*.008),nn(q*.008+9.))+7.*vec2(nn(q*.03),nn(q*.03+5.)));vec2 cell=${fl>1.8?"vec2(19.,13.)":"vec2(46.,27.)*(nn(q*.004)>.5?vec2(1.):vec2(.55,1.5))"};vec2 id=floor(rq/cell),f=abs(fract(rq/cell)-.5)*cell;float hh=nh(id);
         float ft=smoothstep(${(C.limit-25).toFixed(1)},${(C.limit+12).toFixed(1)},R+nn(q*.03)*40.)*smoothstep(.44,.5,nn(q*.009+3.)*.7+nn(q*.03)*.3)*(1.-smoothstep(2.,9.,vW.y))*step(-.3,vW.y)*${min(1,fl).toFixed(1)};
@@ -43,7 +45,8 @@ function* worldSteps(type,seed){
         ${C.world?"":`{float tw=smoothstep(1.,.55,(length(q-vec2(${C.hubs[0][0].toFixed(1)},${C.hubs[0][1].toFixed(1)}))+26.*(nn(q*.05)-.5))/(${(C.limit*.95).toFixed(1)}*sqrt(uTown)+1.))*step(-.4,vW.y)*(1.-smoothstep(.6,2.,vW.y));vec3 ec=${C.style==="past"||C.style==="edo"?"vec3(.33,.265,.185)":"vec3(.19,.19,.17)"};diffuseColor.rgb=mix(diffuseColor.rgb,ec*(.7+.45*nn(q*.9)+.25*nn(q*4.)),tw*smoothstep(${C.style==="past"||C.style==="edo"?".3,.55":".45,.7"},nn(q*.16+7.)*.7+nn(q*.6)*.3)*.85);}`}
         // Rock: beds that follow the height, upright joints and rubble from noise in space, so that nothing is drawn out along a slope
         float sl=1.-normalize(vG).y;ra=smoothstep(.2,.42,sl+.12*(nn(q*.4)-.5))*step(.5,vW.y);
-        if(ra>.01){float px=length(fwidth(vW)),fine=smoothstep(1.4,.25,px),mid=smoothstep(5.,1.,px),far=smoothstep(16.,4.,px);vec3 w=vW+vec3(0.,4.*nn(q*.045),0.);
+        float rockPixel=length(fwidth(vW));
+        if(ra>.01){float fine=1.-smoothstep(.25,1.4,rockPixel),mid=1.-smoothstep(1.,5.,rockPixel),far=1.-smoothstep(4.,16.,rockPixel);vec3 w=vW+vec3(0.,4.*nn(q*.045),0.);
           float flute=n3(w*vec3(.19,.04,.19)+.5);w.xz=mat2(.8,.6,-.6,.8)*w.xz;float lump=n3(w*vec3(.42,.27,.42)+flute*1.6),bed=n3(vec3(w.x*.05,w.y*${beds?".62":".34"}+lump*.5,w.z*.05));w.xz=mat2(.6,.8,-.8,.6)*w.xz;w.xy=mat2(.96,.28,-.28,.96)*w.xy;float chip=n3(w*vec3(.95,.8,.95)+lump);w.yz=mat2(.8,.6,-.6,.8)*w.yz;float grit=n3(w*2.3);
           rh=(flute-.5)*3.4*far+((lump-.5)*1.7+(bed-.5)*${beds?"1.3":".7"})*mid+((chip-.5)*.75+(grit-.5)*.24)*fine;
           vec3 rk=${rock}*(.95+.6*(flute-.5)*far+(.5*(lump-.5)+${beds?".6":".35"}*(bed-.5))*mid+(.3*(chip-.5)+.25*(grit-.5))*fine)*(.84+.32*nn(q*.02+vW.y*.013));diffuseColor.rgb=mix(diffuseColor.rgb,rk,ra);sl+=(lump-.5)*.16*mid;rh*=(ra-.01)*mix(.35,1.,mid);}
