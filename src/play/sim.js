@@ -60,7 +60,7 @@ function hunt(k){
     let idle = workers(l.b.r)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<OUTSIDE.jobs){ const v = out+90; if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }
 // ── Money: every hour its share of the month
-const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"?l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0);   // dollars a month for what the town itself looks after
+const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"?l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
 const upkeep = () => sum([...S.edges.values()],e => e.lock?0:ROADS[e.k].care*e.len);
 const monthly = () => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100,trade:T.trade*PROFIT*S.tax.trade/100,roads:-upkeep()*100,civic:-keepUp()*100,power:-(T.pop+T.taken*1.6)*POWER,water:-(T.pop+T.taken*.5)*WATERCOST}; };
 function settle(){ const m = monthly(); for(const k in m) book(k,rint(m[k]/24)); }

@@ -1,6 +1,6 @@
 // ───────── Hands on the town: camera, tools, panels ─────────
 const ICON = {   // drawn on a 24 x 24 field
-  out:'<path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6"/>', zone:'<path d="M4 20V11l5-4 5 4v9zM14 20V4h6v16M7 20v-4h4v4"/>', view:'<path d="M5 3l6 16 2.4-6.6L20 10z"/>', road:'<path d="M8 21L10.5 3h3L16 21M12 6v2m0 3v2m0 3v3"/>', doze:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6"/>', undo:'<path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/>', place:'<path d="M4 21V9l6-5 6 5v12zM8 21v-5h4v5M19 3v6m-3-3h6"/>', home:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', pause:'<path d="M8 5v14M16 5v14"/>', ok:'<path d="M4 13l5 5L20 6"/>', no:'<path d="M6 6l12 12M18 6L6 18"/>', up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>'
+  out:'<path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6"/>', zone:'<path d="M4 20V11l5-4 5 4v9zM14 20V4h6v16M7 20v-4h4v4"/>', view:'<path d="M5 3l6 16 2.4-6.6L20 10z"/>', road:'<path d="M8 21L10.5 3h3L16 21M12 6v2m0 3v2m0 3v3"/>', doze:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6"/>', undo:'<path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/>', place:'<path d="M4 21V9l6-5 6 5v12zM8 21v-5h4v5M19 3v6m-3-3h6"/>', green:'<path d="M12 21v-7M12 14c-5 0-7-3-7-6 0-2 1-3 2-3 0-2 2-3 5-3s5 1 5 3c1 0 2 1 2 3 0 3-2 6-7 6zM12 14l3-4"/>', home:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', pause:'<path d="M8 5v14M16 5v14"/>', ok:'<path d="M4 13l5 5L20 6"/>', no:'<path d="M6 6l12 12M18 6L6 18"/>', up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||""}</svg>`;
 const CSS = `
@@ -41,7 +41,7 @@ const reach = (p,px) => clamp(p.far*Math.tan(camera.fov*PI/360)*2/innerHeight*px
 
 // ── The bars
 function bar(){
-  P.tools.replaceChildren(...["view","road","zone","place","doze"].map(k => button(k,say(k),() => take(k),{"aria-pressed":P.now===k}))); const o = tool?.options()||[]; P.opts.replaceChildren(...o); P.opts.hidden = !o.length; hint(); requestAnimationFrame(() => P&&measure());
+  P.tools.replaceChildren(...["view","road","zone","place","green","doze"].map(k => button(k,say(k),() => take(k),{"aria-pressed":P.now===k}))); const o = tool?.options()||[]; P.opts.replaceChildren(...o); P.opts.hidden = !o.length; hint(); requestAnimationFrame(() => P&&measure());
 }
 const measure = () => { for(const [k,e] of [["--pbar",P.bar],["--ptop",P.top]]) if(e.offsetHeight) document.body.style.setProperty(k,e.offsetHeight+"px"); };
 const clockText = () => { const m = month(), h = S.tick%DAY/HOUR; return [say("when",{m:new Date(Date.UTC(2000,m%12,1)).toLocaleDateString(lang,{month:"short",timeZone:"UTC"}),y:floor(m/12)+1}),`${String(floor(h)).padStart(2,"0")}:${String(floor(h%1*6)*10).padStart(2,"0")}`]; };

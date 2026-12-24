@@ -80,7 +80,7 @@ const seasonKey = c => [LEAF===AUTUMN,LEAF===BARK,c.bare].join();
 const treesOf = (parent,l,far) => { const o = {}; for(const t of l) (o[t[3]?"fir":V.clima.bare?"bare":"wild"] ||= []).push(t); for(const k in o){ const I = new Inst(parent,TREE[k](),treeMat,o[k].length,false,!far); for(const [x,y,z,fir,q] of o[k]){ const s = 1.05+hash(q,14)*.8; I.put(x,y-.12,z,hash(q,15)*6,s,s*(.95+hash(q,16)*.35),s,fir?FIR[q%3]:LEAF[q%5]); } I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; } };
 function makeWoods(i,j){
   const id = i*99+j, l = [], g = new THREE.Group(), x0 = i*BLOCK, z0 = j*BLOCK; free_(V.woods.get(id)); for(let b=floor(z0/CELL);b<=min(WOOD-1,floor((z0+BLOCK)/CELL));b++) for(let a=floor(x0/CELL);a<=min(WOOD-1,floor((x0+BLOCK)/CELL));a++){ const n = b*WOOD+a, t = !S.felled.has(n)&&wildTree(n); if(!t||blockOf(t.x)!==i||blockOf(t.z)!==j) continue; const y = floorAt(t.x,t.z); if(y>-.3) l.push([t.x,y,t.z,t.fir,t.q]); }
-  treesOf(g,l); V.root.add(g); V.woods.set(id,g);
+  treesOf(g,l); drawThings(g,i,j); V.root.add(g); V.woods.set(id,g);
 }
 // Beyond the building land: woods on the hills, thinner with the distance
 function farWoods(){ free_(V.farWoods); const g = V.farWoods = new THREE.Group(), l = []; for(let i=0;i<(innerWidth<700?9000:20000);i++){ const a = hash(i,11)*2*PI, r = SIZE+(hash(i,12)**1.4)*420, x = cos(a)*r*1.05, z = sin(a)*r*1.05; if(abs(x)<=SIZE&&abs(z)<=SIZE||vnoise(x/52+20+S.seed%61,z/52)*.7+vnoise(x/15,z/15+8)*.3<.5+hash(i,13)*.1||D.wetFar(x,z)>-4||[...D.roads.near(x,z,5)].some(id => nearest(edge(id),x,z).d<6)) continue; const y = D.high(x,z); l.push([x,y,z,vnoise(x/60+S.seed%13,z/60+70)+y*.012>.54,i]); } treesOf(g,l,true); V.root.add(g); }
@@ -93,7 +93,7 @@ function drawSeason(){
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
 let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){
-  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"){ wait.g.add(k); wait.w.add(k); } if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
+  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"&&what!=="w") wait.g.add(k); if(what!=="s") wait.w.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
   const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround],[wait.w,makeWoods]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
 

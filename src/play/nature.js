@@ -8,9 +8,9 @@ function wildTree(i){
 }
 // The trees within r of a place, by number
 function wildNear(x,z,r){ const o = [], c = v => clamp(floor((v+SIZE)/CELL),0,WOOD-1); for(let b=c(z-r);b<=c(z+r);b++) for(let a=c(x-r);a<=c(x+r);a++){ const i = b*WOOD+a, t = !S.felled.has(i)&&wildTree(i); if(t&&hypot(t.x-x,t.z-z)<=r) o.push(i); } return o; }
-const fellAt = (x,z,r) => { const l = wildNear(x,z,r); for(const i of l) S.felled.add(i); return l.length; };
+const fellAt = (x,z,r) => { const l = wildNear(x,z,r); for(const i of l) S.felled.add(i); for(const id of D.things.near(x,z,r)){ const t = S.things.get(id); if(hypot(t.x-x,t.z-z)<r+THINGS[t.k].rad-1.1) dropThing(id); } return l.length; };
 // A plot is cleared when work on it begins, not when it is marked out
-function fellPlot(l){ const c = cos(l.rot), s = sin(l.rot); for(const i of wildNear(l.x,l.z,hypot(l.w,l.d)/2+1.5)){ const t = wildTree(i), a = t.x-l.x, b = t.z-l.z; if(abs(c*a-s*b)<l.w/2+1.3&&abs(s*a+c*b)<l.d/2+1.3) S.felled.add(i); } }
+function fellPlot(l){ const c = cos(l.rot), s = sin(l.rot); for(const i of wildNear(l.x,l.z,hypot(l.w,l.d)/2+1.5)){ const t = wildTree(i), a = t.x-l.x, b = t.z-l.z; if(abs(c*a-s*b)<l.w/2+1.3&&abs(s*a+c*b)<l.d/2+1.3) S.felled.add(i); } for(const id of D.things.near(l.x,l.z,hypot(l.w,l.d)/2+1)){ const t = S.things.get(id), a = t.x-l.x, b = t.z-l.z; if(abs(c*a-s*b)<l.w/2+.1&&abs(s*a+c*b)<l.d/2+.1) dropThing(id); } }
 const fellRoad = e => { for(let i=0;i<e.p.length;i++) fellAt(e.p[i][0],e.p[i][1],e.hw+ROADS[e.k].side+1.3); };
 
 // The weather follows from the seed and the clock as well: cover, rain, thunder between 0 and 1. Cold months bring snow instead of rain

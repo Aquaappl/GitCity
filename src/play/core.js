@@ -31,7 +31,7 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name="",style="mix",side=1} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
@@ -50,9 +50,9 @@ class Cells{ constructor(s){ this.s = s; this.m = new Map(); this.of = new Map()
 }
 
 function derive(same){
-  D = {roads:new Cells(16),lots:new Cells(12),count:0,arms:new Map(),joints:new Map(),ver:1,dirty:new Set(),wild:{}}; makeLand();
+  D = {roads:new Cells(16),lots:new Cells(12),things:new Cells(8),count:0,arms:new Map(),joints:new Map(),ver:1,dirty:new Set(),wild:{}}; makeLand();
   for(const n of S.nodes.values()) D.arms.set(n.id,[]);
-  for(const e of S.edges.values()) shape(e); for(const l of S.lots.values()) enter(l); hourly(); startTraffic(same);
+  for(const e of S.edges.values()) shape(e); for(const l of S.lots.values()) enter(l); for(const t of S.things.values()) enterThing(t); hourly(); startTraffic(same);
 }
 // Places whose picture has to be drawn again: "r" roads, "g" ground, "l" plots with their ground, "s" only the buildings, each by the middle of the change
 const touch = (what,x,z,r=8) => D.dirty.add([what,x,z,r]);
@@ -64,28 +64,28 @@ const canPay = c => free()||S.money>=c*100;           // c in dollars, S.money i
 const pay = (c,k) => book(k,-c*100);
 
 // ── A plain copy of the town, for saving and for undo
-const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:S.land&&[...S.land],felled:[...S.felled]}));
-function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:d.land&&Int16Array.from(d.land),felled:new Set(d.felled)}; derive(true); }
+const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:S.land&&[...S.land],felled:[...S.felled],things:[...S.things.values()],areas:[...S.areas.values()]}));
+function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:d.land&&Int16Array.from(d.land),felled:new Set(d.felled),things:new Map(d.things.map(t => [t.id,t])),areas:new Map(d.areas.map(a => [a.id,a]))}; derive(true); }
 // ── Orders of the player can be taken back one by one. While the clock stands still the town of the same moment comes back. After that only what the order changed is put back: roads, plots, plants, ground. Those who moved in since then leave again
 let past = [], changed = () => {};
-const KEEP = ["nodes","edges","lots","things"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v}}),things:t => ({...t})};
+const KEEP = ["nodes","edges","lots","things","areas"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v}}),things:t => t,areas:a => a};
 const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(rule&&{rule})});
 function order(f){
   const before = JSON.stringify(pack()), tick_ = S.tick, light = Object.fromEntries(KEEP.map(k => [k,new Map([...S[k]||[]].map(([id,o]) => [id,JSON.stringify(bare[k](o))]))])), felled = S.felled.size, land = S.land&&S.land.slice(), money = S.money, r = f(); if(!r.ok) return r; changed();
   const step = {tick:tick_,s:before,cost:money-S.money,made:{},was:{}}; let old = null; const full = k => { old ||= JSON.parse(before); return new Map((old[k]||[]).map(o => [o.id,o])); };
   for(const k of KEEP){ const now = S[k]||new Map(), made = [...now.keys()].filter(id => !light[k].has(id)), was = [...light[k]].filter(([id,s]) => !now.has(id)||JSON.stringify(bare[k](now.get(id)))!==s).map(([id]) => id); if(made.length) step.made[k] = made; if(was.length){ const m = full(k); step.was[k] = was.map(id => m.get(id)); } }
-  if(S.felled.size!==felled){ const o = new Set(JSON.parse(before).felled); step.felled = [...S.felled].filter(i => !o.has(i)); } if(S.land){ const c = []; for(let i=0;i<S.land.length;i++) if(S.land[i]!==(land?land[i]:0)) c.push(i,land?land[i]:0); if(c.length) step.land = c; } for(const k of ["areas","names","rules"]) if(S[k]) step[k] = JSON.stringify(JSON.parse(before)[k]||null);
+  if(S.felled.size!==felled){ const o = new Set(JSON.parse(before).felled); step.felled = [...S.felled].filter(i => !o.has(i)); } if(S.land){ const c = []; for(let i=0;i<S.land.length;i++) if(S.land[i]!==(land?land[i]:0)) c.push(i,land?land[i]:0); if(c.length) step.land = c; } for(const k of ["names","rules"]) if(S[k]) step[k] = JSON.stringify(JSON.parse(before)[k]||null);
   past.push(step); if(past.length>40) past.shift(); return r;
 }
 // What a step changed has to be drawn again
-const touchAll = (k,o) => { if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things") touch("g",o.x,o.z,4); };
+const touchAll = (k,o) => { if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
 function undo(){
   const p = past.pop(); if(!p) return no("late"); if(p.land){ let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for(let i=0;i<p.land.length;i+=2){ const x = p.land[i]%N1*STEP-HALF, z = floor(p.land[i]/N1)*STEP-HALF; a = min(a,x); b = min(b,z); c = max(c,x); d = max(d,z); } p.box = [(a+c)/2,(b+d)/2,max(c-a,d-b)/2+4]; }
   const marks = [], note_ = (k,o) => o&&marks.push([k,o]); for(const k of KEEP){ for(const id of p.made[k]||[]) note_(k,S[k].get(id)); for(const o of p.was[k]||[]) note_(k,S[k].get(o.id)); }
   if(p.tick===S.tick) unpack(JSON.parse(p.s)); else {
     for(const id of p.made.lots||[]) if(S.lots.get(id)?.b) empty(S.lots.get(id)); for(const o of p.was.lots||[]){ const l = S.lots.get(o.id); if(l){ const b = l.b; if(b&&(!o.b||o.b.k!==b.k)) empty(l); Object.assign(l,o,{b:o.b&&b&&o.b.k===b.k?b:o.b&&{...o.b,to:[],n:0}}); for(const k of ["pin","hand","look"]) if(!(k in o)) delete l[k]; } else S.lots.set(o.id,{...o,b:o.b&&{...o.b,to:[],n:0}}); }
     for(const o of p.was.edges||[]){ const e = S.edges.get(o.id); if(e&&e.b!==o.b) for(const id of p.made.edges||[]){ const q = S.edges.get(id); if(q&&q.a===e.b&&q.b===o.b) joinWays(e,q); } }
-    for(const k of ["nodes","edges","things"]){ for(const id of p.made[k]||[]) S[k].delete(id); for(const o of p.was[k]||[]){ const q = S[k].get(o.id); if(q&&k==="edges") for(const j of Object.keys(pickEdge(q))) delete q[j]; S[k].set(o.id,{...o,...(q?.tr&&{tr:q.tr})}); } } for(const id of p.made.lots||[]) S.lots.delete(id);
-    for(const i of p.felled||[]) S.felled.delete(i); if(p.land) for(let i=0;i<p.land.length;i+=2) S.land[p.land[i]] = p.land[i+1]; for(const k of ["areas","names","rules"]) if(p[k]) S[k] = JSON.parse(p[k])||undefined; if(p.cost&&!free()) book("build",p.cost); derive(true); }
+    for(const k of ["nodes","edges","things","areas"]){ for(const id of p.made[k]||[]) S[k].delete(id); for(const o of p.was[k]||[]){ const q = S[k].get(o.id); if(q&&k==="edges") for(const j of Object.keys(pickEdge(q))) delete q[j]; S[k].set(o.id,{...o,...(q?.tr&&{tr:q.tr})}); } } for(const id of p.made.lots||[]) S.lots.delete(id);
+    for(const i of p.felled||[]) S.felled.delete(i); if(p.land) for(let i=0;i<p.land.length;i+=2) S.land[p.land[i]] = p.land[i+1]; for(const k of ["names","rules"]) if(p[k]) S[k] = JSON.parse(p[k])||undefined; if(p.cost&&!free()) book("build",p.cost); derive(true); }
   D.dirty.clear(); for(const [k,o] of marks) touchAll(k,o); for(const k of KEEP) for(const o of p.was[k]||[]) touchAll(k,S[k].get(o.id)||o); if(p.box) touch("r",...p.box),touch("l",...p.box); return {ok:true};
 }

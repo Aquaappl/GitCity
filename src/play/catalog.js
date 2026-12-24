@@ -11,7 +11,7 @@ function catalogueAll(){
   for(const era in TYPES) for(const t of TYPES[era]){ if(/site with a crane|under scaffolding/.test(t.n)) continue; const modern = era==="modern", hit = SORT.find(s => s[1].test(t.n))?.[0]; let use = t.park?"green":modern&&own[t.n]||(modern&&hit==="shops"&&/tower|tubes|boxes/i.test(t.n)?"office":hit)||(modern?t.v[1]<4?"low":"flats":"old"); out[modern?shelfOf[use]:era].push({k:t.n,use,size:t.s,v:t.park?[1,1]:t.v,...(modern?{}:{era})}); }
   for(const [k] of markOf) out.mark.push({k,use:"mark",size:"M",v:[3,3]}); for(const k of ["home","work","shop","office"]) out[k].sort((a,b) => ZONES.indexOf(a.use)-ZONES.indexOf(b.use)); return shelf_ = out;
 }
-const nameOf_ = (k,era) => { const m = markOf.get(k); if(m) return markName(m.name); const n = lang==="ja"?NAMES_JA[k]||k:k; return n[0].toUpperCase()+n.slice(1); };
+const nameOf_ = (k,era) => { if(era==="thing") return say("t_"+k); const m = markOf.get(k); if(m) return markName(m.name); const n = lang==="ja"?NAMES_JA[k]||k:k; return n[0].toUpperCase()+n.slice(1); };
 // Colours and materials of another time
 const eraC = era => { if(!era||era==="modern"||!TYPES[era]) return V.C; catalogueAll(); const k = "era_"+era; if(V[k]) return V[k]; const C = {...CITY[eraOf[era]]()}; for(const q of ["house","tile","flat","office"]) C[q] = (C[q]||[]).map(lin); C.types = era; return V[k] = C; };
 // A landmark on its own, without the town it was made for
@@ -19,7 +19,7 @@ function markGroup(name){ catalogueAll(); const m = markOf.get(name), C = CITY[m
 const sizeOf_ = {}; const markSize = name => { if(sizeOf_[name]) return sizeOf_[name]; const o = markGroup(name), b = new THREE.Box3().setFromObject(o.g), w = clamp(ceil(2*max(-b.min.x,b.max.x)),6,56), d = clamp(ceil(2*max(-b.min.z,b.max.z)),6,56); drop_(o); return sizeOf_[name] = [w,d,b.max.y]; };
 const drop_ = o => { o.g.traverse(q => { if(q.isInstancedMesh) q.dispose(); q.geometry?.dispose(); if(q.isSprite) q.material.dispose(); }); o.mat?.dispose(); o.fire?.dispose(); o.g.removeFromParent(); };
 // One building of an order at the origin, looking along +z
-function modelOf(q){ if(q.use==="mark") return markGroup(q.k); const g = new THREE.Group(), s = shelves(); drawPlot({id:q.look,look:q.look,use:q.use,x:0,z:0,y:.02,rot:0,w:q.w,d:q.d,size:q.size,e:0,b:{k:q.k,era:q.era,v:q.v,done:-1}},s.F); bake(g,s.got); return {g}; }
+function modelOf(q){ if(q.thing) return thingModel(q); if(q.use==="mark") return markGroup(q.k); const g = new THREE.Group(), s = shelves(); drawPlot({id:q.look,look:q.look,use:q.use,x:0,z:0,y:.02,rot:0,w:q.w,d:q.d,size:q.size,e:0,b:{k:q.k,era:q.era,v:q.v,done:-1}},s.F); bake(g,s.got); return {g}; }
 
 // ── Small pictures, made when they come into sight
 const shots = new Map(); let studio = null, todo = [];
@@ -36,7 +36,7 @@ function drawShots(){ if(!todo.length) return; const t = performance.now(); whil
 // ── The tool
 const CT = {shelf:"home",it:null,size:"S",v:1,w:7,look:1,free:false,rot:0,row:false,move:0,q:null,plan:null,find:""};
 const sizesOf = it => it.size==="M"?["M"]:["N","S","L"].filter(s => it.size.includes(s));
-const firstOrder = it => { const size = sizesOf(it).includes("S")?"S":sizesOf(it).at(-1), [w,d] = it.use==="mark"?markSize(it.k):[WIDTH[size][0]+WIDTH[size][1]*.6,DEPTH[size]]; return {use:it.use,k:it.k,era:it.era,v:clamp(it.v[0]+(it.v[1]>it.v[0]?1:0),1,10),look:7,size,w,d}; };
+const firstOrder = it => { if(it.thing) return it; const size = sizesOf(it).includes("S")?"S":sizesOf(it).at(-1), [w,d] = it.use==="mark"?markSize(it.k):[WIDTH[size][0]+WIDTH[size][1]*.6,DEPTH[size]]; return {use:it.use,k:it.k,era:it.era,v:clamp(it.v[0]+(it.v[1]>it.v[0]?1:0),1,10),look:7,size,w,d}; };
 const orderNow = () => CT.move?orderOf(lot(CT.move)):CT.it&&{use:CT.it.use,k:CT.it.k,...(CT.it.era&&{era:CT.it.era}),v:CT.v,look:CT.look,size:CT.size,w:CT.w,d:CT.d};
 function choose(it){ const o = firstOrder(it); Object.assign(CT,{it,size:o.size,v:o.v,w:rint(o.w*10)/10,d:o.d,look:1+floor(Math.random()*9999),move:0}); ghost(null); if(innerWidth<560) CT.shut = true; bar(); drawCat(); }
 // Take the building l as the model for the next ones
@@ -69,8 +69,8 @@ const ask_ok = ok => { P.ask.hidden = false; P.ask.firstChild.disabled = !ok; };
 function turn(d){ CT.rot = ((CT.rot+d*PI/12)%(2*PI)+2*PI)%(2*PI); CT.free = true; bar(); }
 // Shelves with pictures
 function drawCat(){
-  const on_ = P.now==="place"&&!CT.shut&&!CT.move; P.cat.hidden = !on_; P.root.classList.toggle("cat",on_); if(!on_) return; const all = catalogueAll(), f = CT.find.trim().toLowerCase(), list = f?SHELVES.flatMap(s => all[s]).filter(i => (nameOf_(i.k,i.era)+" "+i.k).toLowerCase().includes(f)):all[CT.shelf], key = CT.shelf+f+lang; [...P.cat.querySelectorAll(".item")].forEach(b => b.setAttribute("aria-pressed",b.it===CT.it)); if(P.cat.key===key) return; P.cat.key = key; const grid_ = el("div",{className:"grid"});
+  const mine = P.now==="green", T_ = mine?GT:CT, shelves_ = mine?GSHELVES:SHELVES, on_ = (P.now==="place"&&!CT.move||mine)&&!T_.shut; P.cat.hidden = !on_; P.root.classList.toggle("cat",on_); if(!on_) return; const all = mine?greens():catalogueAll(), f = CT.find.trim().toLowerCase(), list = f?shelves_.flatMap(s => all[s]).filter(i => (nameOf_(i.k,i.era)+" "+i.k).toLowerCase().includes(f)):all[T_.shelf], key = T_.shelf+f+lang; [...P.cat.querySelectorAll(".item")].forEach(b => b.setAttribute("aria-pressed",b.it===T_.it)); if(P.cat.key===key) return; P.cat.key = key; const grid_ = el("div",{className:"grid"});
   P.catEye?.disconnect(); P.catEye = new IntersectionObserver(l => { for(const x of l) if(x.isIntersecting&&!x.target.drawn){ x.target.drawn = true; todo.push([x.target.it,x.target.firstChild]); } },{root:P.cat,rootMargin:"80px"}); todo = [];
-  for(const it of list){ const b = el("button",{className:"item",on:() => choose(it),"aria-pressed":it===CT.it,title:nameOf_(it.k,it.era)},el("canvas",{width:132,height:96}),el("span",{textContent:nameOf_(it.k,it.era)})); b.it = it; grid_.append(b); P.catEye.observe(b); }
-  const box = P.cat.querySelector("input")||el("input",{type:"text",placeholder:say("search"),"aria-label":say("search"),oninput:e => { CT.find = e.target.value; drawCat(); }}); const had = document.activeElement===box; P.cat.replaceChildren(el("div",{className:"tabs"},...SHELVES.map(k => el("button",{textContent:say("s_"+k),"aria-pressed":!f&&k===CT.shelf,on:() => { CT.shelf = k; CT.find = box.value = ""; drawCat(); P.cat.scrollTop = 0; }}))),box,list.length?grid_:el("p",{className:"dim",textContent:say("nothing")})); if(had) box.focus();
+  for(const it of list){ const b = el("button",{className:"item",on:() => mine?chooseGreen(it):choose(it),"aria-pressed":it===T_.it,title:nameOf_(it.k,it.era)},el("canvas",{width:132,height:96}),el("span",{textContent:nameOf_(it.k,it.era)})); b.it = it; grid_.append(b); P.catEye.observe(b); }
+  const box = P.cat.querySelector("input")||el("input",{type:"text",placeholder:say("search"),"aria-label":say("search"),oninput:e => { CT.find = e.target.value; drawCat(); }}); const had = document.activeElement===box; P.cat.replaceChildren(el("div",{className:"tabs"},...shelves_.map(k => el("button",{textContent:say("s_"+k),"aria-pressed":!f&&k===T_.shelf,on:() => { T_.shelf = k; CT.find = box.value = ""; drawCat(); P.cat.scrollTop = 0; }}))),box,list.length?grid_:el("p",{className:"dim",textContent:say("nothing")})); if(had) box.focus();
 }

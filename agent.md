@@ -29,10 +29,11 @@ The README explains the rules and lists every file. This is how the parts hand o
 
 `src/play/` is a game of its own inside the page: draw roads, build a town. Opening it changes nothing in the town that grows with the commits, and nothing of it runs before it is opened. `build.mjs` puts its files into one closure, `playGame()`; `loop()` in `main.js` hands every picture to it while it is open.
 
-- `core`, `map`, `nature` (wild trees, weather), `roads`, `lots` (plots, uses, the buildings of a use), `place` (buildings set by hand), `sim` (people, work, money), `move` (cars), `walk` (people on foot) and `check` (is a saved town sound?) are the rules. They use no picture and no page, so Node can play (`tools/check/play.mjs`, `play.test.mjs`). `S` is the saved state, `D` what is worked out from it.
+- `core`, `map`, `nature` (wild trees, weather), `roads`, `lots` (plots, uses, the buildings of a use), `place` (buildings set by hand), `things` (plants, furniture, grounds), `sim` (people, work, money), `move` (cars), `walk` (people on foot) and `check` (is a saved town sound?) are the rules. They use no picture and no page, so Node can play (`tools/check/play.mjs`, `play.test.mjs`). `S` is the saved state, `D` what is worked out from it.
 - Every order has a plan (`planRoad`) that the preview shows and that building runs through again. An order that fails changes nothing.
 - Time runs in fixed ticks. Chance in the rules comes from `rand()`, whose state is saved; `hash()` is for looks only.
 - Undo puts back what an order changed, also after the clock has moved on: see `order()` and `undo()`. A new kind of saved thing that orders change belongs into `KEEP` there.
+- A new piece of furniture is one line in `THINGS` (`things.js`), its shape in `PROP` (`green.js`) and its name `t_…` in `text.js`.
 - `catalog` offers everything in `TYPES` and every landmark with a site. A new building appears there by itself; its Japanese name goes into `names.js`. The name is the key in saved towns: do not rename.
 - `view` draws the land in blocks and makes only the changed ones again; `life` draws what moves from the places the rules give; `ui` has the tools and the panels; `text` the words.
 - `save` keeps towns in IndexedDB `gitcity-play`, three copies each. Everything read from there or from a file passes `verify()` first. If the saved form changes, raise the version and add a step to `STEPS`, so that older towns still open.

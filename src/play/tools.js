@@ -40,8 +40,8 @@ function drawZones(){ const on_ = P.now==="zone", key = on_?D.count+D.ver*1e4+S.
 // ── Looking: choose a building or a road to learn about it
 function buildingAt(px,py){ V2.set(px/innerWidth*2-1,1-py/innerHeight*2); RAY.setFromCamera(V2,camera); const o = RAY.ray.origin, d = RAY.ray.direction; let best = null; for(const l of S.lots.values()){ if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), x = o.x-l.x, z = o.z-l.z, O = [c*x-s*z,o.y-l.y,s*x+c*z], G = [c*d.x-s*d.z,d.y,s*d.x+c*d.z], m = [[-l.w/2,l.w/2],[-.2,tallness(l)],[-l.d/2,l.d/2]]; let a = 0, b = 1e9; for(let i=0;i<3;i++){ const u = (m[i][0]-O[i])/G[i], v = (m[i][1]-O[i])/G[i]; a = max(a,min(u,v)); b = min(b,max(u,v)); } if(a<=b&&(!best||a<best.a)) best = {a,l}; } return best?.l; }
 const viewTool = {hint:() => "", move(){}, tap(p,e){ const l = buildingAt(e.clientX,e.clientY); if(l) return inspect({lot:l.id}); const r = snapRoad(p); inspect(r?{edge:r}:null); }, cancel(){ if(!P.info.hidden){ inspect(null); return true; } return false; }, end(){}, options:() => [] };
-const TOOLS = {view:viewTool,road:roadTool,zone:zoneTool,place:placeTool,doze:dozeTool};
-function take(k){ tool?.end(); tool = TOOLS[k]; P.now = k; if(k!=="view") inspect(null); setPaint(); if(k==="place") drawCat(); zonesAt = -1; ask(false); tip(""); drawPlan(); mark(null); bar(); }
+const TOOLS = {view:viewTool,road:roadTool,zone:zoneTool,place:placeTool,green:greenTool,doze:dozeTool};
+function take(k){ tool?.end(); tool = TOOLS[k]; P.now = k; if(k!=="view") inspect(null); setPaint(); if(k==="place"||k==="green") drawCat(); zonesAt = -1; ask(false); tip(""); drawPlan(); mark(null); bar(); }
 
 const setPaint = () => { ctl.mouseButtons.LEFT = tool.paints?-1:THREE.MOUSE.PAN; ctl.touches.ONE = tool.paints?-1:THREE.TOUCH.PAN; };
 
