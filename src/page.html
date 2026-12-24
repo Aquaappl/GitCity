@@ -53,6 +53,8 @@ button:disabled{opacity:.5;cursor:default}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .panel p{margin:0;font-size:0.75rem;color:var(--dim)}
 .row{display:flex;gap:8px}.row button{flex:1}
+#err button,#note button{display:block;margin-top:8px}
+body:has(#err) .hud:not(#err){display:none}
 .list{display:grid;gap:4px}
 .list button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:2.15rem;font-weight:400;text-align:left;white-space:normal}
 .list span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;opacity:.75;font-size:0.75rem}

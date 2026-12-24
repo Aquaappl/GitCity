@@ -49,10 +49,22 @@ const need = C => NEED[C.diff], effective = (C,n=0) => { const b = min(n,progres
 const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), target = () => step_(effective(W.C)), toCommits = n => need(W.C)*(n/W.CAP)**1.25;
 const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
 function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
-async function load(){ if(location.protocol!=="file:") try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.ok){ const d = await r.json(); if(Array.isArray(d.days)) return d; } }catch(e){} return sample(); }
+let copyDay = null;                                         // the day of the copy that is shown when loading fails
+// The days as [day number, contributions] in order, or null if this is no history. No day at all is a history; a single broken row spoils the file, because a town with days missing would look like a loss
+const dayOf = s => { if(typeof s!=="string"||!/^\d{4}-\d\d?-\d\d?$/.test(s)) return NaN; const n = dayNo(s), t = new Date(n*864e5); return t.getUTCMonth()+1===+s.split("-")[1]?n:NaN; };
+const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.map(x => Array.isArray(x)&&Number.isSafeInteger(x[1])&&x[1]>=0?[dayOf(x[0]),x[1]]:[NaN]); return rows.some(x => isNaN(x[0]))?null:rows.filter(x => x[1]).sort((a,b) => a[0]-b[0]); };
+// The last good copy, kept apart for every folder: other projects can share the origin
+const copyKey = "town-data:"+(location.pathname||"").replace(/[^/]*$/,""), copy = () => { try{ const c = JSON.parse(read(copyKey)); return readDays(c)&&Number.isSafeInteger(c.day)?c:null; }catch(e){ return null; } };
+// Without a published data.json there is a sample town, if there never was another. If the file cannot be read, the last good copy, or a message
+async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return copy()?null:sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
+async function load(){
+  const d = await fetchData()||copy(); if(d) return d;
+  const p = document.createElement("div"); p.id = "err"; p.className = "hud"; p.setAttribute("role","alert"); p.append(tr("failed"),retry()); document.body.append(p); return new Promise(() => {});
+}
+function retry(){ const b = document.createElement("button"); b.textContent = tr("retry"); b.onclick = async () => { b.disabled = true; if(await fetchData()) location.reload(); b.disabled = false; }; return b; }
 function digest(d){
-  user = d.user; sampleData = !!d.sample; history_ = d.days.filter(x => x[1]>0).map(x => [dayNo(x[0]),x[1]]).sort((a,b) => a[0]-b[0]); total = history_.reduce((s,x) => s+x[1],0);
-  const now = today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
+  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
+  const now = copyDay??today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
   recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
 }
 // The difficulty that suits this person: about two years of work at the current pace
@@ -69,7 +81,7 @@ function status(){
   $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
   if(trains) coaches = min(coaches,floor(W.rail.len/trains/5-.5));   // a short loop has room for shorter trains only
   msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
-  $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):"";
+  $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):copyDay!==null?tr("stale",{d:new Date(copyDay*864e5).toLocaleDateString(lang,{timeZone:"UTC"})}):""; if(copyDay!==null) $("note").append(retry());
 }
 function hud(){
   const N = min(floor(shown),target()), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
@@ -103,7 +115,7 @@ let kind = "", seed = 1; const seedOf = s => { let h = 7; for(const c of s) h = 
 function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
 function enter(type,sd,world,sec,keepView){
   kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
-  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); save("town-city",type); save("town-seed",sd); save("town-seen",kind+":"+target()); renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
+  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); if(!sampleData){ save("town-city",type); save("town-seed",sd); save("town-seen",kind+":"+target()); } renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
