@@ -168,9 +168,9 @@ function useRamp(c,s0,lanes){
     const {e,s,dir} = c.e.to, key = laneKey(e,dir,c), queue = lanes.get(key)||[];
     c.e = e; c.s = s; c.dir = dir; queue.push(c); queue.sort((a,b) => b.s-a.s); lanes.set(key,queue); return false;
   }
-  const x = c.e.exits?.find(x => { const s = min(x.s,c.e.len-setBack(ahead(c),c.e)-2); return x.dir===c.dir&&s0<s&&c.s>=s; }); if(!x||c.k%2||W.life&&c.k%16===0) return false;
+  const x = c.e.exits?.find(x => x.dir===c.dir&&s0<x.s&&c.s>=x.s); if(!x||c.k%2||W.life&&c.k%16===0) return false;
   const key = laneKey(x.r,1,c), queue = lanes.get(key)||[]; if(queue.length>=x.r.n||queue.some(q => q.s<vehicleRadius(c)+vehicleRadius(q)+.5)) return false;
-  c.e = x.r; c.s = max(0,c.s-x.s); c.dir = 1; c.next = c.go = null; queue.push(c); lanes.set(key,queue); return true;
+  c.e = x.r; c.s -= x.s; c.dir = 1; queue.push(c); lanes.set(key,queue); return true;
 }
 // ── Trips ──
 // A quarter of the cars commute: from the freeway or the outskirts to one of the town's centres, a few streets around there, and out again. The rest wander, mostly along the main roads
