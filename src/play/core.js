@@ -64,8 +64,8 @@ const canPay = c => free()||S.money>=c*100;           // c in dollars, S.money i
 const pay = (c,k) => book(k,-c*100);
 
 // ── A plain copy of the town, for saving and for undo
-const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:S.land&&[...S.land],felled:[...S.felled],things:[...S.things.values()],areas:[...S.areas.values()]}));
-function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:d.land&&Int16Array.from(d.land),felled:new Set(d.felled),things:new Map(d.things.map(t => [t.id,t])),areas:new Map(d.areas.map(a => [a.id,a]))}; derive(true); }
+const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:landPairs(S.land),felled:[...S.felled],things:[...S.things.values()],areas:[...S.areas.values()]}));
+function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:landFrom(d.land),felled:new Set(d.felled),things:new Map(d.things.map(t => [t.id,t])),areas:new Map(d.areas.map(a => [a.id,a]))}; derive(true); }
 // ── Orders of the player can be taken back one by one. While the clock stands still the town of the same moment comes back. After that only what the order changed is put back: roads, plots, plants, ground. Those who moved in since then leave again
 let past = [], changed = () => {};
 const KEEP = ["nodes","edges","lots","things","areas"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v}}),things:t => t,areas:a => a};
