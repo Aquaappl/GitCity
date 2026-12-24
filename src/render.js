@@ -11,7 +11,7 @@ const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
 renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
-const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
+const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
 // Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way, 12 ballast and sleepers of two tracks, 13 steel rail
@@ -108,7 +108,7 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
   s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;")
    .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;vDk=step(99.,aS.x);vS.x-=100.*vDk;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns,uRoof;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -173,7 +173,9 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
         }
       }
     }
-    if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
+    ${cyl?"":`// Flat roofs seen from above (in the game): sheets with seams, stains towards the edge, a parapet. Thin slabs are pavement and stay as they are
+    if(uRoof>.5&&vNn.y>.5&&st!=5.&&st!=8.&&min(vSc.x,vSc.z)>2.&&(st>.5||vSc.y>.13)){float sd=fract(vSc.x*3.17+vSc.z*7.31+vS.x*5.);vec2 e=vSc.xz*.5-abs(vP.xz);float m=min(e.x,e.y),ed=1.-smoothstep(.13,.17,m);vec3 rf=sd<.4?vec3(.2,.205,.21):sd<.7?vec3(.31,.3,.28):sd<.9?vec3(.25,.265,.27):vec3(.4,.41,.41);vec2 q=vSc.x>vSc.z?vP.zx:vP.xz;float fw=fwidth(q.x);rf*=.72+.42*nn(vP.xz*.9+sd*40.)+.16*nn(vP.xz*7.);rf*=1.-.22*(1.-smoothstep(.02,.035+fw,abs(fract(q.x/1.2)-.5)*1.2))*clamp(1.-fw*9.,0.,1.);rf*=1.-.3*smoothstep(.75,.17,m)*nn(vP.xz*2.3+sd*9.);diffuseColor.rgb=mix(rf,diffuseColor.rgb*(st>.5?1.:.86),ed);}
+    `}if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,win);")
   .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.6,win);")
   .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=em*(1.-vDk);");
