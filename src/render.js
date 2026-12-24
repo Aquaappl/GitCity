@@ -28,7 +28,9 @@ roadMat.onBeforeCompile = s => {
     float kd=floor(vK.x+.5),x=vU.x,v=vU.y,ax=abs(x),mk=0.,nz=nn(vQ*1.3)*.5+nn(vQ*7.)*.3+nn(vQ*.21)*.35,patch_=step(.8,nn(floor(vQ*vec2(.16,.22))*7.3));vec3 neon=vec3(0.);
     vec3 rc=vec3(.088,.09,.096)*(.68+.6*nz)*(1.-.18*patch_),lc=vec3(.5)*(.75+.35*nn(vQ*3.));
     float e0=v-vK.z,e1=vK.y-v-vK.w,e=min(vK.z<0.?99.:e0,vK.w<0.?99.:e1),zb=step(.5,e)*step(e,1.6),in_=step(2.2,e);
-    if(kd==0.){rc=vec3(.31,.3,.285)*(.75+.35*nz);vec2 g=abs(fract(vQ*.9)-.5);rc*=1.-.14*smoothstep(.44,.5,max(g.x,g.y))*(1.-min(1.,fwidth(vQ.x)*4.));}
+    if(kd==0.){rc=vec3(.31,.3,.285)*(.75+.35*nz);
+      // Slabs across the pavement, a kerb of its own stone, stains
+      float fv=1.-clamp(fwidth(v)*7.-.2,0.,1.),sl=floor(v*1.7);rc*=1.+fv*(.12*(nh(vec2(sl,floor(x*2.+step(.5,fract(sl*.5)))))-.5)-.2*max(step(fract(v*1.7),.035),step(abs(fract(x*2.)-.5),.028)*step(.16,x)));rc=mix(rc,vec3(.37,.365,.35)*(.85+.2*nz)*(1.-.35*fv*step(fract(v*.62),.02)),1.-smoothstep(.11,.13,x));rc*=1.-.2*smoothstep(.62,.8,nn(vQ*2.7))*nn(vQ*9.);}
     else if(kd==1.){mk=ln(x,.035)*step(.5,fract(v/3.4))*in_;mk=max(mk,zb*step(.5,fract(x*1.35+.25))*step(ax,1.35)*.8);rc*=1.-.13*ln(ax-.8,.25);}
     else if(kd==8.){mk=max(ln(ax-.09,.045)*in_,ln(ax-1.55,.05)*step(.5,fract(v/3.4))*in_);mk=max(mk,zb*step(.5,fract(x*1.2+.25))*step(ax,2.9));rc*=1.-.12*max(ln(ax-.8,.22),ln(ax-2.3,.22));}
     else if(kd==2.){if(ax<.3)rc=vec3(.42);mk=max(ln(ax-5.05,.07),max(ln(ax-.55,.06),ln(ax-2.85,.06)*step(.55,fract(v/6.))));rc*=1.-.12*max(ln(ax-1.7,.3),ln(ax-4.,.3));}
@@ -41,6 +43,11 @@ roadMat.onBeforeCompile = s => {
     else if(kd==6.){rc=mix(vec3(.4,.31,.2),vec3(.52,.42,.29),nz)*uDirt;rc*=1.-.22*ln(ax-.55,.16);}
     else if(kd==10.)rc=uLand*(.7+.6*nz);
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);
+    // Near the ground: grit, cracks that were filled, patches with a seam, covers and drains
+    if(kd==1.||kd==8.||kd==7.||kd==11.){float nq=1.-clamp(fwidth(vQ.x)*9.-.15,0.,1.);if(nq>0.){rc*=1.+nq*.32*(nh(floor(vQ*46.))-.5)*(1.-uWet);vec2 pc=vQ*vec2(.16,.22),pf=fract(pc);rc*=1.-.3*nq*patch_*step(min(min(pf.x,1.-pf.x)/.16,min(pf.y,1.-pf.y)/.22),.05);
+        float cr=abs(nn(vQ*.9+4.)-.5)+.012*nn(vQ*14.);rc*=1.-.42*nq*(1.-smoothstep(.006,.013,cr))*smoothstep(.45,.62,nn(vQ*.17+11.));
+        if(kd!=7.){float hw=kd==8.?3.15:kd==11.?2.75:1.65,cm=v/11.,mi=floor(cm),mh=nh(vec2(mi,vK.y));vec2 mp=vec2(x-(mh-.5)*hw*1.1,(fract(cm)-.5)*11.);float md=length(mp);if(mh>.25&&in_>.5){rc=mix(rc,vec3(.075,.072,.07)*(1.+.5*step(.5,fract(mp.x*17.))*step(.5,fract(mp.y*17.))),nq*(1.-smoothstep(.115,.125,md)));rc*=1.-.4*nq*(1.-smoothstep(.012,.02,abs(md-.135)));}
+          vec2 dp=vec2(ax-hw+.1,(fract(v/7.5)-.5)*7.5);rc=mix(rc,vec3(.02)+.09*step(.5,fract(dp.y*24.)),nq*step(abs(dp.x),.07)*step(abs(dp.y),.13));rc*=1.-.2*nq*step(hw-.22,ax);}}}
     // Ploughed carriageways stay darker than verges, even at city scale.
     float snowCover=kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.);
     if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.){
@@ -51,7 +58,7 @@ roadMat.onBeforeCompile = s => {
       rc*=mix(vec3(1.),vec3(.63,.66,.69),verge);
       if(kd==8.)mk=max(mk,ln(ax-2.88,.045)*in_);
     }
-    diffuseColor.rgb=mix(mix(rc*(1.-.42*uWet),lc,mk*(.45+.4*nn(vQ*5.))),vec3(.6,.64,.7),uSnow*snowCover);
+    diffuseColor.rgb=mix(mix(rc*(1.-.42*uWet),lc,mk*(.4+.35*nn(vQ*5.)+.2*step(.32,nn(vQ*19.)))),vec3(.6,.64,.7),uSnow*snowCover);
     if(uNeon>.5&&kd!=4.&&kd!=6.){float edge=kd==0.?0.:kd==2.?ln(ax-5.1,.12):kd==8.?ln(ax-3.,.1):ln(ax-1.55,.08);neon=mix(vec3(.05,.75,1.),vec3(1.,.15,.6),step(kd,1.5)*.0+step(1.5,kd)*step(kd,2.5))*edge*(.25+uLit*1.8);}
     float puddle=uWet*smoothstep(.45,.75,nn(vQ*.35))*step(.5,kd);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.95,.42,uWet*step(.5,kd)),.06,puddle);")
