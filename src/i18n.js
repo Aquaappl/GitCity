@@ -39,6 +39,7 @@ const TEXT = {
   savePic:["Save picture","画像を保存","保存图片","儲存圖片","이미지 저장","Guardar imagen","Enregistrer l’image","Bild speichern","Salvar imagem"],
   withName:["Show my name","名前を入れる","显示名字","顯示名字","이름 표시","Mostrar mi nombre","Afficher mon nom","Name zeigen","Mostrar meu nome"],
   photoEnd:["Close","閉じる","关闭","關閉","닫기","Cerrar","Fermer","Schließen","Fechar"],
+  play:["Build","つくる","建造","建造","만들기","Construir","Construire","Bauen","Construir"],
   picFail:["The picture could not be saved","画像を保存できませんでした","无法保存图片","無法儲存圖片","이미지를 저장하지 못했습니다","No se pudo guardar la imagen","L’image n’a pas pu être enregistrée","Das Bild konnte nicht gespeichert werden","Não foi possível salvar a imagem"],
   replay:["Build from the start","最初から建てる","从头建造","從頭建造","처음부터 짓기","Construir desde cero","Construire depuis le début","Von vorn bauen","Construir do início"],
   labNote:["Try out what more contributions or a long break would do. Your real history does not change.","活動が増えたり、長く休んだりした街を試せます。実際の記録は変わりません。","可以预览更多贡献或长期中断后的城市,实际记录不会改变。","可以預覽更多貢獻或長期中斷後的城市,實際紀錄不會改變。","기여가 늘거나 오래 쉬었을 때를 미리 볼 수 있습니다. 실제 기록은 바뀌지 않습니다.","Prueba qué pasaría con más contribuciones o una pausa larga. Tu historial no cambia.","Testez l’effet de plus de contributions ou d’une longue pause. Votre historique ne change pas.","Probiere mehr Beiträge oder eine lange Pause aus. Dein Verlauf ändert sich nicht.","Teste mais contribuições ou uma pausa longa. O seu histórico não muda."],

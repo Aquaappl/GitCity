@@ -226,5 +226,5 @@ translate(); digest(await load()); tally(); resize(); clockNow();
   // On a return visit, build only what is new since last time
   const N = target(); if(a>0){ if(N>a){ growTo(a,clamp((N-a)/12,1.5,8)); if(!guest) sinceVisit(peak); } } else growTo(0,REPLAY_SECONDS); }
 window.town = {play,get game(){ return game; },post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
-if(new URLSearchParams(location.search).has("play")) play({});   // the way in while the game is being built
+$("playBtn").onclick = () => play(); if(new URLSearchParams(location.search).has("play")) play();
 requestAnimationFrame(t => { prev = t; loop(t+1); });

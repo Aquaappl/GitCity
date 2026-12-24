@@ -30,8 +30,8 @@ let S = null;                             // the town: everything that is saved,
 let D = null;                             // worked out from S when a town is opened: adjacency, curves, places
 const newId = () => S.next++;
 
-function newTown({map="river",seed=1,mode="city",name=""} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,tax:{...TAX0},turn:0,books:[],side:1,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style:"mix"}; S.month = freshMonth();
+function newTown({map="river",seed=1,mode="city",name="",style="mix",side=1} = {}){
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
@@ -67,7 +67,7 @@ const pay = (c,k) => book(k,-c*100);
 const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],cars:[...S.cars.values()],walks:[...S.walks.values()],land:S.land&&[...S.land]}));
 function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),cars:new Map(d.cars.map(c => [c.id,c])),walks:new Map(d.walks.map(c => [c.id,c])),land:d.land&&Int16Array.from(d.land)}; derive(); }
 // Undo works while the clock stands still: the town of the same moment, before the last order
-let past = [];
-function order(f){ if(past.length&&past[0].tick!==S.tick) past = []; const before = JSON.stringify(pack()), r = f(); if(r.ok){ past.push({tick:S.tick,s:before}); if(past.length>40) past.shift(); } return r; }
+let past = [], changed = () => {};
+function order(f){ if(past.length&&past[0].tick!==S.tick) past = []; const before = JSON.stringify(pack()), r = f(); if(r.ok){ changed(); past.push({tick:S.tick,s:before}); if(past.length>40) past.shift(); } return r; }
 function undo(){ const p = past.at(-1); if(!p||p.tick!==S.tick) return no("late"); past.pop(); const old = S.edges, plots = S.lots, was = new Map([...old.values()].map(e => [e.id,JSON.stringify(pickEdge(e))])); unpack(JSON.parse(p.s)); D.dirty.clear();
   const mark = e => { const c = e.p[e.p.length>>1]; touch("r",c[0],c[1],e.len/2+12); }; for(const e of old.values()) if(!S.edges.has(e.id)||JSON.stringify(pickEdge(S.edges.get(e.id)))!==was.get(e.id)) mark(e); for(const e of S.edges.values()) if(!old.has(e.id)) mark(e); const key = l => l&&[l.use,l.b?.k,l.b?.v,l.b?.done].join(); for(const l of [...plots.values(),...S.lots.values()]) if(key(plots.get(l.id))!==key(S.lots.get(l.id))) touch("l",l.x,l.z,l.w+4); return {ok:true}; }

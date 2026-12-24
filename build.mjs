@@ -7,7 +7,7 @@ const parts = [
   "landmarks-europe", "landmarks-asia", "landmarks-americas", "network", "freeway-ends", "world", "sky", "buildings", "play", "main",
 ];
 // The town building game. Its files share one closure of their own, which runs when the game is opened
-const play = ["core", "map", "roads", "lots", "sim", "move", "walk", "text", "view", "life", "tools", "panels", "ui"];
+const play = ["core", "map", "roads", "lots", "sim", "move", "walk", "check", "text", "view", "life", "tools", "panels", "save", "menu", "ui"];
 const read = f => readFileSync(new URL(`src/${f}`, import.meta.url), "utf8").trimEnd();
 const parts_ = parts.map(p => p === "play" ? `const playGame = () => {\n${play.map(f => read(`play/${f}.js`)).join("\n")}\n};` : read(p + ".js"));
 const page = read("page.html").replace("/* script */", () => parts_.join("\n"));
