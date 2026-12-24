@@ -23,7 +23,7 @@ function openView(){
   V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
   for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
