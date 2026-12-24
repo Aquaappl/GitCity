@@ -1,8 +1,8 @@
 // ───────── Season and climate ─────────
 // clim = average temperature in January and July; it decides snow, foliage and the hemisphere
 let seasonPick = "auto";
-function climate(C){
-  const [jan,jul] = C.clim||[4,25], south = jan>jul+1, now = new Date(); let day = (now-new Date(now.getFullYear(),0,1))/864e5; if(seasonPick!=="auto") day = ([100,205,305,20][+seasonPick]+(south?182:0))%365;
+function climate(C,at){                                      // at: day of the year, today if left out
+  const [jan,jul] = C.clim||[4,25], south = jan>jul+1, now = new Date(); let day = (now-new Date(now.getFullYear(),0,1))/864e5; if(seasonPick!=="auto") day = ([100,205,305,20][+seasonPick]+(south?182:0))%365; if(at!==undefined) day = at;
   const temp = jan+(jul-jan)*(1-cos(2*PI*(day-17)/365))/2, local = south?(day+182)%365:day, four = abs(jul-jan)>13&&!C.world&&!C.palm;
   return {temp,snow:C.world?0:smooth(2.5,-3,temp)*.8,cold:!C.world&&temp<2,bare:four&&temp<8&&!(local>270&&local<330),leaf:!four?GREEN:local>270&&local<330?AUTUMN:temp<8?BARK:GREEN,straw:C.world?0:smooth(11,3,temp)*.75,bloom:local>80&&local<112};
 }

@@ -25,6 +25,16 @@ The README explains the rules and lists every file. This is how the parts hand o
 6. `status()` in `main.js` sets weather, trains and disaster from the streak and the idle days. `sky.js` draws them, and `ruins()` puts rubble, fire and smoke on the lots that were lost.
 7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. A car crosses a junction on a *way* (`junctions.js`), a short road of its own that it may only enter when no car on a crossing way is in front of it; `tools/check/traffic.mjs` counts contacts. The graphics level drops by itself on slow devices.
 
+## The town building game
+
+`src/play/` is a game of its own inside the page: draw roads, build a town. Opening it changes nothing in the town that grows with the commits, and nothing of it runs before it is opened. `build.mjs` puts its files into one closure, `playGame()`; `loop()` in `main.js` hands every picture to it while it is open.
+
+- `core`, `map` and `roads` are the rules. They use no picture and no page, so Node can play (`tools/check/play.mjs`, `play.test.mjs`). `S` is the saved state, `D` what is worked out from it.
+- Every order has a plan (`planRoad`) that the preview shows and that building runs through again. An order that fails changes nothing.
+- Time runs in fixed ticks. Chance in the rules comes from `rand()`, whose state is saved; `hash()` is for looks only.
+- `view` draws the land in blocks and makes only the changed ones again; `ui` has the tools and the panels; `text` the words.
+- While it is being built it opens with `?play` in the address, or `town.play({map:"river",seed:1})` in the console.
+
 ## How to change it
 
 - **Building:** add to the list of an era in `src/eras/`: `{n: name, s: lot sizes "S", "N", "L", v: [from level, to level], p: weight or (lot, town) => weight, f: h => {...}}`. `h` has the lot size, stable random numbers `h.r(i)` and the drawing functions defined in `buildLot()`. The street is at +z. `park: true` marks open spaces such as squares and gardens. Every size and level a town can reach needs several choices.

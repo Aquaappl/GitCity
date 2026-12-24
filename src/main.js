@@ -179,7 +179,9 @@ function step(dt,real=dt){
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }
 let prev = 0;
-function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
+let game = null;                                            // the town building game while it is open (src/play/)
+const play = o => { if(!game&&!busy){ const g = playGame(); g.open(o); game = g; } };
+function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return; if(game) return game.frame(raw);
   if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
   step(min(raw,.1),min(raw,1.5)); }
 
@@ -223,5 +225,6 @@ translate(); digest(await load()); tally(); resize(); clockNow();
   enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
   const N = target(); if(a>0){ if(N>a){ growTo(a,clamp((N-a)/12,1.5,8)); if(!guest) sinceVisit(peak); } } else growTo(0,REPLAY_SECONDS); }
-window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
+window.town = {play,get game(){ return game; },post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
+if(new URLSearchParams(location.search).has("play")) play({});   // the way in while the game is being built
 requestAnimationFrame(t => { prev = t; loop(t+1); });
