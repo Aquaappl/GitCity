@@ -87,7 +87,7 @@ function streetLife(t,N,flood){
     const [x,z]=along(e,s,P4), [x0,z0]=along(e,s-1.5,P4), [x1,z1]=along(e,s+1.5,P4);
     if(W.C.water(x,z)>-1) continue;
     const l=hypot(x1-x0,z1-z0)||1, dx=(x1-x0)/l, dz=(z1-z0)/l;
-    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.33))+turn*dir*wide*sin(a);
+    const r=atan2(dx*dir,dz*dir)-turn*dir*end*(PI/2-a), off=(bike?0:(hash(e.i,75)<.5?1:-1)*(e.hw+.4))+turn*dir*wide*sin(a);
     const X=x+dz*off,Z=z-dx*off,y=bike?.47:.35,u=sin(r),v=cos(r);
     mesh.put(X,y,Z,r,.21,.29,.15,PEOPLE[e.i%PEOPLE.length]);
     mesh.put(X,y+.3,Z,r,.15,.16,.15,hex("#bd9271"));
@@ -264,6 +264,11 @@ function updateJunctions(t,N){
 
 const laneKey = (e,dir,c) => e.i*4+(dir>0?2:0)+(e.w===2?c.k%2:0);
 const vehicleRadius = c => (W.life&&c.k%16===0)||c.big?1.8:1;
+// How much shorter a lane on the inside of a bend is than the middle of the road between two cars
+function shortOf(c,front){
+  const e = c.e; if(!e.p||e.p.length<3||front.s-c.s>7) return 0;
+  const [,,x,z] = along(e,c.dir>0?c.s-1:e.len-c.s+1,P4), [,,u,v] = along(e,c.dir>0?front.s+1:e.len-front.s-1,P4); return max(0,Math.asin(clamp(x*v-z*u,-1,1))*laneOff(e,c.k));
+}
 function trafficQueues(){
   const lanes=new Map();
   for(const c of fleet){
@@ -276,7 +281,7 @@ function trafficQueues(){
     queue.sort((a,b)=>b.s-a.s||a.k-b.k);
     let front=null;
     for(const c of queue){
-      c.followLimit=front?front.s-vehicleRadius(front)-vehicleRadius(c)-.5:Infinity;
+      c.followLimit=front?front.s-vehicleRadius(front)-vehicleRadius(c)-.5-shortOf(c,front):Infinity;
       front=c;
     }
   }
