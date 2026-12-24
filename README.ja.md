@@ -116,6 +116,7 @@ npx serve dist
 | `src/freeway-ends.js` | 実在の都市の高速道路の端: 合流、街路へ下りる道、車線 |
 | `src/world.js` | 街を設計する(地形、道路、敷地、建つ順番、高速道路、鉄道、木) |
 | `src/buildings.js` | 敷地ごとに建物を選んで建て、車・人・電車を動かす |
+| `src/junctions.js` | 車が交差点を通る方法: 車線、曲線、通る順番 |
 | `src/render.js`、`src/shapes.js` | 壁・窓・屋根・道路の質感、木、基本の形 |
 | `src/sky.js` | 時間帯の光、季節、天気、災害 |
 | `tools/geo/` | OpenStreetMapの道路から `src/geodata.js` を作ったスクリプト |

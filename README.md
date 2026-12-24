@@ -116,6 +116,7 @@ npx serve dist
 | `src/freeway-ends.js` | How the freeways of real cities end: junctions, ways down to a street, lanes |
 | `src/world.js` | Lays out a town: terrain, roads, lots, order of growth, freeways, railway, trees |
 | `src/buildings.js` | Picks and draws the building for every lot, moves cars, people and trains |
+| `src/junctions.js` | How cars cross a junction: lanes, curves, who goes first |
 | `src/render.js`, `src/shapes.js` | Materials for walls, windows, roofs and roads, trees, basic shapes |
 | `src/sky.js` | Daylight, seasons, weather, disasters |
 | `tools/geo/` | Scripts that turned OpenStreetMap roads into `src/geodata.js` |
