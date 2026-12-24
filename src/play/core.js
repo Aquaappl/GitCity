@@ -70,8 +70,14 @@ function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:ne
 let past = [], changed = () => {};
 const KEEP = ["nodes","edges","lots","things","areas","parts"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v}}),things:t => t,areas:a => a,parts:a => a};
 const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(rule&&{rule})});
+// All or nothing: an order that fails half way leaves the town as it was, down to the numbers of its things and the state of chance
+function rolledBack(before,r){ if(JSON.stringify(pack())===before) return r; const seen_ = [...D.dirty]; unpack(JSON.parse(before)); for(const t of seen_) D.dirty.add(t); return r; }
+// What an order would do, to the cent, without doing it
+function dry(f){ const before = JSON.stringify(pack()), r = f(); rolledBack(before,r); return r; }
+// No order may make a town that could not be opened again
+const overfull = was => { for(const k in ROOM) if(S[k]?.size>max(ROOM[k],was[k]||0)) return no("room",{n:ROOM[k]}); return null; };
 function order(f){
-  const before = JSON.stringify(pack()), tick_ = S.tick, light = Object.fromEntries(KEEP.map(k => [k,new Map([...S[k]||[]].map(([id,o]) => [id,JSON.stringify(bare[k](o))]))])), felled = S.felled.size, land = S.land&&S.land.slice(), money = S.money, r = f(); if(!r.ok) return r; changed();
+  const before = JSON.stringify(pack()), tick_ = S.tick, light = Object.fromEntries(KEEP.map(k => [k,new Map([...S[k]||[]].map(([id,o]) => [id,JSON.stringify(bare[k](o))]))])), felled = S.felled.size, land = S.land&&S.land.slice(), money = S.money; let r = f(); if(r.ok) r = overfull({...Object.fromEntries(KEEP.map(k => [k,light[k].size])),felled})||r; if(!r.ok) return rolledBack(before,r); changed();
   const step = {tick:tick_,s:before,cost:money-S.money,made:{},was:{}}; let old = null; const full = k => { old ||= JSON.parse(before); return new Map((old[k]||[]).map(o => [o.id,o])); };
   for(const k of KEEP){ const now = S[k]||new Map(), made = [...now.keys()].filter(id => !light[k].has(id)), was = [...light[k]].filter(([id,s]) => !now.has(id)||JSON.stringify(bare[k](now.get(id)))!==s).map(([id]) => id); if(made.length) step.made[k] = made; if(was.length){ const m = full(k); step.was[k] = was.map(id => m.get(id)); } }
   if(S.felled.size!==felled){ const o = new Set(JSON.parse(before).felled); step.felled = [...S.felled].filter(i => !o.has(i)); } if(S.land){ const c = []; for(let i=0;i<S.land.length;i++) if(S.land[i]!==(land?land[i]:0)) c.push(i,land?land[i]:0); if(c.length) step.land = c; } for(const k of ["names","rules"]) if(S[k]) step[k] = JSON.stringify(JSON.parse(before)[k]||null);
