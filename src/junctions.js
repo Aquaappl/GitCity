@@ -33,7 +33,7 @@ const tight = (c,e) => e.len-clearOf(e.a,e)-clearOf(e.b,e)<vehicleRadius(c)*2+.4
 function wayFree(c,w,lanes,t){
   const n = w.n, r = vehicleRadius(c), end = laneKey(w.out,w.od,c); let room = 0, free = true; c.claim = false;
   if(n.fleet!==W.fleetKey){ n.fleet = W.fleetKey; n.inside = []; n.waiting = []; }
-  for(let i=n.inside.length;i--;){ const {c:q,w:v} = n.inside[i], s = q.e.at>U.uN.value?1e9:q.e===v?q.s:q.go===v||q.plan?.includes(v)?-.1:q.e===v.out&&q.dir===v.od?v.len+q.s-v.b:1e9, R = vehicleRadius(q); if(s-R>v.len+.4||q===c){ n.inside.splice(i,1); continue; }
+  for(let i=n.inside.length;i--;){ const {c:q,w:v} = n.inside[i], s = q.e.at>U.uN.value||q.e.up?1e9:q.e===v?q.s:q.go===v||q.plan?.includes(v)?-.1:q.e===v.out&&q.dir===v.od?v.len+q.s-v.b:1e9, R = vehicleRadius(q); if(s-R>v.len+.4||q===c){ n.inside.splice(i,1); continue; }
     if(s<0&&(q.e===c.e&&q.dir===c.dir?q.s<c.s:v.in===c.e&&v.dir===c.dir)) continue;   // still behind c
     if(s<v.len&&laneKey(v.out,v.od,q)===end) room += 2*R+.5;
     if(v===w){ if(s<R+r+.6) free = false; } else if(w.arms>2||v.in===w.in){ const x = crossing(v,w); if(x&&s-R<x[1]+.2&&(x[1]+.2+R-s)/min(v.v,q.v*q.f)+.2>(crossing(w,v)[0]-r)/min(w.v,c.v*c.f)) free = false; } }   // unless it is gone by the time c gets there
@@ -53,7 +53,8 @@ function driveStreet(c,t,dt,N,lanes){
   const r = vehicleRadius(c);
   if(c.e.way){ const w = c.e, tail = lanes.get(laneKey(w.out,w.od,c))?.at(-1), limit = min(c.followLimit??Infinity,tail?w.len+tail.s-w.b-vehicleRadius(tail)-r-.5:Infinity); c.s = max(c.s,min(limit,c.s+dt*min(w.v,c.v*c.f)));
     if(c.s<w.len) return; c.s += w.b-w.len; c.e = w.out; c.dir = w.od; c.next = c.go = c.plan.shift()||null; const key = laneKey(c.e,c.dir,c), q = lanes.get(key); if(q) q.push(c); else lanes.set(key,[c]); return; }
-  const n = ahead(c), e = c.e, left = e.len-c.s; if(c.next&&(c.next.at>N||c.next.in!==e||c.next.dir!==c.dir)) { c.next = c.go = null; }
+  const n = ahead(c), e = c.e, left = e.len-c.s; if(e.exits) for(const x of e.exits) if(x.dir===c.dir) x.s = min(x.at??=x.s,e.len-setBack(n,e)-2);   // a ramp leaves the street before the junction
+  if(c.next&&(c.next.at>N||c.next.in!==e||c.next.dir!==c.dir)) { c.next = c.go = null; }
   if(!c.next&&left<14||c.next&&!c.go&&t-(c.since??t)>(c.claim?14:6)){ planWays(c,N,t); if(c.since!==undefined) c.since = t; }
   const w = c.next, line = w?e.len-w.a:Infinity, signal = c.dir>0?e.endSignal:e.startSignal, held = signal?.red&&!c.go?e.len-signal.stop-r:Infinity; let limit = min(c.s>held?Infinity:held,c.followLimit??Infinity);
   const to = min(limit,c.s+dt*c.v*c.f), stop = w?e.len-w.hold-r+.8:Infinity; if(w&&!c.go&&to>stop){ const ways = [w,...c.plan]; if(ways.every(w => wayFree(c,w,lanes,t))){ c.go = w; delete c.since; for(const w of ways) w.n.inside.push({c,w}); } else { c.since ??= t; if(c.claim&&!signal?.red) n.waiting.push({c,w,t,rank:rank(c,w,t)}); limit = min(limit,max(stop,c.s)); } }
