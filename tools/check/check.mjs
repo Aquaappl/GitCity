@@ -6,7 +6,7 @@ import {join, resolve} from "node:path"; import {tmpdir} from "node:os"; import 
 const repo = resolve(process.argv[2] || "."), read = f => readFileSync(join(repo, f), "utf8");
 const bad = []; let done = 0;
 const check = (name, f) => { const n = bad.length; try{ f(m => bad.push(`${name}: ${m}`)); }catch(e){ bad.push(`${name}: ${(e.stderr?.toString() || e.message).trim().slice(0, 600)}`); } done++; console.log(bad.length === n ? "ok  " : "FAIL", name); };
-const sources = ["src", "src/eras"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`));
+const sources = ["src", "src/eras", "src/play/more"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`));
 
 check("build", () => { execFileSync("node", [join(repo, "build.mjs")]); });
 const html = read("dist/index.html"), script = [...html.matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");

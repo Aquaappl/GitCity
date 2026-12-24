@@ -10,8 +10,9 @@ G(`globalThis.faults = () => { const o = []; for(const e of S.edges.values()){ f
     const a = node(e.a), b = node(e.b); if(a&&hypot(e.p[0][0]-a.x,e.p[0][1]-a.z)>.05||b&&hypot(e.p.at(-1)[0]-b.x,e.p.at(-1)[1]-b.z)>.05) o.push("ends of "+e.id); if(a&&abs(e.h[0]-a.y)>.02||b&&abs(e.h.at(-1)-b.y)>.02) o.push("height at an end of "+e.id); }
   for(const n of S.nodes.values()){ if(!arms(n.id)?.length) o.push("lonely node "+n.id); for(const id of arms(n.id)||[]) if(!S.edges.has(id)) o.push("arm "+id+" is gone"); }
   const E = [...S.edges.values()]; for(let i=0;i<E.length;i++) for(let j=0;j<i;j++){ const a = E[i], b = E[j]; for(const h of meetings({p:a.p,L:a.L},b)){ const y = on(a,h.s)[4]; if(abs(y-h.y)>=CLEAR-.25) continue; if([a.a,a.b].some(k => (k===b.a||k===b.b)&&hypot(node(k).x-h.x,node(k).z-h.z)<1)) continue; o.push("roads "+a.id+" and "+b.id+" cross without a junction at "+[h.x,h.z].map(rint)); } } return o; }`);
+const more = end => readdirSync("src/play/more").filter(f => f.endsWith(end)).sort().map(f => "src/play/more/" + f);
 // The texts, without the rest of the game
-const words = () => new Function(`const LANGS = Object.fromEntries("en ja zh-Hans zh-Hant ko es fr de pt".split(" ").map(k => [k,k])), abs = Math.abs, rint = Math.round; let lang = "en"; ${readFileSync("src/play/lang.js", "utf8")}\n${readFileSync("src/play/text.js", "utf8")}\nreturn {WORDS, MORE, SINGLE, say:(l, k, v) => { lang = l; return say(k,v); }};`)();
+const words = () => new Function(`const LANGS = Object.fromEntries("en ja zh-Hans zh-Hant ko es fr de pt".split(" ").map(k => [k,k])), abs = Math.abs, rint = Math.round; let lang = "en"; ${readFileSync("src/play/lang.js", "utf8")}\n${readFileSync("src/play/text.js", "utf8")}\n${more(".words.js").map(f => readFileSync(f, "utf8")).join("\n")}\nreturn {WORDS, MORE, SINGLE, say:(l, k, v) => { lang = l; return say(k,v); }};`)();
 const count = () => JSON.parse(G("JSON.stringify([S.nodes.size,S.edges.size])")), sound = () => assert.deepEqual(G("faults()"), []);
 
 test("a straight road has its length and its price", () => { G("field()"); const r = G("road(0,0,100,0)"); assert.ok(r.ok); assert.equal(r.cost, 1400); assert.deepEqual(count(), [2, 1]); assert.ok(Math.abs(G("[...S.edges.values()][0].len") - 100) < .01); sound(); });
@@ -298,6 +299,12 @@ test("every language has every text, with the same places for numbers and names"
   assert.equal(say("en", "nPlots", {n: 1}), "1 plot"); assert.equal(say("en", "nPlots", {n: 21}), "21 plots"); assert.equal(say("es", "k_road_", {}), "k_road_"); assert.equal(say("de", "joins", {n: "1"}), "1 Kreuzung"); assert.equal(say("fr", "nPlots", {n: "2 001"}), "2 001 parcelles"); assert.ok(SINGLE.en);
 });
 test("every text of the game is there once", () => {
-  const words = readFileSync("src/play/text.js", "utf8"), keys = [...words.matchAll(/(?:^|[ ,{\n])([A-Za-z_][A-Za-z_0-9]*):\["/g)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); const used = new Set(), heads = new Set();
-  for(const f of readdirSync("src/play")) if(f !== "text.js") for(const m of readFileSync("src/play/" + f, "utf8").matchAll(/say\("([A-Za-z_0-9]+)"(\+)?/g)) (m[2] ? heads : used).add(m[1]); assert.deepEqual([...used].filter(k => !keys.includes(k)), []); assert.deepEqual([...heads].filter(h => !keys.some(k => k.startsWith(h))), []);
+  const words = ["src/play/text.js", ...more(".words.js")].map(f => readFileSync(f, "utf8")).join("\n"), keys = [...words.matchAll(/(?:^|[ ,{\n])([A-Za-z_][A-Za-z_0-9]*):\["/g)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); const used = new Set(), heads = new Set();
+  for(const f of [...readdirSync("src/play").filter(f => f.endsWith(".js") && f !== "text.js").map(f => "src/play/" + f), ...more(".js").filter(f => !f.endsWith(".words.js"))]) for(const m of readFileSync(f, "utf8").matchAll(/say\("([A-Za-z_0-9]+)"(\+)?/g)) (m[2] ? heads : used).add(m[1]); assert.deepEqual([...used].filter(k => !keys.includes(k)), []); assert.deepEqual([...heads].filter(h => !keys.some(k => k.startsWith(h))), []);
+});
+test("a system of its own keeps its state in the town, begins anew where there is none, and never makes a town unreadable", () => {
+  G(`newTown({seed:5}); system({k:"zz",fresh:() => ({v:1,n:0}),hour(){ its("zz").n++; },month(){ its("zz").m = S.tick; },mend(d){ if(d.x.zz&&!Number.isSafeInteger(d.x.zz.n)) throw Error("no"); },sum(o){ o.zz = its("zz").n; }})`);
+  G("for(let i=0;i<DAY;i++) tick()"); assert.equal(G("its('zz').n"), 24); assert.ok(G("its('zz').m") > 0); const d = G("packed()"); assert.equal(G(`(r => { unpack(r.d); return its("zz").n; })(verify(${d}))`), 24); assert.equal(G("outcome().zz"), 24);
+  assert.deepEqual(G(`(d => { d.x.zz.n = "x"; d.x.other = {a:1}; const r = verify(d); return [r.ok,r.d.x.zz,r.d.x.other.a]; })(${d})`), [true, undefined, 1]); assert.ok(G(`(d => { delete d.x; const r = verify(d); return r.ok&&Object.keys(r.d.x).length===0; })(${d})`));
+  assert.equal(G("gain('nothing',1)"), 1); G("SYS.splice(SYS.findIndex(s => s.k==='zz'),1)");
 });

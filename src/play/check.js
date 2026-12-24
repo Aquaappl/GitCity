@@ -30,9 +30,10 @@ function look_(d){
   d.felled = d.felled.filter(i => int(i)&&i>=0&&i<WOOD*WOOD);
   const day = m => m&&typeof m==="object"&&int(m.made,m.done,m.lost,m.none,m.foot,m.stood)&&fin(m.ran)&&Array.isArray(m.time)&&m.time.every(v => fin(v)); d.move = {last:day(d.move?.last)?d.move.last:null,now:day(d.move?.now)?d.move.now:fresh_()}; d.books = d.books.filter(b => b&&int(...Object.values(b))); for(const k in m) if(!int(m[k])) return bad("damaged"); if(typeof m!=="object") return bad("damaged");
   if(!Array.isArray(d.start)||!at(...d.start)) d.start = d.nodes[0]?[d.nodes[0].x,d.nodes[0].z]:[0,0]; d.side = d.side===-1?-1:1; d.style = ["mix","e","j","u"].includes(d.style)?d.style:"mix"; d.guide = int(d.guide)?d.guide:-1; d.turn = int(d.turn)&&d.turn>=0?d.turn:0; for(const k in d.tax) d.tax[k] = clamp(d.tax[k],0,30); for(const k in d) if(!KNOWN.includes(k)) delete d[k];
+  if(!d.x||typeof d.x!=="object"||Array.isArray(d.x)) d.x = {}; for(const s of SYS) if(s.mend) try{ s.mend(d); }catch(e){ delete d.x[s.k]; }   // a system never makes a town unreadable: it begins anew
   d.name = typeof d.name!=="string"?"":String(d.name||"").slice(0,60); return {ok:true,d};
 }
-const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","bat","calls","soon","care","air","worth","parts","loans","story","goals","stops","lines","wait","trains","scene","own","climate","grace","waiting","tax","turn","books","side","guide","style","month","start"];
+const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","bat","calls","soon","care","air","worth","parts","loans","story","goals","stops","lines","wait","trains","x","scene","own","climate","grace","waiting","tax","turn","books","side","guide","style","month","start"];
 const usable = l => Object.hasOwn(USES,l.use);
 // Older towns are brought up to the present form, one version after the other
 const STEPS = {};

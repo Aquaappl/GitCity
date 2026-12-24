@@ -1,0 +1,12 @@
+// ───────── Systems of their own ─────────
+// src/play/more/ holds one system a group of files, so that each can be read, tested and left out by itself: NAME.js has the rules (no THREE, no page), NAME.words.js the texts in all languages, NAME.ui.js what is seen. build.mjs finds them; nothing has to be listed.
+// A system calls system({k,fresh,mend,six,hour,day,month,sum}):
+// k: its name and the place of what it saves, S.x[k]; fresh(): that state in a new town or in one from before the system existed; mend(d): sets right what a file says, d is the whole saved town
+// hour, six (every six hours), day (three in the morning), month (midnight, before the books are closed): called with nothing; sum(o): adds its figures to outcome() in whatif.js
+const SYS = [], system = o => { SYS.push(o); SYS.sort((a,b) => a.k<b.k?-1:1); };
+const its = k => { const s = S.x ||= {}; return s[k] ??= SYS.find(q => q.k===k).fresh(); };
+const every_ = what => { for(const s of SYS) s[what]?.(); };
+// Numbers of the rules that systems may change: GAINS[name] is a list of functions that answer a factor. gain("pay",l) is 1 as long as nobody has something to say
+const GAINS = {}, onGain = (name,f) => (GAINS[name] ||= []).push(f), gain = (name,...a) => { let v = 1; for(const f of GAINS[name]||[]) v *= f(...a); return v; };
+// The same for sums of money a month: BILLS add lines to monthly(), in cents
+const BILLS = [];

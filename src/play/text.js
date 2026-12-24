@@ -83,3 +83,6 @@ const SINGLE = {en:{plots:"plot",residents:"resident",buildings:"building",junct
 const say = (k,v) => { const r = WORDS[k]; let s = r?(lang==="ja"?r[1]:MORE[lang]?.[k])??r[0]:k; for(const q in v) s = s.replaceAll(`{${q}}`,v[q]); const one = v&&SINGLE[lang]; return one?s.replace(/(?<![\d.,\u202f\u00a0])1 (\p{L}+)/gu,(m,w) => one[w]?"1 "+one[w]:m):s; };
 const nf = (n,d=0) => n.toLocaleString(lang,{maximumFractionDigits:d,minimumFractionDigits:d}), cash = n => (n<0?"−":"")+"$"+nf(abs(rint(n)));
 const METRES = 3;                         // of one unit
+
+// Texts of a system (more/NAME.words.js). A row: English, Japanese, 简体, 繁體, 한국어, Español, Français, Deutsch, Português
+const words = rows => { for(const k in rows){ const r = rows[k]; WORDS[k] = r.slice(0,2); ["zh-Hans","zh-Hant","ko","es","fr","de","pt"].forEach((id,i) => { MORE[id][k] = r[i+2]; }); } };

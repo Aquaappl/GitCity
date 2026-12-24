@@ -1,4 +1,6 @@
 // ───────── What if, on the page ─────────
+// How a system writes its figure in the table: TOLD.name = v => text. The name in words is tr_name, whether more is better stands in BETTER
+const TOLD = {};
 // While something is tried out the clock stands, and the saved town stays the one from before
 let trial = null;                           // {base: the town before, card, cam, res: [before,after], days, run}
 async function startTrial(){
@@ -9,7 +11,7 @@ function drawTrial(){
   const T_ = trial; if(!T_){ P.trial.hidden = true; return; } P.trial.hidden = false; const go = n => el("button",{className:"main",textContent:say("tr_run",{n}),on:() => compare(n)});
   if(T_.run){ const bar_ = el("progress",{max:1,value:T_.run.at,"aria-label":say("tr_busy")}); T_.run.bar = bar_; P.trial.replaceChildren(el("b",{textContent:say("tr_busy")}),bar_,el("button",{textContent:say("tr_stop"),on:() => { T_.run.stop = true; }})); return; }
   if(!T_.res){ P.trial.replaceChildren(el("b",{textContent:say("tr_title")}),el("p",{textContent:say("tr_about")}),el("div",{className:"row"},go(3),go(12),el("button",{textContent:say("tr_back"),on:() => backTo()}))); return; }
-  const [a,b] = T_.res, F_ = {pop:nf,money:cash,net:v => (v>=0?"+":"")+cash(v),mid:v => say("tr_min",{n:nf(v)}),slow:v => say("tr_min",{n:nf(v)}),cars:nf,stuck:nf,noise:v => nf(v)+"%",value:v => nf(v,1),trouble:nf};
+  const [a,b] = T_.res, F_ = {pop:nf,money:cash,net:v => (v>=0?"+":"")+cash(v),mid:v => say("tr_min",{n:nf(v)}),slow:v => say("tr_min",{n:nf(v)}),cars:nf,stuck:nf,noise:v => nf(v)+"%",value:v => nf(v,1),trouble:nf,...TOLD};
   P.trial.replaceChildren(el("b",{textContent:say("tr_after",{n:T_.days})}),el("table",{},el("tr",{},el("th"),...["tr_before","tr_with","tr_diff"].map(k => el("th",{scope:"col",textContent:say(k)}))),...Object.keys(BETTER).filter(k => !free()||k!=="money"&&k!=="net").map(k => { const d = rint((b[k]-a[k])*10)/10, w = BETTER[k]*sign_(d*10); return el("tr",{},el("th",{scope:"row",textContent:say("tr_"+k)}),el("td",{textContent:F_[k](a[k])}),el("td",{textContent:F_[k](b[k])}),el("td",{className:w>0?"good":w<0?"bad":"",textContent:d?(d>0?"+":"−")+nf(abs(d),abs(d)<10&&d%1?1:0):"±0"})); })),
     el("p",{className:"dim",textContent:say("tr_note")}),el("div",{className:"row"},el("button",{className:"main",textContent:say("tr_keep"),on:keepTrial}),el("button",{textContent:say("tr_more"),on:() => { T_.res = null; drawTrial(); }}),el("button",{textContent:say("tr_back"),on:() => backTo()}))); }
 async function compare(months){

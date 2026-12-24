@@ -20,14 +20,14 @@ function careTick(){
   if(free()) return; const out = vansOut(); if(S.tick%60===0){ for(const s of [...stations("waste"),null]) for(let i=s?CARE[s.b.k].vans:1;i--;){ if((out.get("waste"+(s?s.id:0))||0)>i) continue; const from = s||{x:S.start[0],z:S.start[1]}, l = nextWaste(from.x,from.z); if(!l) break; if(!sendVan("waste",s?s.id:0,l.id,s?s.id:0,{load:0})) break; } }
   const coming = new Set([...S.cars.values(),...S.queue].filter(c => c.call).map(c => c.call)); for(const c of [...S.calls]){ const l = lot(c.lot); if(!l?.b){ S.calls.splice(S.calls.indexOf(c),1); continue; } if(c.st===1&&!coming.has(c.id)) c.st = 0; if(c.st===0&&l.e&&S.tick-c.t>=(c.next||0)){ const s = nearestFree(c.k,l,out); if(s&&sendVan(c.k,s.id,l.id,s.id,{call:c.id})){ c.st = 1; c.base = s.id; out.set(c.k+s.id,(out.get(c.k+s.id)||0)+1); } else c.next = S.tick-c.t+90; }
     if(c.k==="fire"){ if(c.st<2){ l.b.fire = min(100,(l.b.fire||0)+2.6); if(l.b.fire>=100){ S.care.burnt++; S.calls.splice(S.calls.indexOf(c),1); const was = {id:l.id,k:l.b.k,era:l.b.era}; empty(l); l.b = null; if(USES[l.use].hand) dropLot(l.id); touch("l",l.x,l.z,l.w+4); D.count++; D.homes = D.shops = null; startTraffic(true); event("burnt",was); } } else if(S.tick-c.at>110){ delete l.b.fire; leave1(c,l); } }
-    else if(c.st===2&&S.tick-c.at>50) leave1(c,l); else if(c.st<2&&S.tick-c.t>2300){ S.care.dead++; leave_(l,1); S.calls.splice(S.calls.indexOf(c),1); } }
+    else if(c.st===2&&S.tick-c.at>50) leave1(c,l); else if(c.st<2&&S.tick-c.t>2300){ S.care.dead++; event("late",c); leave_(l,1); S.calls.splice(S.calls.indexOf(c),1); } }
 }
 // A van is done at a place and goes home
 function leave1(c,l){ S.calls.splice(S.calls.indexOf(c),1); sendVan(c.k,l.id,c.base&&lot(c.base)?.b?c.base:0,c.base,{home:1}); }
 const note1 = (l,v) => { l.push(v); if(l.length>40) l.shift(); };
 // A van has arrived. Answers whether it was one
 function vanDone(c){
-  if(!isVan(c)) return false; if(c.home||!c.to) return true; const l = lot(c.to); if(!l?.b) return true; if(c.call){ const q = S.calls.find(q => q.id===c.call); if(q){ q.st = 2; q.at = S.tick; note1(S.care[q.k],rint((S.tick-q.t)/12)); } else sendVan(c.k,l.id,c.base,c.base,{home:1}); return true; }
+  if(!isVan(c)) return false; if(c.home||!c.to) return true; const l = lot(c.to); if(!l?.b) return true; if(c.call){ const q = S.calls.find(q => q.id===c.call); if(q){ q.st = 2; q.at = S.tick; note1(S.care[q.k],rint((S.tick-q.t)/12)); event("came",q); } else sendVan(c.k,l.id,c.base,c.base,{home:1}); return true; }
   let load = c.load||0; for(const o of S.lots.values()) if(o.e===l.e&&up(o)&&o.b.g&&abs(o.s-l.s)<16){ const n = min(o.b.g,LOAD-load); o.b.g -= n; load += n; S.care.waste += n; if(!c.base) S.care.bill += n; if(o.b.g<filth(o)*2.4+4) delete o.b.bad.waste; if(load>=LOAD) break; } const next = load<LOAD*.92&&nextWaste(l.x,l.z); if(next&&sendVan("waste",l.id,next.id,c.base,{load})) return true; sendVan("waste",l.id,c.base&&lot(c.base)?.b?c.base:0,c.base,{home:1,load}); return true;
 }
 // Once an hour: waste grows. Once a day: fires, illness, school places
@@ -52,6 +52,6 @@ function stroll(c){
   const T = c.st, v = paceOf(c)*.7, g = placeOf(c.to); if(T[5]>0){ T[5]--; return; } const d = hypot(T[2]-T[0],T[3]-T[1]); if(d>v){ T[0] += (T[2]-T[0])/d*v; T[1] += (T[3]-T[1])/d*v; return; }
   if(g&&T[4]>0){ if(c.way.length<14) c.way.push([T[2],T[3]]); T[4]--; T[5] = rint(30+rand()*170); const p = nextStep(c); if(p){ T[2] = p[0]; T[3] = p[1]; } else T[4] = 0; return; }
   const p = c.way.pop(); if(p&&openTo(T[2],T[3],...p)){ T[2] = p[0]; T[3] = p[1]; T[4] = 0; return; }
-  S.walks.delete(c.id); S.move.now.done++; S.care.visits += c.n; const H = lot(c.from); if(g&&H?.b){ const f = footRoute(g,H); if(f) setWalk(g,H,c.n,"home",f); }
+  S.walks.delete(c.id); S.move.now.done++; S.care.visits += c.n; event("trip",c); const H = lot(c.from); if(g&&H?.b){ const f = footRoute(g,H); if(f) setWalk(g,H,c.n,"home",f); }
 }
 const EVENTS = []; const event = (k,l) => { for(const f of EVENTS) f(k,l); };
