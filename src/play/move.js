@@ -26,7 +26,7 @@ const sign_ = v => v>.15?1:v<-.15?-1:0;
 function meet(a,b){ const k = a.key+"|"+b.key; let m = D.meets.get(k); if(m!==undefined) return m; m = -1; for(let i=0;i<=8;i++) for(let j=0;j<=8;j++) if(hypot(a.p[i][0]-b.p[j][0],a.p[i][1]-b.p[j][1])<1.25){ m = max(m,a.L[i]); break; } D.meets.set(k,m); return m; }
 
 // ── Lights: roads on the same line go together
-const LIGHT = 230, AMBER = 20;
+const LIGHT = 300, AMBER = 20;
 // Four households in ten have no car of their own. They take a bus where one goes; without one they ride along with somebody, as before
 const ownsCar = l => hash(l.id,81)>.4;
 const target_ = c => c.k==="bus"?c.stop?stopPlace(c.stop):0:c.to?lot(c.to):0;
@@ -98,13 +98,14 @@ const rankOf = (c,t,kind) => (kind==="light"?0:node(t.n).main?isMain(node(t.n),a
 function driveCars(){
   if(!S.cars.size) return; const now = S.move.now; for(const c of S.cars.values()){
     if(c.u>=0){ const t = turnOf(c.r[c.i],c.l,c.r[c.i+1],c.out), r2 = c.r[c.i+1], L = D.lanes.get(laneKey(r2,c.out)), b = L?.at(-1), s0 = backOf(edge(abs(r2)),startOf(r2)); let lim = b?b.s-long(b)/2-long(c)/2-GAP*.6-s0+t.len-c.u:1e9; for(const o of D.inside.get(t.n)) if(o!==c&&o.u>c.u&&o.r[o.i]===c.r[c.i]&&o.r[o.i+1]===r2&&o.l===c.l) lim = min(lim,o.u-long(o)/2-long(c)/2-GAP*.6-c.u);
-      const v = min(topSpeed(edge(abs(r2)))*1,t.v*(1),c.v+.012,max(0,lim*.5)); c.v = max(0,v); c.u += c.v; now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
+      const v = min(topSpeed(edge(abs(r2)))*1,t.v*(1),c.v+.016,max(0,lim*.5)); c.v = max(0,v); c.u += c.v; now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
       if(c.u>=t.len){ hold(c,-1); D.inside.get(t.n).delete(c); passed(c); c.i++; c.s = s0+c.u-t.len; c.l = c.out; c.u = -1; c.go = 0; c.w = 0; c.at = S.tick; if(!L) D.lanes.set(laneKey(r2,c.l),[c]); else L.push(c); } continue; }
     const r = c.r[c.i], e = edge(abs(r)), L = D.lanes.get(laneKey(r,c.l)), k = L.indexOf(c), f = L[k-1], half = long(c)/2; if(c.p>0){ c.p--; c.v = 0; continue; } if(c.p<0){ if(++c.p===0) arrive(c); continue; }
     if(c.dw>0){ c.v = 0; if(--c.dw===0&&!nextLeg(c)){ D.lanes.get(laneKey(r,c.l)).splice(k,1); S.cars.delete(c.id); S.move.now.lost += c.load.length; } continue; }
     const last_ = c.i===c.r.length-1, to = target_(c)&&(c.k!=="bus"||last_)&&target_(c); let stop = 1e9; if(to&&to.e===e.id) stop = (r>0?to.s:e.len-to.s); else if(last_) stop = c.to||c.stop?e.len*.5:e.len-1; let lim = stop-c.s, line = 1e9; if(f) lim = min(lim,f.s-long(f)/2-half-GAP-c.s);
-    if(!last_&&!(to&&to.e===e.id)){ line = lineAt(r)-half-c.s; if(!c.go&&!f&&line<LOOK&&ask_(c)){ c.go = 1; hold(c,1); const id = endOf(r); let I = D.inside.get(id); if(!I) D.inside.set(id,I = new Set()); I.add(c); } if(!c.go) lim = min(lim,max(line,0)); } lim = min(lim,barrier(r,c.s+half,long(c),f?f.s-long(f)/2:c.go?1e9:lineAt(r),f?f.v<.06:!c.go));
-    const top = topSpeed(e)*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.011,lim<=0?0:Math.sqrt(2*.016*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
+    if(!last_&&!(to&&to.e===e.id)){ line = lineAt(r)-half-c.s; if(!c.go&&(!f||f.go)&&line<LOOK&&ask_(c)){     // the next one follows as soon as the first has its way
+       c.go = 1; hold(c,1); const id = endOf(r); let I = D.inside.get(id); if(!I) D.inside.set(id,I = new Set()); I.add(c); } if(!c.go) lim = min(lim,max(line,0)); } lim = min(lim,barrier(r,c.s+half,long(c),f?f.s-long(f)/2:c.go?1e9:lineAt(r),f?f.v<.06:!c.go));
+    const top = topSpeed(e)*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.016,lim<=0?0:Math.sqrt(2*.016*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
     if(stop-c.s<.12){ if(c.k==="bus"&&c.stop){ passed(c); c.at = S.tick; c.v = 0; atStop(c); c.dw = 34+min(40,c.load.length*2); } else if(!c.to) { D.lanes.get(laneKey(r,c.l)).splice(k,1); finish(c); } else { c.p = -PULL; c.v = 0; } continue; }
     if(c.go&&c.s>=e.len-backOf(e,endOf(r))){ c.u = c.s-(e.len-backOf(e,endOf(r))); L.splice(k,1); continue; }
     if(c.w>=200&&c.w%200===0) reroute(c); }

@@ -37,10 +37,12 @@ const hourly = () => { if(D.isleAt!==D.ver){ D.isle = null; D.isleAt = D.ver; } 
 // ── Building sites
 function start(l,v){ const lv = USES[l.use].lv; v = clamp(v,lv[0],lv[1]); let k = null; for(;v>=1&&!(k = pickKind(l.use,l.size,v,rand()));v--); if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; fellPlot(l); touch("l",l.x,l.z,l.w); D.count++; return true; }
 const stage = (l,t) => floor(clamp((t-l.b.from)/(l.b.done-l.b.from),0,.999)*5);   // of a building site
+// Nobody starts to build where somebody is just taking a walk
+const trodden = l => { for(const c of S.walks.values()) if(c.st&&!openLine(c.st[0],c.st[1],c.st[2],c.st[3],l)) return true; return false; }, openLine = (x,z,X,Z,l) => { const c = cos(l.rot), s = sin(l.rot), n = max(1,ceil(hypot(X-x,Z-z)/1.5)); for(let i=0;i<=n;i++){ const u = lerp(x,X,i/n)-l.x, v = lerp(z,Z,i/n)-l.z; if(abs(c*u-s*v)<l.w/2&&abs(s*u+c*v)<l.d/2) return false; } return true; };
 function grow(){
   if(free()&&S.opts.grow===false) return;
   const T = D.sum, W_ = D.want; for(const of of ["home","shop","work","office"]){ let n = W_[of].n; if(n<(of==="home"?3:2)||!T.empty[of]) continue; const list = [...S.lots.values()].filter(l => !l.b&&l.e&&USES[l.use]?.of===of&&D.link.has(edge(l.e)?.a)); if(!list.length) continue;
-    for(let i=0;i<1+floor(T.pop/500)&&n>2&&list.length;i++){ const l = list.splice(floor(rand()*list.length),1)[0], big = floor(sqrt_(T.pop/350)), lv = USES[l.use].lv; start(l,partOf(l.x,l.z)?.rules.low?min(2,lv[0]):lv[0]+floor(rand()*(1+min(big,lv[1]-lv[0])))); n -= isHome(l)?roomFor(l.use,l.size,l.b?.v||1):jobsIn(l.use,l.size,l.b?.v||1); } }
+    for(let i=0;i<1+floor(T.pop/500)&&n>2&&list.length;i++){ const l = list.splice(floor(rand()*list.length),1)[0], big = floor(sqrt_(T.pop/350)), lv = USES[l.use].lv; if(trodden(l)) continue; start(l,partOf(l.x,l.z)?.rules.low?min(2,lv[0]):lv[0]+floor(rand()*(1+min(big,lv[1]-lv[0])))); n -= isHome(l)?roomFor(l.use,l.size,l.b?.v||1):jobsIn(l.use,l.size,l.b?.v||1); } }
 }
 const sqrt_ = v => Math.sqrt(max(0,v));
 // ── Moving in, and out where life has become impossible
