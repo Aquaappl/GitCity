@@ -21,7 +21,7 @@ test("a road from the middle of another one makes a T, from its end none", () =>
 test("the preview and the road are the same", () => { G("field(); road(0,-50,0,50)"); const p = G("look(-60,-20,60,30,'street',[0,-60])"), r = G("road(-60,-20,60,30,'street',[0,-60])"); assert.ok(p.ok, p.err); assert.equal(p.cost, r.cost); assert.equal(p.pieces.length, r.edges.length); p.pieces.forEach((w, i) => assert.ok(Math.abs(w.l.len - G(`edge(${r.edges[i]}).len`)) < .1)); sound(); });
 test("what cannot be built says why and changes nothing", () => {
   G("field(); road(-50,0,50,0)"); const before = G("JSON.stringify([S.next,S.money,S.rng,[...S.edges.values()].map(pickEdge)])");
-  for(const [q, err] of [["0,20,3,20", "short"], ["-50,2.6,50,2.6", "beside"], ["-50,0,50,8", "angle"], ["0,0,240,0,'street'", "edge"], ["0,30,40,30,'avenue',[20,90]", "bend"]]){ assert.equal(G(`look(${q})`).err, err, q); assert.equal(G(`road(${q})`).err, err); }
+  for(const [q, err] of [["0,20,3,20", "short"], ["-50,3.72,50,3.72", "beside"], ["-50,0,50,8", "angle"], ["0,0,240,0,'street'", "edge"], ["0,30,40,30,'avenue',[20,90]", "bend"]]){ assert.equal(G(`look(${q})`).err, err, q); assert.equal(G(`road(${q})`).err, err); }
   assert.equal(G("JSON.stringify([S.next,S.money,S.rng,[...S.edges.values()].map(pickEdge)])"), before);
 });
 test("a road that is high enough passes over, one in between is refused", () => {
