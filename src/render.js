@@ -139,6 +139,12 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
       return mix(wl*(step(.12,up)*.5+.5),g,on)*(1.-.32*q.z/D);}`)
   .replace("#include <color_fragment>",`#include <color_fragment>
     float win=0.;vec3 em=vec3(0.);float st=floor(vS.y+.5);
+    // 143: a shipping container, 144: a hedge, 145: a wooden case with a frame
+    if(st>142.5&&st<145.5){float pn=1.-clamp(fwidth(vP.y)*9.-.2,0.,1.);bool sx_=abs(vNn.x)>.5;float pu=sx_?vP.z:vP.x,pl=sx_?vSc.z:vSc.x;vec2 pe=vec2(pl*.5-abs(pu),min(vP.y,vSc.y-vP.y));
+      if(st<143.5){float rb=.5+.5*cos(pu*52.);if(vNn.y>.5)rb=.5+.5*cos(vP.z*52.);float dr=!sx_&&vNn.y<.5?1.:0.;diffuseColor.rgb*=.8+.2*mix(.6,mix(rb,max(step(abs(abs(pu)-.12),.012),.55),dr),pn);diffuseColor.rgb*=1.-.35*pn*step(min(pe.x,pe.y),.035)*step(vNn.y,.5);diffuseColor.rgb*=.82+.3*nn(vec2(pu*2.+vS.x*30.,vP.y*3.));}
+      else if(st<144.5){vec2 hq=vNn.y>.5?vP.xz:vec2(pu,vP.y);float a=nn(hq*13.+vS.x*20.),b=nn(hq*34.+3.);if(vNn.y<.5&&vSc.y-vP.y<.075*nn(vec2(pu*11.+vS.x*9.,1.))*pn)discard;diffuseColor.rgb=mix(vec3(.045,.07,.022),vec3(.15,.2,.06),a*.55+b*.45)*mix(.7,1.15,vP.y/vSc.y)*(vNn.y>.5?1.2:1.);}
+      else{float pk=step(.9,fract((vNn.y>.5?vP.x:vP.y)*9.)),fr=step(min(pe.x,pe.y),.055);diffuseColor.rgb*=.8+.25*nn(vec2(pu*3.,floor(vP.y*9.)*7.+vS.x*9.));if(vNn.y<.5)diffuseColor.rgb*=1.+pn*(.18*fr-.3*pk*(1.-fr)-.25*step(abs(min(pe.x,pe.y)-.06),.008));else diffuseColor.rgb*=1.-.3*pn*pk;}
+      st=0.;}
     // 142: a crate of slats, full of fruit
     if(st>141.5&&st<142.5){float cn=1.-clamp(fwidth(vP.x)*24.-.3,0.,1.);if(vNn.y>.5){vec2 g=vP.xz*17.+vec2(step(.5,fract(vP.z*8.5))*.5,0.),b=fract(g)-.5;float hh=h3(vec3(floor(g),vS.x*40.)),d=length(b);float fk=fract(vS.x*7.3);vec3 fr=fk<.22?vec3(.42,.05,.03):fk<.42?vec3(.6,.24,.03):fk<.6?vec3(.13,.24,.04):fk<.78?vec3(.55,.42,.06):vec3(.3,.13,.06);vec2 e=vSc.xz*.5-abs(vP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(fr*.6,fr*(1.25-1.5*d)*(.75+.5*hh),cn),step(.025,min(e.x,e.y)));}else diffuseColor.rgb*=1.-.55*cn*step(.72,fract(vP.y*11.));st=0.;}
     // 140: a railing of bars, 141: one of glass. Between the bars there is nothing

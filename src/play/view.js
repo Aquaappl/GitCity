@@ -17,7 +17,7 @@ class Paving{
 
 function openView(){
   const C = enlarge({...CITY.plains(),clim:S.climate||MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map(),lit:new Map()};
+  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map(),lit:new Map(),near:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
   V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
@@ -95,7 +95,7 @@ function drawSeason(){
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
 let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){
-  nightfall();
+  nightfall(); nearby();
   for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"&&what!=="w") wait.g.add(k); if(what!=="s"&&what!=="t") wait.w.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
   const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround],[wait.w,makeWoods]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
@@ -119,9 +119,14 @@ function site(l,F){
   if(f>3){ const h = f*1.1+4, x = l.w*.42, z = -l.d*.38; B(x,0,z,.28,h,.28,"#d9a62e"); B(x-l.w*.32,h,z,l.w*1.05,.2,.2,"#d9a62e"); B(x+l.w*.17,h-.5,z,.5,.5,.4,"#7c7f80"); B(x-l.w*.6,h-2.2,z,.04,2.2,.04,"#30363a"); }
 }
 function makeLots(i,j){
-  const id = i*99+j, s = shelves(), g = new THREE.Group(); free_(V.lots.get(id)); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
-  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else drawPlot(l,s.F); } bake(g,s.got); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
+  const id = i*99+j, s = shelves(), n_ = shelves(), g = new THREE.Group(), count_ = () => Object.fromEntries(Object.entries(s.got).map(([k,q]) => [k,q[1].length])); free_(V.lots.get(id)); V.near.delete(id); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else { const was = count_(); drawPlot(l,s.F); if(S.tick>=l.b.done&&l.use!=="green"&&l.size!=="M"){ n_.F.C = s.F.C; n_.F.use(); n_.F.y = l.y-.02; n_.F.dark = 0; dress(l,n_.F,piecesOf(l,s.got,was)); } } } bake(g,s.got); V.near.set(id,{got:n_.got,g:null,to:g,x:(i+.5)*BLOCK-SIZE,z:(j+.5)*BLOCK-SIZE}); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
 }
+// What was put down for a plot since the lists had these lengths, as [x,y,z,turn,width,height,depth]
+function piecesOf(l,got,was){ const o = []; for(const k in got){ const q = got[k][1], tree = k.endsWith("lotTrees"), auto = k.startsWith("auto_"); if(k.endsWith("roofs")||k.endsWith("hips")||k.endsWith("east")||k.endsWith("squares")) continue; for(let i=was[k]||0;i<q.length;i++) o.push(tree?[q[i][0],l.y,q[i][2],0,.36,1,.36]:auto?[q[i][0],l.y,q[i][2],q[i][3],.95,.7,1.9]:q[i]); } return o; }
+// Small things are made when the camera comes near for the first time, and hidden when it goes
+const NEAR_ = 130;
+function nearby(){ const c = camera.position, far = quality?NEAR_:NEAR_*.55; for(const n of V.near.values()){ const d = hypot(max(0,abs(c.x-n.x)-BLOCK/2),max(0,abs(c.z-n.z)-BLOCK/2),c.y); if(!n.g){ if(d>far) continue; n.g = new THREE.Group(); bake(n.g,n.got); n.got = null; n.to.add(n.g); dirty = true; return; } const v = d<far*(n.g.visible?1.12:1); if(v!==n.g.visible){ n.g.visible = v; dirty = true; } } }
 // Lists that take the pieces buildLot() puts down, and the meshes made of them
 function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
   F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += F.dark; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use();
