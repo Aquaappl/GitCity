@@ -33,7 +33,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 - Every order has a plan (`planRoad`) that the preview shows and that building runs through again. An order that fails changes nothing.
 - Time runs in fixed ticks. Chance in the rules comes from `rand()`, whose state is saved; `hash()` is for looks only.
 - Undo puts back what an order changed, also after the clock has moved on: see `order()` and `undo()`. A new kind of saved thing that orders change belongs into `KEEP` there.
-- Traffic must never lock up. `crowd()` says how many people one car stands for; run `play.test.mjs` after any change to `move.js`, it contains towns that did lock up once.
+- Traffic must never lock up. `crowd()` says how many people one car stands for; run `play.test.mjs` after any change to `move.js`, it contains towns that did lock up once. Whoever has waited longest at a junction (`eldest()`) gives way to nobody; there may be only one such car, or two wait for each other.
 - `GEAR` in `supply.js` says what a building of the catalogue does. Buildings only the game has are drawn in `own.js` with the landmark kit. `maps.js` colours the town by a map and lists what is wrong.
 - `traffic.js` holds what is seen of it: following somebody, the panel of a junction, traffic maps, the tool for bus lines. Give a text of the game a name no other text has; a test looks for doubles.
 - `adopt.js` makes a town for the game out of the one on the page. It only reads that one. Its land is saved with the town (`S.own`), because the generator of GitCity may change. `whatif.js` runs a packed town beside the open one; the result must be exactly what playing it would give. `album.js` keeps pictures in the browser, never in an exported file.

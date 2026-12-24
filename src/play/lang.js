@@ -74,7 +74,7 @@ const MORE = {
     al_about2:"来自固定视点的照片。选择两张并排比较。", al_take:"拍照", al_go:"前往视点", al_here:"改从这里拍", al_moved:"视点已更改", al_every:"自动拍摄", al_never:"从不", al_months:"每 {n} 个月", al_taken:"已拍摄", al_pop:"居民 {n} 人",
     al_pick:"选择两张照片进行比较", al_both:"保存两张并排图", n_aid:"由区域供应 · 还剩 {n} 个月", n_grace:"区域还将供应整个城镇 {n} 个月。请在此之前建好自己的设施。", m_own:"承接自 GitCity", mm_own:"你的城镇的副本", own_about:"也可以从页面上现有的城镇（{n}）继续。原城镇不变，你得到一份副本。",
     own_look:"看看能带来什么", own_sum:"{p} 位居民，{b} 栋建筑，{r} 段道路。", own_left:"未带来：不符合地形或规则的 {b} 栋建筑和 {r} 段道路。", own_fw:"高速公路不会带来。", own_rail:"铁路不会带来。", own_marks:"未带来的地标：{l}。", own_no:"此城镇无法承接。", pause:"暂停",
-    speed:"速度 {n}", home:"全镇视图", freeMode:"自由建造", keys_:"快捷键", keysText:"方向键与 Enter：不用鼠标建造。W A S D：移动视角，Q E：旋转视角。R：旋转建筑。空格：暂停，1 2 3：速度。Ctrl+Z：撤销，Esc：返回。"
+    speed:"速度 {n}", home:"全镇视图", freeMode:"自由建造", realSpeed:"对这台设备来说城镇太大：实际速度 {n}", keys_:"快捷键", keysText:"方向键与 Enter：不用鼠标建造。W A S D：移动视角，Q E：旋转视角。R：旋转建筑。空格：暂停，1 2 3：速度。Ctrl+Z：撤销，Esc：返回。"
   },
   "zh-Hant": {
     title:"建造城鎮", when:"{y} {m}", back:"返回我的城鎮", road:"道路", doze:"拆除", view:"檢視", k_path:"步行道", k_lane:"小巷", k_street:"街道", k_oneway:"單行道", k_avenue:"大道", straight:"直線", curved:"曲線", level:"高度",
@@ -149,7 +149,7 @@ const MORE = {
     al_about2:"來自固定視點的照片。選擇兩張並排比較。", al_take:"拍照", al_go:"前往視點", al_here:"改從這裡拍", al_moved:"視點已更改", al_every:"自動拍攝", al_never:"從不", al_months:"每 {n} 個月", al_taken:"已拍攝", al_pop:"居民 {n} 人",
     al_pick:"選擇兩張照片進行比較", al_both:"儲存兩張並排圖", n_aid:"由區域供應 · 還剩 {n} 個月", n_grace:"區域還將供應整個城鎮 {n} 個月。請在此之前建好自己的設施。", m_own:"承接自 GitCity", mm_own:"你的城鎮的副本", own_about:"也可以從頁面上現有的城鎮（{n}）繼續。原城鎮不變，你得到一份副本。",
     own_look:"看看能帶來什麼", own_sum:"{p} 位居民，{b} 棟建築，{r} 段道路。", own_left:"未帶來：不符合地形或規則的 {b} 棟建築和 {r} 段道路。", own_fw:"高速公路不會帶來。", own_rail:"鐵路不會帶來。", own_marks:"未帶來的地標：{l}。", own_no:"此城鎮無法承接。", pause:"暫停",
-    speed:"速度 {n}", home:"全鎮檢視", freeMode:"自由建造", keys_:"快捷鍵", keysText:"方向鍵與 Enter：不用滑鼠建造。W A S D：移動視角，Q E：旋轉視角。R：旋轉建築。空格：暫停，1 2 3：速度。Ctrl+Z：撤銷，Esc：返回。"
+    speed:"速度 {n}", home:"全鎮檢視", freeMode:"自由建造", realSpeed:"對這臺裝置來說城鎮太大：實際速度 {n}", keys_:"快捷鍵", keysText:"方向鍵與 Enter：不用滑鼠建造。W A S D：移動視角，Q E：旋轉視角。R：旋轉建築。空格：暫停，1 2 3：速度。Ctrl+Z：撤銷，Esc：返回。"
   },
   ko: {
     title:"도시 만들기", when:"{y}년 {m}", back:"내 도시로 돌아가기", road:"도로", doze:"철거", view:"보기", k_path:"보행로", k_lane:"골목길", k_street:"일반 도로", k_oneway:"일방통행로", k_avenue:"대로", straight:"직선", curved:"곡선",
@@ -238,7 +238,8 @@ const MORE = {
     al_every:"자동 촬영", al_never:"안 함", al_months:"{n}개월마다", al_taken:"사진을 찍었습니다", al_pop:"주민 {n}명", al_pick:"비교할 사진 두 장을 고르세요", al_both:"두 장을 나란히 저장", n_aid:"지역에서 공급 · {n}개월",
     n_grace:"지역이 앞으로 {n}개월 동안 도시 전체에 공급합니다. 그 전에 자체 시설을 지으세요.", m_own:"GitCity에서 이어받음", mm_own:"내 도시의 사본", own_about:"또는 지금 페이지에 있는 도시({n})로 이어 갑니다. 원래 도시는 그대로이고 사본으로 플레이합니다.", own_look:"무엇이 따라오는지 보기",
     own_sum:"주민 {p}명, 건물 {b}채, 도로 {r}구간.", own_left:"제외: 지형이나 규칙에 맞지 않는 건물 {b}채와 도로 {r}구간.", own_fw:"고속도로는 따라오지 않습니다.", own_rail:"철도는 따라오지 않습니다.", own_marks:"제외된 명소: {l}.", own_no:"이 도시는 이어받을 수 없습니다.",
-    pause:"일시 정지", speed:"속도 {n}", home:"도시 전체", freeMode:"자유 건설", keys_:"단축키", keysText:"방향키와 Enter: 마우스 없이 건설. W A S D: 시점 이동, Q E: 시점 회전. R: 건물 돌리기. 스페이스: 일시 정지, 1 2 3: 속도. Ctrl+Z: 되돌리기, Esc: 뒤로."
+    pause:"일시 정지", speed:"속도 {n}", home:"도시 전체", freeMode:"자유 건설", realSpeed:"이 기기에는 큰 도시입니다. 실제 속도 {n}", keys_:"단축키",
+    keysText:"방향키와 Enter: 마우스 없이 건설. W A S D: 시점 이동, Q E: 시점 회전. R: 건물 돌리기. 스페이스: 일시 정지, 1 2 3: 속도. Ctrl+Z: 되돌리기, Esc: 뒤로."
   },
   es: {
     title:"Construir una ciudad", when:"{m}, año {y}", back:"Volver a mi ciudad", road:"Vías", doze:"Quitar", view:"Mirar", k_path:"Senda", k_lane:"Callejón", k_street:"Calle",
@@ -383,7 +384,7 @@ const MORE = {
     mm_own:"Una copia de tu ciudad", own_about:"O sigue con la ciudad que está ahora en la página ({n}). Queda como está; recibes una copia para jugar.", own_look:"Ver qué se conserva",
     own_sum:"{p} residentes, {b} edificios, {r} tramos de vía.", own_left:"Se quedan fuera {b} edificios y {r} tramos de vía que no encajan en el terreno o las reglas.",
     own_fw:"Las autopistas no se conservan.", own_rail:"El ferrocarril no se conserva.", own_marks:"Monumentos que se quedan fuera: {l}.", own_no:"Esta ciudad no se puede traer.", pause:"Pausa",
-    speed:"Velocidad {n}", home:"Toda la ciudad", freeMode:"Construcción libre", keys_:"Teclas",
+    speed:"Velocidad {n}", home:"Toda la ciudad", freeMode:"Construcción libre", realSpeed:"La ciudad es grande para este equipo: velocidad real {n}", keys_:"Teclas",
     keysText:"Flechas y Intro: construir sin ratón. W A S D: mover la vista, Q E: girarla. R: girar el edificio. Espacio: pausa, 1 2 3: velocidad. Ctrl+Z: deshacer, Esc: atrás."
   },
   fr: {
@@ -535,7 +536,7 @@ const MORE = {
     own_about:"Ou continuez avec la ville affichée sur la page ({n}). Elle reste telle quelle ; vous jouez avec une copie.", own_look:"Voir ce qui est repris",
     own_sum:"{p} habitants, {b} bâtiments, {r} tronçons de voie.", own_left:"Laissés de côté : {b} bâtiments et {r} tronçons de voie qui ne conviennent pas au terrain ou aux règles.",
     own_fw:"Les autoroutes ne sont pas reprises.", own_rail:"Le chemin de fer n’est pas repris.", own_marks:"Monuments laissés de côté : {l}.", own_no:"Cette ville ne peut pas être reprise.",
-    pause:"Pause", speed:"Vitesse {n}", home:"Toute la ville", freeMode:"Construction libre", keys_:"Touches",
+    pause:"Pause", speed:"Vitesse {n}", home:"Toute la ville", freeMode:"Construction libre", realSpeed:"La ville est grande pour cet appareil : vitesse réelle {n}", keys_:"Touches",
     keysText:"Flèches et Entrée : bâtir sans souris. W A S D : déplacer la vue, Q E : la tourner. R : tourner le bâtiment. Espace : pause, 1 2 3 : vitesse. Ctrl+Z : défaire, Échap : retour."
   },
   de: {
@@ -685,7 +686,7 @@ const MORE = {
     own_about:"Oder mach mit der Stadt weiter, die gerade auf der Seite ist ({n}). Sie bleibt, wie sie ist; du bekommst eine Kopie zum Spielen.", own_look:"Ansehen, was mitkommt",
     own_sum:"{p} Einwohner, {b} Gebäude, {r} Straßenstücke.", own_left:"Bleiben zurück: {b} Gebäude und {r} Straßenstücke, die nicht zu Gelände oder Regeln passen.",
     own_fw:"Autobahnen kommen nicht mit.", own_rail:"Die Eisenbahn kommt nicht mit.", own_marks:"Wahrzeichen, die zurückbleiben: {l}.", own_no:"Diese Stadt kann nicht übernommen werden.", pause:"Pause",
-    speed:"Tempo {n}", home:"Ganze Stadt", freeMode:"Freies Bauen", keys_:"Tasten",
+    speed:"Tempo {n}", home:"Ganze Stadt", freeMode:"Freies Bauen", realSpeed:"Die Stadt ist groß für dieses Gerät: tatsächliches Tempo {n}", keys_:"Tasten",
     keysText:"Pfeile und Eingabe: ohne Maus bauen. W A S D: Blick bewegen, Q E: Blick drehen. R: Gebäude drehen. Leertaste: Pause, 1 2 3: Tempo. Strg+Z: rückgängig, Esc: zurück."
   },
   pt: {
@@ -828,7 +829,7 @@ const MORE = {
     m_own:"Trazida do GitCity", mm_own:"Uma cópia da sua cidade", own_about:"Ou continue com a cidade que está agora na página ({n}). Ela fica como está; você recebe uma cópia para jogar.",
     own_look:"Ver o que vem junto", own_sum:"{p} moradores, {b} edifícios, {r} trechos de via.", own_left:"Ficam de fora: {b} edifícios e {r} trechos de via que não cabem no terreno ou nas regras.",
     own_fw:"As rodovias não vêm junto.", own_rail:"A ferrovia não vem junto.", own_marks:"Marcos que ficam de fora: {l}.", own_no:"Esta cidade não pode ser trazida.", pause:"Pausa",
-    speed:"Velocidade {n}", home:"Cidade inteira", freeMode:"Construção livre", keys_:"Teclas",
+    speed:"Velocidade {n}", home:"Cidade inteira", freeMode:"Construção livre", realSpeed:"A cidade é grande para este aparelho: velocidade real {n}", keys_:"Teclas",
     keysText:"Setas e Enter: construir sem mouse. W A S D: mover a vista, Q E: girá-la. R: girar o edifício. Espaço: pausa, 1 2 3: velocidade. Ctrl+Z: desfazer, Esc: voltar."
   }
 };

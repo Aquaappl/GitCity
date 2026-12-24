@@ -181,9 +181,9 @@ function step(dt,real=dt){
 let prev = 0;
 let game = null;                                            // the town building game while it is open (src/play/)
 const play = o => { if(!game&&!busy){ const g = playGame(); g.open(o); game = g; } };
-function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return; if(game) return game.frame(raw);
+function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev = t; if(raw<=0) return;
   if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
-  step(min(raw,.1),min(raw,1.5)); }
+  if(game) return game.frame(raw); step(min(raw,.1),min(raw,1.5)); }
 
 // ───────── Photo ─────────
 // The controls give way to the picture. It is drawn once at a larger size and saved on this device only; the view, the town and the graphics level stay as they are
