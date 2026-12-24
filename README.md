@@ -33,6 +33,8 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 
 **The town that is on the page can come along.** *Look what comes along* in the start menu makes a copy of it: land, roads, houses and most landmarks. It says beforehand what is left out, such as freeways and the railway. The copy knows nothing of your GitHub name or history, and the original stays as it is. For its first year the region supplies power and water.
 
+**Railway:** lay track, put stations beside straight pieces near a road, choose the stations of a line in order. Track crosses roads on level crossings with gates, or above them. Lead the track to the edge of the land and *Link to the region*: commuters and visitors then come and go by train.
+
 **What if there were a bridge here?** *Menu → What if…* stops the clock and lets you change the town. Then the town with and without the change is run for 3 or 12 months and compared. Going on with the change makes a new saved town.
 
 **Menu → Chronicle** keeps pictures from one fixed place, by hand or every few months, and puts two of them side by side.
