@@ -43,7 +43,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 - A new piece of furniture is one line in `THINGS` (`things.js`), its shape in `PROP` (`green.js`) and its name `t_…` in `text.js`.
 - `catalog` offers everything in `TYPES` and every landmark with a site. A new building appears there by itself; its Japanese name goes into `names.js`. The name is the key in saved towns: do not rename.
 - `view` draws the land in blocks and makes only the changed ones again; `life` draws what moves from the places the rules give; `ui` has the tools and the panels; `text` the words.
-- `save` keeps towns in IndexedDB `gitcity-play`, three copies each. Everything read from there or from a file passes `verify()` first. If the saved form changes, raise the version and add a step to `STEPS`, so that older towns still open.
+- `save` keeps towns in IndexedDB `gitcity-play`, three copies each. Everything read from there or from a file passes `verify()` first. What is written is settled when `save_()` is called, and it passes `verify()` as well before it may replace a good copy. An order is all or nothing: if it fails, `order()` puts the town back as it was. `ROOM` in `check` is what orders may fill, `LIMIT` and three times `ROOM` what is still opened. Nothing gives up the open town except through `instead()` or `parting()` in `exit`: if it cannot be saved, the player decides. If the saved form changes, raise the version and add a step to `STEPS`, so that older towns still open.
 - It opens with the button at the top, `?play` in the address, or `town.play({map:"river",seed:1})` in the console.
 
 ## How to change it

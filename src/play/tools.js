@@ -85,7 +85,7 @@ function drawPlan(){
   const y0 = p.pieces&&(i => { const s = p.line.L[i]; let a = p.pieces.length-1; for(let k=0;k<p.pieces.length;k++) if(s<=p.stops[k+1].s+.01){ a = k; break; } const w = p.pieces[a]; return valueAt(w.h,(s-p.stops[a].s)/(p.stops[a+1].s-p.stops[a].s||1)); }); show("plan",ribbonOf(p.line,R.hw+R.side,y0),p.half?"#c9d6df":p.ok&&canPay(p.cost)?"#69c7ff":"#ff6a4d");
   if(p.half) return tip(""); const e = p.ok?canPay(p.cost)?null:{err:"money",cost:p.cost}:p; tip(p.ok?[`${cash(p.cost)} · ${say("m",{n:nf(p.len*METRES)})}`,[p.turn!==undefined&&`${nf(p.turn)}°`,p.grade>.03&&say("grade",{n:nf(p.grade*100)}),p.joins&&say("joins",{n:p.joins}),p.cross&&say("crossings_",{n:p.cross})].filter(Boolean).join(" · "),p.homes&&say("tearDown",{n:p.homes,p:p.people}),e&&why(e)].filter(Boolean).join("\n"):why(p),!!e);
 }
-const why = r => say("e_"+r.err,{g:nf((r.grade||0)*100),h:nf((r.need||0)*METRES),c:cash(r.cost||0)});
+const why = r => say("e_"+r.err,{g:nf((r.grade||0)*100),h:nf((r.need||0)*METRES),c:cash(r.cost||0),n:nf(r.n||0)});
 function tip(s,bad){ P.tip.hidden = !s; P.tip.textContent = s; P.tip.classList.toggle("bad",!!bad); }
 function hint(){ const k = tool?.hint?.(); P.hint.hidden = !k; P.hint.textContent = k?say(k):""; }
 function ask(on){ P.ask.hidden = on===false&&!RT.ready; P.ask.firstChild.disabled = on===false; if(on===false&&!RT.ready) P.ask.hidden = true; }
