@@ -34,7 +34,7 @@ function buildLot(l,N,w,head){
 function rebuild(N,w,head){
   const L = [W.boxes,W.cyls,W.posts,W.roofs,W.hips,W.squares,W.east,W.domes,W.vaults,...W.lofts,W.lotTrees]; for(const i of L) i.n = 0; pop = built = 0;
   W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w,head); }
-  if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
+  barriers(N); if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
   W.streetTrees.m.count = upto(W.trees,p => p[3]<=N); const lamps = upto(W.lamps,p => p[3]<=N); W.poles.m.count = W.pools.m.count = lamps; W.bulbs.geometry.setDrawRange(0,lamps); W.parkedM.m.count = upto(W.parked,p => p[3]<=N); W.wildM.forEach((m,k) => m.m.count = upto(W.wild[k],p => p[3]>N));
   for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
   renderer.shadowMap.needsUpdate = true;
@@ -54,7 +54,7 @@ function setFleet(N,recent){
   const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
   fleet = []; let id = 0; const calm = disaster.power>0?.45:1, mk = o => { const k = id++; return {...o,k,col:(W.C.world?ROVER:CAR)[floor(hash(k,52)*(W.C.world?ROVER:CAR).length)],big:hash(k,53)<.1,f:.88+hash(k,51)*.24}; };
   if(W.C.car){ W.paths.forEach(([p,n,v]) => { n = Math.round(n*calm); for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v})); }); W.enter.forEach(([p,n]) => { for(let i=0;i<n;i++) fleet.push(mk({p,s:(i+hash(id,50)*.7)/n*p.len,v:10,fade:true})); }); }
-  for(const r of W.ramps){ r.n = Math.round(min(r.most,6+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
+  for(const r of W.ramps){ r.n = Math.round(min(r.most,r.base+floor(recent/8)+floor(N/200))*calm); for(let i=0;i<r.n;i++){ while(id%2||id%16===0) id++; let s = (i+hash(id,50)*.7)/r.n*r.len; for(let k=0;k<6&&!laneFree(r,s,T);k++) s += 5; fleet.push(mk({e:r,dir:1,s,v:6,x:null,off:0})); } }
   if(W.air) W.air.forEach((p,j) => { const n = clamp(floor(N/160)-j,0,10); for(let i=0;i<n;i++) fleet.push(mk({p,s:i/n*p.len+hash(id,50)*5,v:13,air:true})); });
   const ed = W.edges.filter(e => e.at<=N&&e.len>8&&hypot(e.p[0][0],e.p[0][1])<W.C.limit*1.15), n = min(W.C.car?230:300,floor(ed.length*(W.C.car?.9:1.8)*(.6+min(1,recent/80)*.6)*calm));
   for(let i=0;i<n&&ed.length;i++){ const e = ed[floor(hash(i,54)*ed.length)]; fleet.push(mk({e,dir:hash(i,55)<.5?1:-1,s:hash(i,56)*e.len,v:W.C.car?6:.9,x:null,off:W.C.car?0:(hash(i,57)-.5)*1.6})); }
