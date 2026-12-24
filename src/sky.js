@@ -108,7 +108,7 @@ let ruinTo = 0, wrecks = [], ruinRun = 0;
 function ruins(N){
   wrecks = []; ruinRun++; flames.n = smoke.n = 0; if(lava){ W.root.remove(lava); lava.geometry.dispose(); lava.material.dispose(); lava = null; }
   const kd = disaster.kind, on = disaster.goal>0, burn = {fire:1,quake:.35,volcano:.55,meteor:.6}[kd]||0, smk = {fire:1,quake:.8,volcano:.7,meteor:.8,tornado:.35,sand:0,flood:0,blizzard:0}[kd]||0;
-  if(ruinTo>N) for(let i=N;i<min(ruinTo,W.events.length);i++){ const l = W.events[i][1]; if(l.wr===ruinRun) continue; l.wr = ruinRun; let v = 0; while(v<10&&l.ev[v+1]<=N) v++; wrecks.push([l,v]); }
+  if(ruinTo>N) for(let i=N;i<min(ruinTo,W.events.length);i++){ const l = W.events[i][1]; if(l.wr===ruinRun||i+1>=l.until) continue; l.wr = ruinRun; let v = 0; while(v<10&&l.ev[v+1]<=N) v++; wrecks.push([l,v]); }
   const B = (l,lx,y,lz,sx,sy,sz,c,r=0) => { const k = cos(l.rot), s = sin(l.rot); W.boxes.put(l.x+k*lx+s*lz,y,l.z-s*lx+k*lz,l.rot+r,sx,sy,sz,c); }, soot = lin("#3b3733"), pale = lin("#8d867c"), yel = lin("#e0a52c"), wood = lin("#b08a5c");
   wrecks.forEach(([l,v],i) => { const h = v?FLOORS[v]*FH*(W.C.style==="past"||W.C.style==="edo"?.4:1):0, q = hash(l.id,90);
     if(on){ if(!v){ B(l,0,0,0,l.w,.09,5.1,kd==="flood"?pale:soot); for(let k=0;k<8;k++) B(l,(hash(l.id+k,91)-.5)*l.w*.8,.05,(hash(l.id+k,92)-.5)*4,.4+hash(l.id+k,93)*1.4,.15+hash(l.id+k,94)*.8,.3+hash(l.id+k,95)*1.1,k%3?pale:soot,hash(l.id+k,96)*3); if(q>.5&&kd!=="flood") B(l,(q-.7)*3,0,-1.4,l.w*.5,1.6+q*1.6,.25,pale,.1); }

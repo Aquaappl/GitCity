@@ -1,8 +1,10 @@
 // ───────── Buildings ─────────
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
+// Whether a lot has a building at step N. A landmark that opens takes the lots on its ground (l.until); their later steps stay in the count but show nothing
+const stands = (l,N) => l.ev[1]<=N&&!(N>=l.until);
 function buildLot(l,N,w,head){
-  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!v||N>=l.until) return;
+  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!stands(l,N)) return;
   const C = W.C, g = anim&&l.ev[v]>whole?clamp((head-l.ev[v]+1)/w,0,1):1, ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
   const B = (lx,y,lz,sx,sy,sz,col,st=0,sd=seed) => W.boxes.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot,sx,max(.01,sy),sz,col,sd,st);
   const T = (lx,lz,k) => { const h = hash(id*9+k,33), e = (.7+h*.45)*(v>1?1:ease); if(!C.world) W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,e,e*1.15,e,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); };
