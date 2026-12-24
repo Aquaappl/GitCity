@@ -99,10 +99,9 @@ const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains
 const GROUPS = [["radial","harbor","valley","delta","plains","alpine","island","desert","oldtown","fjord"],["tokyo","osaka","seoul","shanghai","hongkong","singapore","sydney","dubai","cairo","rome","barcelona","paris","london","ny","chicago","la","sf","rio"],["egypt","roman","medieval","edo","west"],["moon","mars","ocean","future"]];
 function listTowns(){ const fd = fitDiff(), had = $("types").contains(document.activeElement); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => { if(k!==kind) pickTown(k,seed); else if(guest){ choose(k,seed); saveVisit(); } }; return b; })); d.append(h,q); return d; })); if(had) $("types").querySelector("[aria-pressed=true]")?.focus({preventScroll:true}); }
 // The direction, near a three-quarter view of its front, from which the fewest tall buildings stand in front of a landmark
-const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
+const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m.of&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
   if(W.rail) for(let s=0;s<W.rail.len;s+=5){ W.rail.at(s,tmpP); if(hypot(tmpP[0]-m.x,tmpP[2]-m.z)<D) near.push([tmpP[0]-m.x,tmpP[2]-m.z,tmpP[1]+4,1.5]); }
   for(const o of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.1,-2.1,2.7,3.14]){ const a = a0+o, s = sin(a), c = cos(a); let n = abs(o)*1.2; for(const [x,z,h,r] of near){ const t = x*s+z*c, d = abs(x*c-z*s); if(t<4||t>D*.92||d>r+3+t*.12) continue; const e = lerp(y*.35,y*.5+D*.42,t/(D*.9)); if(h>e) n += 3; else if(h>e*.75) n += .6; } if(W.ground(m.x+s*D*.9,m.z+c*D*.9)>y*.5+D*.42-6) n += 20; if(n<best[0]) best = [n,a]; } return best[1]; };
-function look(m){ ctl.autoRotate = false; const y = m.tall||min(70,new THREE.Box3().setFromObject(m.g).max.y), D = clamp(y*1.55+20,36,125), a = clearView(m,D,y,(m.rot||0)+.42), to = new THREE.Vector3(m.x+sin(a)*D*.9,y*.5+D*.42,m.z+cos(a)*D*.9), ta = new THREE.Vector3(m.x,y*.32,m.z); if(still){ camera.position.copy(to); ctl.target.copy(ta); } else fly = {t:0,a:camera.position.clone(),b:to,c:ctl.target.clone(),d:ta}; }
 // What was built since the last visit: a line in the info box, and thin lines along the lots that changed
 let since = null;
 function dropSince(){ if(!since) return; if(since.lines){ since.lines.removeFromParent(); since.lines.geometry.dispose(); since.lines.material.dispose(); } since = null; $("since").className = ""; $("since").firstChild.textContent = ""; $("since").lastChild.hidden = true; }
@@ -125,6 +124,23 @@ $("since").lastChild.onclick = () => {
   let best = []; for(const l of lots){ const q = lots.filter(o => hypot(o.x-l.x,o.z-l.z)<20); if(q.length>best.length) best = q; }   // where most of it happened
   look({x:best.reduce((s,l) => s+l.x,0)/best.length,z:best.reduce((s,l) => s+l.z,0)/best.length,rot:best[0].rot,tall:clamp(FLOORS[max(...best.map(l => l.ev.findLastIndex(e => e<=target())))]*FH,16,45)});
 };
+// Where to look for a landmark, how high it is there and how wide. City walls, a railway or homes along a crater rim have no middle to look at: there it is the place where most of it stands
+function heart(m){ if(!m.g) return {of:m,x:m.x,z:m.z,y:m.tall,w:0}; if(m.heart) return m.heart; // Measure the finished model without changing its size or growth animation.
+  const scaleY = m.g.scale.y;
+  try {
+    m.g.scale.y = m.g.scale.x;
+    return m.heart = measureHeart(m);
+  } finally {
+    m.g.scale.y = scaleY;
+    m.g.updateMatrixWorld(true);
+  }
+}
+function measureHeart(m){
+  const b = new THREE.Box3().setFromObject(m.g), w = max(b.max.x-b.min.x,b.max.z-b.min.z), off = hypot((b.min.x+b.max.x)/2-m.x,(b.min.z+b.max.z)/2-m.z); if(off<16&&w<180) return {of:m,x:m.x,z:m.z,y:b.max.y,w};
+  const P = [], v = new THREE.Vector3(), M = new THREE.Matrix4(); m.g.updateMatrixWorld(true); m.g.traverse(o => { if(!o.isMesh||o.visible===false) return; const n = o.isInstancedMesh?o.count:o.geometry.attributes.position.count, step = max(1,floor(n/260)); for(let i=0;i<n;i+=step){ if(o.isInstancedMesh){ o.getMatrixAt(i,M); v.setFromMatrixPosition(M); } else v.fromBufferAttribute(o.geometry.attributes.position,i); v.applyMatrix4(o.matrixWorld); if(hypot(v.x,v.z)<W.C.limit*1.7) P.push([v.x,v.y,v.z]); } });
+  let best = -1, near = P; for(let i=0;i<P.length;i+=max(1,floor(P.length/160))){ const l = P.filter(q => hypot(q[0]-P[i][0],q[2]-P[i][2])<34), n = l.length-hypot(P[i][0],P[i][2])*l.length/2200; if(n>best){ best = n; near = l; } }
+  const mid = k => near.reduce((n,q) => n+q[k],0)/near.length; return near.length?{of:m,x:mid(0),z:mid(2),y:max(...near.map(q => q[1])),w:78}:{of:m,x:m.x,z:m.z,y:b.max.y,w}; }
+function look(m){ ctl.autoRotate = false; const p = heart(m), y = min(70,p.y), D = max(clamp(y*1.55+20,36,125),p.w>60?min(118,p.w*.72):0), a = clearView(p,D,y,(m.rot||0)+.42), to = new THREE.Vector3(p.x+sin(a)*D*.9,y*.5+D*.42,p.z+cos(a)*D*.9), ta = new THREE.Vector3(p.x,y*.32,p.z); if(still){ camera.position.copy(to); ctl.target.copy(ta); } else fly = {t:0,a:camera.position.clone(),b:to,c:ctl.target.clone(),d:ta}; }
 function frameCity(){
   const N = max(60,target()), F = W.C.focus||[0,0], H = W.C.hubs[0], ev_ = W.events.slice(0,N), cx = ev_.length?ev_.reduce((s,e) => s+e[1].x,0)/ev_.length:H[0], cz = ev_.length?ev_.reduce((s,e) => s+e[1].z,0)/ev_.length:H[1], ds = ev_.map(e => hypot(e[1].x-cx,e[1].z-cz)).sort((a,b) => a-b), R = ds.length?ds[floor(ds.length*.9)]:40, por = clamp(1.25/(innerWidth/innerHeight),1,1.8), D = clamp((R*1.12+46)*por,90,400); fly = null;
   const vo = disaster.goal>0&&disaster.kind==="volcano"&&(W.C.peaks||[]).find(p => p[4]===1), base = vo?atan2(cx-vo[0],cz-vo[1])+.12:.473;
