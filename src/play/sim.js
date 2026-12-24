@@ -6,7 +6,7 @@ const up = l => l.b&&S.tick>=l.b.done, isHome = l => USES[l.use]?.of==="home";
 const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)?jobsIn(l.use,l.size,l.b.v):0;
 const workers = r => floor(r*.55), gone = l => sum(l.b.to,t => t[1]);
 
-const BOOKS = ["home","trade","build","roads","civic","power","water","sewage","waste"];       // the headings of the accounts
+const BOOKS = ["home","trade","build","roads","civic","power","water","sewage","waste","loan","interest","repay","gifts"];       // the headings of the accounts
 const book = (k,c) => { if(free()) return; S.money += c; S.month[k] = (S.month[k]||0)+c; };
 const freshMonth = () => ({open:S.money});
 
@@ -30,7 +30,7 @@ function count(){
 // What the town asks for, in people or jobs, with the reasons
 function wants(T){
   const part = l => ({n:rint(sum(l,x => x[1])),why:l.filter(x => abs(x[1])>=1).map(([k,v]) => [k,rint(v)])});
-  return {home:part([["base",16],["openJobs",T.open*1.7],["idle",-T.idle*1.7],["freeHomes",-(T.homes-T.pop)],["building",-T.soon.home]]),shop:part([["buyers",T.pop/8.5],["passing",3],["haveShops",-T.shop],["building",-T.soon.shop]]),work:part([["orders",14+T.work*.42],["haveWorks",-T.works],["building",-T.soon.work]]),office:part([["firms",max(0,T.pop-160)*(.09+S.care.edu*.0011)],["haveOffices",-T.office],["building",-T.soon.office]])};
+  return {home:part([["base",16],["waiting",S.waiting||0],["openJobs",T.open*1.7],["idle",-T.idle*1.7],["freeHomes",-(T.homes-T.pop)],["building",-T.soon.home]]),shop:part([["buyers",T.pop/8.5],["passing",3],["haveShops",-T.shop],["building",-T.soon.shop]]),work:part([["orders",14+T.work*.42],["haveWorks",-T.works],["building",-T.soon.work]]),office:part([["firms",max(0,T.pop-160)*(.09+S.care.edu*.0011)],["haveOffices",-T.office],["building",-T.soon.office]])};
 }
 const hourly = () => { if(D.isleAt!==D.ver){ D.isle = null; D.isleAt = D.ver; } D.link = linked(); if(!free()) supply(); count(); };
 
@@ -40,12 +40,12 @@ const stage = (l,t) => floor(clamp((t-l.b.from)/(l.b.done-l.b.from),0,.999)*5); 
 function grow(){
   if(free()&&S.opts.grow===false) return;
   const T = D.sum, W_ = D.want; for(const of of ["home","shop","work","office"]){ let n = W_[of].n; if(n<(of==="home"?3:2)||!T.empty[of]) continue; const list = [...S.lots.values()].filter(l => !l.b&&l.e&&USES[l.use]?.of===of&&D.link.has(edge(l.e)?.a)); if(!list.length) continue;
-    for(let i=0;i<1+floor(T.pop/500)&&n>2&&list.length;i++){ const l = list.splice(floor(rand()*list.length),1)[0], big = floor(sqrt_(T.pop/350)), lv = USES[l.use].lv; start(l,lv[0]+floor(rand()*(1+min(big,lv[1]-lv[0])))); n -= isHome(l)?roomFor(l.use,l.size,l.b?.v||1):jobsIn(l.use,l.size,l.b?.v||1); } }
+    for(let i=0;i<1+floor(T.pop/500)&&n>2&&list.length;i++){ const l = list.splice(floor(rand()*list.length),1)[0], big = floor(sqrt_(T.pop/350)), lv = USES[l.use].lv; start(l,partOf(l.x,l.z)?.rules.low?min(2,lv[0]):lv[0]+floor(rand()*(1+min(big,lv[1]-lv[0])))); n -= isHome(l)?roomFor(l.use,l.size,l.b?.v||1):jobsIn(l.use,l.size,l.b?.v||1); } }
 }
 const sqrt_ = v => Math.sqrt(max(0,v));
 // ── Moving in, and out where life has become impossible
 function moving(){
-  const T = D.sum; let n = min(T.homes-T.pop,max(0,(T.open-T.idle)*1.8+(T.pop<20?14:0)))*.16; n = floor(n)+(rand()<n%1?1:0); if(n>0){ const list = [...S.lots.values()].filter(l => up(l)&&isHome(l)&&l.b.r<room(l)&&!l.b.bad.road&&!shut(l)); while(n>0&&list.length){ const l = list[floor(rand()*list.length)], k = min(n,room(l)-l.b.r,1+floor(rand()*4)); l.b.r += k; n -= k; if(l.b.r>=room(l)) list.splice(list.indexOf(l),1); } }
+  const T = D.sum; let n = min(T.homes-T.pop,max(0,(T.open-T.idle)*1.8+(S.waiting||0)*.3+(T.pop<20?14:0)))*.16; n = floor(n)+(rand()<n%1?1:0); if(n>0){ const list = [...S.lots.values()].filter(l => up(l)&&isHome(l)&&l.b.r<room(l)&&!l.b.bad.road&&!shut(l)); while(n>0&&list.length){ const l = list[floor(rand()*list.length)], k = min(n,room(l)-l.b.r,1+floor(rand()*4)); l.b.r += k; n -= k; if(l.b.r>=room(l)) list.splice(list.indexOf(l),1); } }
   for(const l of S.lots.values()) if(up(l)){ trouble(l,"road",!l.e||!D.link.has(edge(l.e).a)); const b = l.b; if(b.r&&b.bad.road&&S.tick-b.bad.road>DAY*.75&&rand()<.2) leave_(l,1+floor(b.r*.2)); if(b.r&&workers(b.r)-gone(l)>=workers(b.r)*.7&&workers(b.r)>0) trouble(l,"job",true); else trouble(l,"job",false); for(const [k,t] of [["water",.4],["power",.7],["sewage",1.3]]) if(b.r&&b.bad[k]&&S.tick-b.bad[k]>DAY*t&&rand()<.16) leave_(l,1+floor(b.r*.12)); if(b.bad.job&&S.tick-b.bad.job>DAY*1.5&&rand()<.08) leave_(l,1); if(jobs(l)) trouble(l,"staff",b.n<jobs(l)*.35); }
 }
 const trouble = (l,k,is) => { if(!is) delete l.b.bad[k]; else l.b.bad[k] ??= S.tick; };
@@ -60,14 +60,14 @@ function hunt(k){
     let idle = workers(l.b.r)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<OUTSIDE.jobs){ const v = out+90; if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }
 // ── Money: every hour its share of the month
-const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.012:CARE[l.b.k]?.price?CARE[l.b.k].price*.021:l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
+const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.012:CARE[l.b.k]?.price?CARE[l.b.k].price*.021:l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
 const upkeep = () => sum([...S.edges.values()],e => e.lock?0:ROADS[e.k].care*e.len);
-const monthly = exact => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100,trade:T.trade*PROFIT*(.92+S.care.edu*.0025)*S.tax.trade/100,roads:-upkeep()*100,civic:-keepUp()*100,...(D.grid&&!free()?Object.fromEntries(GRID.map(k => [k,-D.grid[k].cost/(k==="power"&&!exact?DAYTIME[hourNow()]:1)])):{})}; };
+const monthly = exact => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100*(.72+S.worth/140),trade:T.trade*PROFIT*(.92+S.care.edu*.0025)*S.tax.trade/100,roads:-upkeep()*100,civic:-keepUp()*100,...(D.grid&&!free()?Object.fromEntries(GRID.map(k => [k,-D.grid[k].cost/(k==="power"&&!exact?DAYTIME[hourNow()]:1)])):{})}; };
 function settle(){ const m = monthly(true); for(const k in m) book(k,rint(m[k]/24)); if(S.care.bill){ book("waste",-rint(S.care.bill*38)); S.care.bill = 0; } }
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
 
 function tick(){
-  const t = ++S.tick; if(t%30===0){ if(t%HOUR===0){ D.homes = D.shops = null; hourly(); careHour(); settle(); moving(); if(t%DAY===0) closeMonth(); if(t%DAY===3*HOUR) newDay(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1); if(t%30===0){ callsDue(); careTick(); } trafficTick();
+  const t = ++S.tick; if(t%30===0){ if(t%HOUR===0){ D.homes = D.shops = null; hourly(); careHour(); settle(); moving(); if(t%(6*HOUR)===0){ environ(); goals(); } if(t%DAY===0){ payLoans(); renew(); S.waiting = floor((S.waiting||0)*.5); closeMonth(); } if(t%DAY===3*HOUR) newDay(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1); if(t%30===0){ callsDue(); careTick(); } trafficTick();
 }
 // Three in the morning: yesterday's traffic is kept, today's begins
 function newDay(){ careDay(); planDay(); for(const e of S.edges.values()) if(e.tr){ e.tr.m = e.tr.n; e.tr.n = [0,0]; e.tr.t = e.tr.t.map((v,i) => e.tr.m[i]?v:rint(lerp(v,e.len/topSpeed(e),.5)*10)/10); } }

@@ -38,14 +38,14 @@ function changeLights(){ for(const id of D.lights ||= [...S.nodes.keys()].filter
 // A road without room for one more car right now: worth a way round
 const full = r => { const e = edge(abs(r)); for(let l=0;l<lanesOf(e);l++) if(roomOn(r,l)>=4) return false; return true; };
 const slow = (e,d) => { const t = e.tr?.t?.[d>0?0:1]; return max(e.len/topSpeed(e),t||0); };
-function route(a,b,salt=0){                 // from plot a to plot b, 0 is the way out of the map. Answers signed edges, or null
+function route(a,b,salt=0,goods=false){                 // from plot a to plot b, 0 is the way out of the map. Answers signed edges, or null
   const ext = D.ext, goal = b?edge(b.e):null, from = a?edge(a.e):null, O = new Map(), H = new Heap(); if(a&&!from||b&&!goal) return null; const push = (n,c,v) => { const o = O.get(n); if(o&&c>=o.c) return; O.set(n,{c,v}); H.push(c,n); };
   if(from&&from===goal){ const d = b.s>a.s?1:-1; if(may(from,d)&&abs(b.s-a.s)>1) return [d*from.id]; }
   if(from){ const f = a.s/from.len; if(may(from,-1)) push(from.a,slow(from,-1)*f,-from.id); if(may(from,1)) push(from.b,slow(from,1)*(1-f),from.id); } else for(const n of ext) push(n,0,0);
   let end = null, best = 1e9; const tail = goal&&{a:may(goal,1)?slow(goal,1)*b.s/goal.len:1e9,b:may(goal,-1)?slow(goal,-1)*(1-b.s/goal.len):1e9};
   while(H.n){ const c = H.top(), n = H.pop(); if(c>=best) break; const o = O.get(n); if(c>o.c) continue;
     if(goal){ if(n===goal.a&&tail.a<1e9&&c+tail.a<best){ best = c+tail.a; end = [n,goal.id]; } if(n===goal.b&&tail.b<1e9&&c+tail.b<best){ best = c+tail.b; end = [n,-goal.id]; } } else if(D.ext.includes(n)&&o.v){ best = c; end = [n,0]; break; }
-    const deg = arms(n).length, J = deg>2?8+(control(node(n))==="light"?22:0):0; for(const id of arms(n)){ const e = edge(id); if(!ROADS[e.k].lanes) continue; const d = e.a===n?1:-1; if(!may(e,d)||d*id===-o.v&&deg>1) continue; push(other(e,n),c+slow(e,d)*(1+.16*hash(id*7+salt,51))+J+(full(d*id)?260:0),d*id); } }
+    const Q = goods?quietRoads():null, deg = arms(n).length, J = deg>2?8+(control(node(n))==="light"?22:0):0; for(const id of arms(n)){ const e = edge(id); if(!ROADS[e.k].lanes) continue; const d = e.a===n?1:-1; if(!may(e,d)||d*id===-o.v&&deg>1) continue; push(other(e,n),c+slow(e,d)*(1+.16*hash(id*7+salt,51))+J+(full(d*id)?260:0)+(Q?.has(id)?500:0),d*id); } }
   if(!end) return null; const r = end[1]?[end[1]]:[]; for(let n=end[0];;){ const v = O.get(n).v; if(!v) break; r.unshift(v); if(from&&abs(v)===from.id&&n===(v>0?from.b:from.a)&&(O.get(startOf(v))?.c??1e9)>=O.get(n).c-slow(from,sign_(v))*.999) break; n = startOf(v); if(r.length>400) return null; } return r;
 }
 
@@ -68,7 +68,7 @@ const waiting = [];                         // cars that found no gap yet are in
 function setOut([,a,b,n,k]){
   const A = a?lot(a):0; let B = b>0?lot(b):0; if(a&&!A?.b||b>0&&!B?.b) return; if(b===-1){ B = byWay(A,D.shops ||= [...S.lots.values()].filter(l => up(l)&&USES[l.use]?.of==="shop"||up(l)&&l.use==="mixed")); if(!B||B===A) return; }
   if(b===-2){ B = byWay(A,[...[...spotsNow().values()].filter(p => hypot(p.x-A.x,p.z-A.z)<FAR*1.3),...(D.greens ||= [...S.lots.values()].filter(l => up(l)&&l.e&&(l.use==="green"||l.use==="mark")))]); if(!B||hypot(B.x-A.x,B.z-A.z)>FAR*1.6) return; if(B.id<0){ const f = footRoute(A,B); return f?setWalk(A,B,n,k,f):0; } }
-  const r = route(A,B,S.tick%997); if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?sum(r,q => slow(edge(abs(q)),q)):1e6,n); if(f) return setWalk(A,B,n,k,f); } if(!r?.length){ S.move.now.none++; return; } const c = {id:newId(),r,i:0,s:0,v:0,l:0,u:-1,go:0,out:0,from:a,to:B?B.id:0,n,k,t:S.tick,at:S.tick,w:0,p:A?PULL:0}; S.queue.push(c);
+  const r = route(A,B,S.tick%997,k==="goods"); if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?sum(r,q => slow(edge(abs(q)),q)):1e6,n); if(f) return setWalk(A,B,n,k,f); } if(!r?.length){ S.move.now.none++; return; } const c = {id:newId(),r,i:0,s:0,v:0,l:0,u:-1,go:0,out:0,from:a,to:B?B.id:0,n,k,t:S.tick,at:S.tick,w:0,p:A?PULL:0}; S.queue.push(c);
 }
 const enterLane = (c,s) => { const e = edge(abs(c.r[c.i])), n = lanesOf(e), first = pickLane(c,c.i,n); for(const l of n>1?[first,1-first]:[0]){ const L = D.lanes.get(laneKey(c.r[c.i],l))||[], half = long(c)/2; let k = 0; while(k<L.length&&L[k].s>s) k++; const f = L[k-1], b = L[k]; if(b?.go||f&&f.s-long(f)/2-half-s<GAP||b&&s-half-(b.s+long(b)/2)<GAP+b.v*9) continue; c.l = l; c.s = s; if(!D.lanes.has(laneKey(c.r[c.i],l))) D.lanes.set(laneKey(c.r[c.i],l),L); L.splice(k,0,c); return true; } return false; };
 // The lane that suits the turn after this road: kerb side for a turn that way, the inner one for the other
@@ -106,8 +106,8 @@ function arrive(c){ const L = D.lanes.get(laneKey(c.r[c.i],c.l)); L.splice(L.ind
 function finish(c){ const now = S.move.now; S.cars.delete(c.id); if(vanDone(c)) return; now.done++; now.time.push(S.tick-c.t); if((c.k==="shop"||c.k==="park")&&c.to){ const h = rint(HOUR*(.5+1.2*hash(c.id,72))); insertPlan([S.tick+h,c.to,c.from,c.n,"home"]); } }
 function insertPlan(p){ let i = 0; while(i<S.plan.length&&S.plan[i][0]<=p[0]) i++; S.plan.splice(i,0,p); }
 // A car that has stood for long looks for another way from the end of its road
-function reroute(c){ if(c.go||c.u>=0||c.i>=c.r.length-1) return; const n = endOf(c.r[c.i]), B = c.to?lot(c.to):0; const r = routeFrom(n,B,c.id+S.tick,abs(c.r[c.i])); if(r&&r[0]!==c.r[c.i+1]) c.r = [c.r[c.i],...r], c.i = 0; }
-function routeFrom(n,B,salt,not){ const e = [...arms(n)].map(edge).find(e => e.id===not); if(!e) return null; const s = {e:e.id,s:e.a===n?0:e.len}, r = route(s,B,salt); if(!r) return null; while(r.length&&abs(r[0])===not) r.shift(); return r.length&&startOf(r[0])===n?r:null; }
+function reroute(c){ if(c.go||c.u>=0||c.i>=c.r.length-1) return; const n = endOf(c.r[c.i]), B = c.to?lot(c.to):0; const r = routeFrom(n,B,c.id+S.tick,abs(c.r[c.i]),c.k==="goods"); if(r&&r[0]!==c.r[c.i+1]) c.r = [c.r[c.i],...r], c.i = 0; }
+function routeFrom(n,B,salt,not,goods){ const e = [...arms(n)].map(edge).find(e => e.id===not); if(!e) return null; const s = {e:e.id,s:e.a===n?0:e.len}, r = route(s,B,salt,goods); if(!r) return null; while(r.length&&abs(r[0])===not) r.shift(); return r.length&&startOf(r[0])===n?r:null; }
 
 // ── Orders of the player and the traffic that is on its way
 function startTraffic(same){ D.turns = new Map(); D.meets = new Map(); D.phase = new Map(); D.lanes = new Map(); D.held = new Map(); D.inside = new Map(); D.shops = D.greens = D.lights = null; D.ext = [...S.nodes.values()].filter(n => n.ext).map(n => n.id);
@@ -116,7 +116,7 @@ function startTraffic(same){ D.turns = new Map(); D.meets = new Map(); D.phase =
 // After a change of the roads: is the rest of the way still there? If not, look for another one
 function mendRoute(c){
   const good = i => { const r = c.r[i], e = edge(abs(r)); return e&&lanesOf(e)&&may(e,sign_(r))&&(!i||i<=c.i||edge(abs(c.r[i-1]))&&startOf(r)===endOf(c.r[i-1])); }; if(!good(c.i)) return false; const e = edge(abs(c.r[c.i])); if(c.l>=lanesOf(e)) c.l = 0; if(c.to&&!lot(c.to)?.b) return false;
-  let ok = true; for(let i=c.i+1;i<c.r.length;i++) if(!good(i)) ok = false; const B = c.to&&lot(c.to); if(ok&&B&&!c.r.slice(c.i).some(r => abs(r)===B.e)) ok = false; if(!ok){ if(c.u>=0||c.go){ c.u = -1; c.go = 0; c.s = min(c.s,lineAt(c.r[c.i])-long(c)/2); } const r = routeFrom(endOf(c.r[c.i]),B,c.id,abs(c.r[c.i])); if(!r) return false; c.r = [c.r[c.i],...r]; c.i = 0; }
+  let ok = true; for(let i=c.i+1;i<c.r.length;i++) if(!good(i)) ok = false; const B = c.to&&lot(c.to); if(ok&&B&&!c.r.slice(c.i).some(r => abs(r)===B.e)) ok = false; if(!ok){ if(c.u>=0||c.go){ c.u = -1; c.go = 0; c.s = min(c.s,lineAt(c.r[c.i])-long(c)/2); } const r = routeFrom(endOf(c.r[c.i]),B,c.id,abs(c.r[c.i]),c.k==="goods"); if(!r) return false; c.r = [c.r[c.i],...r]; c.i = 0; }
   if(c.u>=0){ const n = endOf(c.r[c.i]); if(startOf(c.r[c.i+1])!==n) return false; c.u = min(c.u,turnOf(c.r[c.i],c.l,c.r[c.i+1],min(c.out,lanesOf(edge(abs(c.r[c.i+1])))-1)).len); c.out = min(c.out,lanesOf(edge(abs(c.r[c.i+1])))-1); } else c.s = clamp(c.s,0,e.len); return true;
 }
 function carsSplit(id,s,id2,len){ for(const c of [...S.cars.values(),...S.queue]) if(c.r.some(r => abs(r)===id)) splitWay(c,id,s,id2,len); walksSplit(id,s,id2,len); }
