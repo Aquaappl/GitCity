@@ -29,10 +29,10 @@ The README explains the rules and lists every file. This is how the parts hand o
 
 - **Building:** add to the list of an era in `src/eras/`: `{n: name, s: lot sizes "S", "N", "L", v: [from level, to level], p: weight or (lot, town) => weight, f: h => {...}}`. `h` has the lot size, stable random numbers `h.r(i)` and the drawing functions defined in `buildLot()`. The street is at +z. `park: true` marks open spaces such as squares and gardens. Every size and level a town can reach needs several choices.
 - **Wall:** `FACADE.push({id, cw, fh, glsl})` adds a facade style, drawn per pixel by the wall material in `render.js`. Ids must be unique across all files.
+- **Freeway of a real city:** its line may stop anywhere in the town. `freeway-ends.js` builds the end after the town is laid out, so lots and streets stay the same. `tools/check/freeways.mjs` checks every end.
 - **Town:** add an entry to `CITY` with roads, side streets, water, hills, centres, landmarks, climate and disasters. Give it a difficulty in `cityMeta` and a place in `GROUPS` (`main.js`), and a name in all languages in `i18n.js`.
 - **Real city:** make its data with `tools/geo/` first. Keep the OpenStreetMap credit.
 - **Landmark:** add a function to `M` that draws with the `Kit` from `landmarks-1.js`, and list it in the `marks` of its town as `[order, "English|日本語", x, z, clear radius, function, rotation]`. The higher the order (0 to about 1,600), the later it is built.
-- **Freeway of a real city:** its line may stop anywhere in the town. `freeway-ends.js` builds the end after the town is laid out, so lots and streets stay the same. `tools/check/freeways.mjs` checks every end.
 - **Rules:** the numbers are at the top of `settings.js`. Keep the tables in both READMEs in step with them.
 
 ## How to check it

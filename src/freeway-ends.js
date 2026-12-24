@@ -107,10 +107,13 @@ function buildEnds(k,high,statics){
       e.shut = {x:p[0]-u[0]*2.2,z:p[1]-u[1]*2.2,r:atan2(u[0],u[1]),y:l[1][2],at:e.at}; }
     if(e.how==="ramps"||e.how==="wall"){ const i = q?h.p.length-1:0, a = h.p[i], b = h.p[q?i-1:1], y = h.ys[i], r = atan2(a[0]-b[0],a[1]-b[1]), w = h.h-(e.how==="ramps"?.2:0); statics.put(a[0],y-.7,a[1],r,w*2,1.25,.3,STONE); for(const x of [-.5,.5]) statics.put(a[0]+cos(r)*w*x,y+.62,a[1]-sin(r)*w*x,r,w*.7,.5,.12,lin("#b8402e")); leg(a[0]-sin(r)*2,a[1]-cos(r)*2,y,r,w); } }
 }
-// Barriers across a way down whose street has not been built yet
-function barriers(N){
-  for(const {shut} of W.ends) if(shut&&N<shut.at){ const {x,z,r,y} = shut, a = cos(r), b = -sin(r), put = (o,h,w,t,d,c) => W.boxes.put(x+a*o,y+h,z+b*o,r,w,t,d,lin(c));
+// Barriers across a way down whose street has not been built yet. Its cars wait beyond the horizon, so that the first ones arrive when it opens
+function closedEnds(N){
+  for(const c of fleet) if(c.e?.up&&c.e.at>N) c.s = c.e.far-6-(c.k%23)*11;
+  const I = W.shut; if(!I||I.at===N) return; I.at = N; I.n = 0;
+  for(const {shut} of W.ends) if(shut&&N<shut.at){ const {x,z,r,y} = shut, a = cos(r), b = -sin(r), put = (o,h,w,t,d,c) => I.put(x+a*o,y+h,z+b*o,r,w,t,d,lin(c));
     for(const o of [-1.75,0,1.75]) put(o,0,1.55,.42,.42,"#b9b5aa"); for(const o of [-2.1,2.1]) put(o,.4,.09,.75,.09,"#8b8d8f"); for(let i=0;i<8;i++) put(-2.1+i*.6,.78,.6,.3,.07,i%2?"#d8d6cf":"#a93226"); }
+  I.done();
 }
 const hwNear = (h,x,z) => { let b = 1e9, s = 0; h.p.forEach((p,i) => { const d = hypot(p[0]-x,p[1]-z); if(d<b){ b = d; s = h.L[i]; } }); return hwAt(h,s); };
 // ── Lanes ──
