@@ -11,7 +11,7 @@ const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
 renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
-const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
+const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uHour:{value:12},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
 // Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way, 12 ballast and sleepers of two tracks, 13 steel rail
@@ -107,10 +107,10 @@ const FH = 1.1;
 const DEEP = {1:.09,2:.06,3:.02,4:.07,7:.02,9:.1,10:.05,11:.07,12:.15,13:.09,14:.06,44:.1,45:.1,46:.07,47:.08,48:.05,49:.05,50:.05,51:.1,52:.095,53:.02,54:.03,55:.1,56:.07};
 const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.filter(f => f.dp!==undefined).map(f => [f.id,f.dp]))}, reveal = Object.entries(ids).reduceRight((o,[k,v]) => `st==${k}.?${v.toFixed(3)}:(${o})`,"0."), m = new THREE.MeshStandardMaterial({roughness:.88}); m.customProgramCacheKey = () => "wall"+cyl; m.onBeforeCompile = s => {
   Object.assign(s.uniforms,U);
-  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;vDk=step(99.,aS.x);vS.x-=100.*vDk;");
+  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk,vOc;flat varying vec3 vAx,vAz;varying vec3 vV;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;{float hu=floor(aS.x*.01);vS.x-=100.*hu;vDk=abs(hu-1.)<.5?1.:0.;vOc=hu>1.5?(hu-2.)*.125:1.;}");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns,uRoof;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk,vOc;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uHour,uTime,uSnow,uSigns,uRoof;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -142,7 +142,7 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
     // 142: a crate of slats, full of fruit
     if(st>141.5&&st<142.5){float cn=1.-clamp(fwidth(vP.x)*24.-.3,0.,1.);if(vNn.y>.5){vec2 g=vP.xz*17.+vec2(step(.5,fract(vP.z*8.5))*.5,0.),b=fract(g)-.5;float hh=h3(vec3(floor(g),vS.x*40.)),d=length(b);float fk=fract(vS.x*7.3);vec3 fr=fk<.22?vec3(.42,.05,.03):fk<.42?vec3(.6,.24,.03):fk<.6?vec3(.13,.24,.04):fk<.78?vec3(.55,.42,.06):vec3(.3,.13,.06);vec2 e=vSc.xz*.5-abs(vP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(fr*.6,fr*(1.25-1.5*d)*(.75+.5*hh),cn),step(.025,min(e.x,e.y)));}else diffuseColor.rgb*=1.-.55*cn*step(.72,fract(vP.y*11.));st=0.;}
     // 140: a railing of bars, 141: one of glass. Between the bars there is nothing
-    if(st>139.5&&st<141.5){bool sr=vSc.z>vSc.x;float ru=sr?vP.z:vP.x,rl=sr?vSc.z:vSc.x,rn=1.-clamp(fwidth(ru)*22.-.6,0.,1.),tp=vSc.y-vP.y;if(st<140.5){float bar=max(max(step(tp,.045),step(vP.y,.035)),max(step(rl*.5-abs(ru),.03),step(.5,fract(ru/max(.9,rl/max(1.,floor(rl/1.1+.5)))+.5)*0.)));bar=max(bar,step(abs(fract(ru*9.)-.5),.13));float fill=mix(step(mod(gl_FragCoord.x+gl_FragCoord.y,3.),.5),bar,rn);if(max(fill,step(tp,.045))<.5&&vNn.y<.5)discard;}
+    if(st>139.5&&st<141.5){bool sr=vSc.z>vSc.x;float ru=sr?vP.z:vP.x,rl=sr?vSc.z:vSc.x,rn=1.-clamp(fwidth(ru)*22.-.6,0.,1.),tp=vSc.y-vP.y;if(st<140.5){float bar=max(max(step(tp,.045),step(vP.y,.035)),max(step(rl*.5-abs(ru),.03),step(.5,fract(ru/max(.9,rl/max(1.,floor(rl/1.1+.5)))+.5)*0.)));bar=max(bar,step(abs(fract(ru*9.)-.5),.13));float fill=mix(step(fract(52.983*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))),.4),bar,rn);if(max(fill,step(tp,.045))<.5&&vNn.y<.5)discard;}
       else{diffuseColor.rgb=mix(vec3(.36,.43,.45)*(.85+.25*vP.y/vSc.y),diffuseColor.rgb,max(step(tp,.04),step(abs(fract(ru/1.1)-.5),.018)));}st=0.;}
     if(st>.5){
       if(vNn.y>${cyl?".96":".5"}){if(st!=5.&&st!=8.){vec2 e=vSc.xz*.5-abs(vP.xz);float ed=1.-smoothstep(.12,.2,${cyl?"vSc.x*.5-length(vP.xz)":"min(e.x,e.y)"});vec3 rf=st==7.?vec3(.13,.2,.1):vec3(.27,.275,.28);diffuseColor.rgb=mix(rf*(.7+.4*h3(vec3(floor(vS.x*9.),1.,2.))+.3*nn(vP.xz*2.+vS.x*50.)),diffuseColor.rgb*.9,ed);}}
@@ -175,15 +175,24 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
           float open_=off?mix(1.,step(.87,h3(vec3(fl,vS.x*53.,7.)))*1.2+.1,uLate):1.;
           float on=step(h3(vec3(ci+face*17.,fl,vS.x*91.)),uLit*(off?.5:.52)*open_),tone=h3(vec3(ci+face*5.,fl+9.,vS.x*37.));
           vec3 lc=off?mix(vec3(1.,.7,.34),vec3(.74,.86,1.),step(.72,tone)):mix(vec3(1.,.5,.16),vec3(1.,.72,.36),tone);
+          // People come home, go to bed and get up at their own times, flat by flat (two windows are one flat), and not every room is lit. vOc: how much of the house is lived in. In a house of many floors the stairs stay lit
+          float hr=uHour<3.5?uHour+24.:uHour,share=1.;
+          if(!off&&st!=10.&&st!=54.){vec3 fs=vec3(floor(ci*.5)+face*17.,fl,vS.x*91.);float a=h3(fs),b=h3(fs+5.),ev=smoothstep(0.,.15,hr-16.3-a*3.3)*(1.-smoothstep(0.,.15,hr-21.2-b*3.4)),mo=smoothstep(0.,.12,hr-5.1-b*1.8)*(1.-smoothstep(0.,.12,hr-6.5-a*1.7)),gm=step(b,.4)*step(7.,hr)*step(hr,17.5);
+            on=max(max(ev,mo),max(gm,step(.975,a)))*step(h3(vec3(ci+face*7.,fl,vS.x*47.)),.7)*step(h3(fs+9.),vOc)*smoothstep(.02,.3,uLit);
+            share=vOc*.7*max(max(clamp((hr-16.3)/3.3,0.,1.)*(1.-clamp((hr-21.2)/3.4,0.,1.)),clamp((hr-5.1)/1.8,0.,1.)*(1.-clamp((hr-6.5)/1.7,0.,1.))),max(.03,.4*step(7.,hr)*step(hr,17.5)));
+            if(st>=44.&&vSc.y/fh>2.9&&${cyl?"false":"face==3."}&&ci==floor(h3(vec3(vS.x*13.,1.,4.))*cols)&&fl>.5){on=.75*uLit*step(.1,vOc);lc=vec3(1.,.86,.62);}}
+          else on*=step(h3(vec3(fl,vS.x*29.,3.)),vOc*1.15);
+          // Shops close in the evening, each at its time, a few never. Then a shutter is down or only a small lamp is left
+          float shut_=0.;if(shop>.5){float q=h3(vec3(vS.x*23.,8.,1.)),q2=fract(q*17.);shut_=q>.88?0.:1.-step(6.6+q2*2.6,uHour)*step(uHour,19.4+q*3.2);if(vDk>.5||vOc<.05)shut_=1.;if(shut_>.5&&q2<.55){float rb=mix(.5+.5*sin(vP.y*70.),.5,clamp(fwidth(vP.y)*20.-.4,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.34,.33)*(.72+.3*rb),win);win=0.;}em*=1.-.75*shut_;}
           float cur=st==1.||st==9.||st==11.?step(fy,.8-.5*step(.6,tone)):1.,wash=.85;
           if(st==4.&&fl<.5){win=bx(fract(cx*.5),.05,.95,wx*.5)*bx(fy,.08,.66,wy);shade=0.;on=step(.01,uLit)*step(h3(vec3(vS.x*77.,3.,1.)),uLit*1.3);wash=1.25;
             float sg=bx(fy,.7,.96,wy);vec3 sc=.5+.5*cos(6.283*(vS.x*7.+vec3(0.,.33,.67)));sc=mix(vec3(dot(sc,vec3(.33))),sc,.55);diffuseColor.rgb=mix(diffuseColor.rgb,uSigns>.5?sc*.42:vec3(.1,.065,.042)*(.8+.5*nn(vec2(u*5.,1.))),sg*(uSigns>.5?step(.3,fract(vS.x*17.)):1.));em+=sc*sg*uLit*.7*uSigns*step(.3,fract(vS.x*17.));}
-          win=mix(win,avg,far);on=mix(on,uLit*.5*(off?mix(1.,.26,uLate):1.),far);
+          win=mix(win,avg,far);on=mix(on,off?uLit*.5*mix(1.,.26,uLate)*vOc:uLit*share,far);
           float inr=${cyl?".55":"mix(room(vec2(fx*rw,fy*fh),vec2(rw,fh),rd,tone),.5,far)"};
           vec3 gl=st==3.||st==7.${FACADE.filter(f => f.glass).map(f => `||st==${f.id}.`).join("")}?mix(vec3(.38,.5,.58),vec3(.56,.56,.5),fract(vS.x*5.)):vec3(.3,.36,.41);if(st==7.)gl=mix(vec3(.3,.44,.52),vec3(.55,.56,.54),fract(vS.x*3.));
           vec3 in_=vec3(.5,.47,.42)*inr;float gk=.55;
           if(!off&&shop<.5&&far<1.){float cq=h3(vec3(ci+face*11.,fl+3.,vS.x*61.)),cu=max(step(.38,cq)*smoothstep(.0,.03,abs(fx-.5)-.07-.13*fract(cq*7.)),step(.8,cq)*step(.86-.5*fract(cq*13.),fy));vec3 cl=mix(vec3(.6,.57,.5),.42+.3*cos(6.283*(fract(cq*29.)+vec3(0.,.2,.45))),.35)*(.82+.18*sin(u*75.)*(1.-far));in_=mix(in_,cl,cu*(1.-far));gk=mix(.55,.3,cu);}
-          if(shop>.5&&far<1.){float bw=max(1.,floor(w/1.65+.5)),bx_=(u/w+.5)*bw;in_=mix(in_,store(vec2(fract(bx_*.5)*2.*w/bw,fy*fh),vec2(2.*w/bw,fh),rd,h3(vec3(floor(bx_*.5),vS.x*17.,2.))),1.-far)*1.15;gk=.26;}if(shop>.5)em+=in_*win*(mix(.16,1.25,uLit)*mix(vec3(1.),vec3(1.,.84,.62),uLit))*(1.-.6*shade);
+          if(shop>.5&&far<1.){float bw=max(1.,floor(w/1.65+.5)),bx_=(u/w+.5)*bw;in_=mix(in_,store(vec2(fract(bx_*.5)*2.*w/bw,fy*fh),vec2(2.*w/bw,fh),rd,h3(vec3(floor(bx_*.5),vS.x*17.,2.))),1.-far)*1.15;gk=.26;}if(shop>.5)em+=in_*win*mix(1.,.07,shut_)*(mix(.16,1.25,uLit)*mix(vec3(1.),vec3(1.,.84,.62),uLit))*(1.-.6*shade);
           diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.5*shade*win),mix(in_*mix(.55,.8,shop),gl,gk)*(1.-.45*shade),win);
           // Street-level occlusion and cooler sky reflections above the roof line.
           if(st>=44.){

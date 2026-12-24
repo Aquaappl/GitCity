@@ -17,7 +17,7 @@ class Paving{
 
 function openView(){
   const C = enlarge({...CITY.plains(),clim:S.climate||MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map()};
+  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map(),lit:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
   V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
@@ -95,6 +95,7 @@ function drawSeason(){
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
 let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){
+  nightfall();
   for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"&&what!=="w") wait.g.add(k); if(what!=="s"&&what!=="t") wait.w.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
   const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround],[wait.w,makeWoods]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
@@ -104,8 +105,12 @@ const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],post
 LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
 const typeOf = {}; const catalogue = (n,era="modern") => typeOf[era+n]||(typeOf[era+n] = (TYPES[era]||TYPES.modern).find(t => t.n===n));
 function drawPlot(l,F){
-  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = dark(l)?100:0; W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = lightsOf(l)*100; V.lit?.set(l.id,F.dark); W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
 }
+// What the windows of a building tell at night: 0 nothing special, 1 no power, 2 to 10 the share of it that is lived or worked in, in eighths
+const lightsOf = l => { if(!up(l)) return 0; if(dark(l)) return 1; const R = room(l), J = jobs(l), v = free()?1:R?l.b.r/R:J?.25+.75*l.b.n/J:1; return v>=.94?0:2+clamp(ceil(v*8),0,8); };
+// Somebody has moved in or out: the building is drawn again, some at a time, before evening comes
+let litAt = 0; function nightfall(){ const L = V.lots_ ||= []; if(litAt>=L.length){ litAt = 0; V.lots_ = [...S.lots.values()].filter(l => l.b); return; } for(let i=0;i<20&&litAt<L.length;i++){ const l = L[litAt++]; if(l.b&&V.lit.has(l.id)&&lightsOf(l)*100!==V.lit.get(l.id)) wait.l.add(blockOf(l.x)*99+blockOf(l.z)); } }
 // A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
 function site(l,F){
   const c = cos(l.rot), s = sin(l.rot), B = (x,y,z,w,h,d,col,a=0) => F.boxes.put(l.x+c*x+s*z,y,l.z-s*x+c*z,l.rot+a,w,h,d,hex(col),.3,0), n = stage(l,S.tick), f = min(9,1+floor(FLOORS_[l.b.v]*.6)), k = n?min(f,ceil(f*n/4)):0, w = l.w*.7, d = l.d*.66;
@@ -119,7 +124,7 @@ function makeLots(i,j){
 }
 // Lists that take the pieces buildLot() puts down, and the meshes made of them
 function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
-  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += 100; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use();
+  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += F.dark; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use();
   F.autos = v => { if(F.C.era) return null; const k = kindOf(v*1e4), id = "auto_"+k; if(!got[id]){ const l = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; got[id] = [[() => fleetGeo(k).clone(),() => V.wheelMat ||= wheelMat(),0],l]; made[id] = o; } return {list:made[id],col:paintOf(v*1e4)}; }; return {F,got}; }
 // Egypt and the Wild West have pieces of their own in some of the lists: their towns put them there, and here they do it for an empty one
 const partsOf = era => { const f = {egypt:egyptProps,west:westProps}[era], tree = era&&eraC(era).tree, k = f?era:""; if(!f&&tree!=="palm") return LIST; V.parts ||= {}; if(V.parts[era]) return V.parts[era]; const L = {...LIST}; if(tree==="palm") L.lotTrees = [TREE.palm,() => treeMat];
