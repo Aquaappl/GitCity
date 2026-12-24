@@ -75,4 +75,4 @@ const kindsFor = (use,size,v) => KINDS[use].filter(k => k[1].includes(size)&&v>=
 function pickKind(use,size,v,r){ let l = kindsFor(use,size,v); if(!l.length) l = KINDS[use].filter(k => k[1].includes(size)&&v>=k[2]&&v<=k[3]); if(!l.length) return null; let q = r*sum(l,k => k[4]); for(const k of l) if((q -= k[4])<0) return k[0]; return l.at(-1)[0]; }
 function planClear(id){ const l = lot(id); return !l?no("gone"):!l.b?no("none"):l.pin&&!free()?no("pinned"):{ok:true,cost:l.b?clearing(l):0}; }
 // The building goes, its plot stays and may be built on again
-function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; D.homes = null; pay(p.cost,"build"); hourly(); return {ok:true,cost:p.cost}; }
+function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,cost:p.cost}; }

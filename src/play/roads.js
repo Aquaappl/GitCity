@@ -118,9 +118,9 @@ function buildRoad(q){
 // A junction in the middle of a road. The first half keeps its number
 function splitEdge(id,s){
   const e = edge(id), o = on(e,s), n = addNode(o[0],o[1],o[4]), a = xz(node(e.a)), b = xz(node(e.b)), m = e.L.length-1, u = s/e.len*m, i = min(m-1,floor(u)), t = lerp(e.t[i],e.t[i+1],u-i), l = part(a,e.c,b,0,t), r = part(a,e.c,b,t,1), H = e.h, f = s/e.len, cut = (f0,f1) => { const k = max(1,Math.round((H.length-1)*(f1-f0))); return Array.from({length:k+1},(_,j) => valueAt(H,lerp(f0,f1,j/k))); };
-  const e2 = {...pickEdge(e),id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); shape(e); shape(e2); for(const l of S.lots.values()) if(l.e===id&&l.s>s){ l.e = e2.id; l.s -= s; } return n;
+  const len = e.len, e2 = {...pickEdge(e),tr:undefined,id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); shape(e); shape(e2); delete e.vm; carsSplit(id,s,e2.id,len); for(const l of S.lots.values()) if(l.e===id&&l.s>s){ l.e = e2.id; l.s -= s; } return n;
 }
-const pickEdge = ({id,a,b,c,k,h,flip,lock,name}) => ({id,a,b,c,k,h,...(flip&&{flip}),...(lock&&{lock}),...(name&&{name})});
+const pickEdge = ({id,a,b,c,k,h,tr,flip,lock,name}) => ({id,a,b,c,k,h,...(tr&&{tr}),...(flip&&{flip}),...(lock&&{lock}),...(name&&{name})});
 
 function planRemove(id){ const e = edge(id); if(!e) return no("gone"); if(e.lock) return no("lock"); const cost = rint(e.len*2); return {ok:true,cost,len:e.len}; }
 function removeRoad(id){
@@ -128,7 +128,7 @@ function removeRoad(id){
   for(const k of [e.a,e.b]){ const l = arms(k).filter(x => x!==id); D.arms.set(k,l); if(!l.length){ S.nodes.delete(k); D.arms.delete(k); } } for(const l of [...S.lots.values()]) if(l.e===id&&!findRoad(l)&&!l.b) dropLot(l.id); relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost};
 }
 // Plots that lost their road may have found a new one
-function relink(){ for(const l of S.lots.values()) if(!l.e||!edge(l.e)) findRoad(l); D.count++; hourly(); }
+function relink(){ for(const l of S.lots.values()) if(!l.e||!edge(l.e)) findRoad(l); D.count++; hourly(); startTraffic(); }
 const clearing = l => rint(l.w*l.d*(3+l.b.v*4));   // price of taking a building down
 // The nodes that can be reached from the way in, on roads for cars
 function linked(){ const from = [...S.nodes.values()].filter(n => n.ext).map(n => n.id), o = new Set(from); while(from.length) for(const id of arms(from.pop())){ const e = edge(id); if(!ROADS[e.k].lanes) continue; for(const n of [e.a,e.b]) if(!o.has(n)){ o.add(n); from.push(n); } } return o; }

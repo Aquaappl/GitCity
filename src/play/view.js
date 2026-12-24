@@ -21,9 +21,9 @@ function openView(){
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
   V.land = landMat({...C,fields:.7},clima_,"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
-  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); } D.dirty.clear();
+  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); } openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
@@ -73,7 +73,7 @@ function paveNode(P,n){
 function makeRoads(i,j){
   const id = i*99+j, old = V.roads.get(id); free_(old);
   const g = new THREE.Group(), P = new Paving(), B = new Paving(); V.piers = []; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(blockOf(c[0])===i&&blockOf(c[1])===j) paveEdge(P,B,e); } for(const n of S.nodes.values()) if(blockOf(n.x)===i&&blockOf(n.z)===j) paveNode(P,n);
-  P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } V.root.add(g); V.roads.set(id,g);
+  P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } furnish(g,i,j); V.root.add(g); V.roads.set(id,g);
 }
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
 let wait = {g:new Set(),r:new Set(),l:new Set()};
