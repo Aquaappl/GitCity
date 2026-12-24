@@ -13,8 +13,8 @@ class Disk{ constructor(){ this.stores = {towns:new Map(), data:new Map()}; this
 // One page: the rules with the saving part and a stand-in for what is on the screen
 async function page(disk){
   const G = await rules(); globalThis.indexedDB_ = disk; const said = []; globalThis.said_ = said;
-  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}}}; let answers = [];
-    ${src("save")}\n${src("exit").replace(/function askWhat\(\)\{[\s\S]*?\n\}\); \}/,"function askWhat(){ said.push('ask:'+trouble_); const a = answers.shift(); if(a==='drop'){ dropped = true; return Promise.resolve(true); } return Promise.resolve(a==='copy'?save_('copy'):false); }")}
+  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}}}; let trial = null; const trialSame = () => JSON.stringify(pack())===trial.base; let answers = [];
+    ${src("save")}\n${src("exit").replace(/function askWhat\(tried_\)\{[\s\S]*?\n\}\); \}/,"function askWhat(tried_){ said.push(tried_?'tried':'ask:'+trouble_); const a = answers.shift(); if(a==='drop'){ dropped = true; return Promise.resolve(true); } return Promise.resolve(a==='copy'?save_('copy'):false); }")}
     globalThis.page_ = {save_,parting,instead,fetchTown,rawTown,removeTown,towns,unsaved,said,answers,run:c => eval(c),slot:() => slot,open:async id => { const r = await fetchTown(id); if(!r.ok) return r; unpack(r.d); era++; slot = {id,rev:r.card.rev}; dirtyAt = 0; savedTick = S.tick; return r; },fresh:o => { newTown(o); era++; slot = null; dropped = killed = false; dirtyAt = 0; savedTick = -1; trouble_ = ""; }}; })()`);
   return globalThis.page_;
 }
@@ -55,4 +55,7 @@ test("damaged copies: the one before is opened and said to be older; the raw tex
 test("a town at its limits: four saves, opened again, out to a file and in", async () => {
   const {a, id} = await setup(); a.run("S.mode = 'free'; globalThis.fill_ = n => { const l = []; for(let x=-160;x<160&&l.length<n;x+=2) for(let z=-160;z<160&&l.length<n;z+=2) if(planThing('oak',x,z).ok) l.push(['oak',x,z,0,1]); return order(() => placeThings(l)); }"); assert.ok(a.run("fill_(20000).ok")); assert.equal(a.run("fill_(1).err"), "room");
   for(let i = 0; i < 4; i++){ a.run("changed()"); assert.equal(await a.save_(), true); } const r = await a.fetchTown(id); assert.ok(r.ok&&!r.older&&!r.lost.length); assert.equal(r.d.things.length, 20000); const text = JSON.stringify({app:"gitcity-town",v:1,town:r.d}); a.run("globalThis.in_ = null"); const back = await a.run("importTown")({size:text.length,text:async () => text}); assert.ok(back.ok); assert.equal(back.d.things.length, 20000);
+});
+test("leaving while something is tried out: the saved town is safe, and the change is not dropped without a word", async () => {
+  const {a, id} = await setup(); a.run("trial = {base:JSON.stringify(pack()),card:cardOf()}"); const money = a.run("S.money"); assert.equal(await a.parting(), true); a.run("S.money = 5; changed()"); assert.equal(await a.parting(), false); assert.ok(a.said.includes("tried")); assert.equal((await a.fetchTown(id)).d.money, money); a.answers.push("drop"); assert.equal(await a.parting(), true);
 });
