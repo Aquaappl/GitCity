@@ -13,7 +13,7 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 - **Breaks have weather.** After a few days without commits clouds gather, then rain, then a thunderstorm.
 - **Long breaks have disasters.** After a week a disaster that fits the place strikes: an earthquake in Tokyo, an eruption near Rome, a sandstorm in Dubai. It also depends on the season: no typhoon in January. Part of the town is lost, and it is rebuilt at double speed once you commit again.
 - Fifteen phases of daylight, seasons that follow the local climate, and nine languages.
-- **Pictures.** Settings → Take a picture hides the controls and saves the view as a large image on your device.
+- **Pictures.** Settings → Take a picture hides the controls and saves the view as a large image on your device. *Compare with* puts the same view a month or a year ago beside it, as your commits had built it by then, and *Same place as last time* takes you back to where you took the last picture of this town.
 
 ## Build a town yourself
 
