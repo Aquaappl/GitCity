@@ -27,9 +27,13 @@ function* worldSteps(type,seed){
   const coarseTerrain = innerWidth<700;
   { const n = coarseTerrain?250:380, E0 = 1400, g = new THREE.PlaneGeometry(2,2,n,n).rotateX(-PI/2), p = g.attributes.position, c = new Float32Array(p.count*3), G = (C.land||(C.dry?["#8a8a52","#a3945f","#74783f","#b59f73"]:["#687f47","#808f52","#4c653a","#8f8566"])).map(lin), B = ["#687f47","#7a8d4c","#52703a"].map(lin);
     for(let i=0;i<p.count;i++){ if(i%8000===7999) yield; let x=p.getX(i),z=p.getZ(i); const f = v => Math.sign(v)*(abs(v)*.36+abs(v)**3*.64)*E0; const cell = abs(f(x+2/n)-f(x)), cz_ = abs(f(z+2/n)-f(z)); x = f(x); z = f(z); if(!dry&&max(abs(x),abs(z))<700){ const wd = C.water(x,z)-.85, m = max(cell,cz_); if(abs(wd)<m*.72){ const h = .4, gx = C.water(x+h,z)-C.water(x-h,z), gz = C.water(x,z+h)-C.water(x,z-h), L = hypot(gx,gz); if(L>.2){ x -= clamp(gx/L*wd,-cell*.46,cell*.46); z -= clamp(gz/L*wd,-cz_*.46,cz_*.46); } } } const y = ground(x,z); p.setXYZ(i,x,y,z); const a=vnoise(x/55,z/55),b=vnoise(x/17,z/17+40),gr = C.green?C.green(x,z):0; for(let k=0;k<3;k++) c[i*3+k] = y<-.6?G[3][k]:lerp(lerp(lerp(G[0][k],G[1][k],b),G[2][k],smooth(.35,.75,a)),lerp(B[0][k],B[2][k],a),gr); }
-    g.setAttribute("color",new THREE.BufferAttribute(c,3)); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.6}), fl = C.fields||0, rock = C.sand||C.world?"diffuseColor.rgb*.72":"vec3(.235,.215,.185)"; m.customProgramCacheKey = () => ["land",cl.straw,type,fl,C.limit,C.snowline,C.world,C.sand].join();
+    g.setAttribute("color",new THREE.BufferAttribute(c,3)); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.6}), fl = C.fields||0, rock = C.sand||C.world?"soil*.72":"vec3(.235,.215,.185)", beds = !!(C.sand||C.world==="mars"); m.customProgramCacheKey = () => ["land",cl.straw,type,fl,C.limit,C.snowline,C.world,C.sand].join();
     m.onBeforeCompile = s => { s.uniforms.uSnow = U.uSnow; s.uniforms.uTown = U.uTown; s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vW,vG;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=position;vG=normal;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vW,vG;uniform float uSnow,uTown;${NOISE}`).replace("#include <color_fragment>",`#include <color_fragment>
+      s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>\nvarying vec3 vW,vG;uniform float uSnow,uTown;float ra=0.,rh=0.;${NOISE}
+        float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=i.xz+i.y*vec2(37.,17.),b=a+vec2(37.,17.);vec2 e=vec2(1.,0.);return mix(mix(mix(nh(a),nh(a+e),f.x),mix(nh(a+e.yx),nh(a+e.xx),f.x),f.z),mix(mix(nh(b),nh(b+e),f.x),mix(nh(b+e.yx),nh(b+e.xx),f.x),f.z),f.y);}`).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+        // Derivatives must run across the whole pixel quad, including rock boundaries.
+        {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 gradient=vec2(dFdx(rh),dFdy(rh));
+        if(ra>.01){vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(gradient.x*r1+gradient.y*r2);normal=normalize(abs(dt)*normal-(1.-.75*sn)*.65*gr);}}`).replace("#include <color_fragment>",`#include <color_fragment>
         vec2 q=vW.xz;float R=length(q),near=1.-clamp(fwidth(q.x)*2.2-.2,0.,1.);
         ${fl?`vec2 rq=mat2(.92,.39,-.39,.92)*(q+34.*vec2(nn(q*.008),nn(q*.008+9.))+7.*vec2(nn(q*.03),nn(q*.03+5.)));vec2 cell=${fl>1.8?"vec2(19.,13.)":"vec2(46.,27.)*(nn(q*.004)>.5?vec2(1.):vec2(.55,1.5))"};vec2 id=floor(rq/cell),f=abs(fract(rq/cell)-.5)*cell;float hh=nh(id);
         float ft=smoothstep(${(C.limit-25).toFixed(1)},${(C.limit+12).toFixed(1)},R+nn(q*.03)*40.)*smoothstep(.44,.5,nn(q*.009+3.)*.7+nn(q*.03)*.3)*(1.-smoothstep(2.,9.,vW.y))*step(-.3,vW.y)*${min(1,fl).toFixed(1)};
@@ -37,9 +41,15 @@ function* worldSteps(type,seed){
         crop*=.8+.35*rows;float hedge=max(smoothstep(cell.x*.5-1.,cell.x*.5-.4,f.x),smoothstep(cell.y*.5-1.,cell.y*.5-.4,f.y));crop=mix(crop,${fl>1.8?"vec3(.3,.27,.15)":"vec3(.09,.14,.05)"},hedge);diffuseColor.rgb=mix(diffuseColor.rgb,crop,ft*.85);`:""}
         ${cl.straw&&!C.sand?`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.285,.165)*(.75+.5*nn(q*.6)),${cl.straw.toFixed(2)}*smoothstep(.25,.6,nn(q*.035+2.)*.7+nn(q*.2)*.3));`:""}
         float big=nn(q*.05)*.6+nn(q*.17)*.4;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.08,.86),smoothstep(.5,.75,big)*.6);
-        diffuseColor.rgb*=.62+.3*nn(q*.45)+.22*nn(q*1.9)+.2*nn(q*6.)+near*.18*(nn(q*vec2(19.,17.))-.5);
+        vec3 soil=diffuseColor.rgb*.93;diffuseColor.rgb*=.62+.3*nn(q*.45)+.22*nn(q*1.9)+.2*nn(q*6.)+near*.18*(nn(q*vec2(19.,17.))-.5);
         ${C.world?"":`{float tw=smoothstep(1.,.55,(length(q-vec2(${C.hubs[0][0].toFixed(1)},${C.hubs[0][1].toFixed(1)}))+26.*(nn(q*.05)-.5))/(${(C.limit*.95).toFixed(1)}*sqrt(uTown)+1.))*step(-.4,vW.y)*(1.-smoothstep(.6,2.,vW.y));vec3 ec=${C.style==="past"||C.style==="edo"?"vec3(.33,.265,.185)":"vec3(.19,.19,.17)"};diffuseColor.rgb=mix(diffuseColor.rgb,ec*(.7+.45*nn(q*.9)+.25*nn(q*4.)),tw*smoothstep(${C.style==="past"||C.style==="edo"?".3,.55":".45,.7"},nn(q*.16+7.)*.7+nn(q*.6)*.3)*.85);}`}
-        float sl=1.-normalize(vG).y;vec3 rk=${rock}*(.6+.7*nn(vec2(q.x+q.y,vW.y*2.)*.6))*(.8+.4*nn(vW.yy*3.+q*.3));diffuseColor.rgb=mix(diffuseColor.rgb,rk,smoothstep(.2,.42,sl+.12*(nn(q*.4)-.5))*step(.5,vW.y));
+        // Rock: beds that follow the height, upright joints and rubble from noise in space, so that nothing is drawn out along a slope
+        float sl=1.-normalize(vG).y;ra=smoothstep(.2,.42,sl+.12*(nn(q*.4)-.5))*step(.5,vW.y);
+        float rockPixel=length(fwidth(vW));
+        if(ra>.01){float fine=1.-smoothstep(.25,1.4,rockPixel),mid=1.-smoothstep(1.,5.,rockPixel),far=1.-smoothstep(4.,16.,rockPixel);vec3 w=vW+vec3(0.,4.*nn(q*.045),0.);
+          float flute=n3(w*vec3(.19,.04,.19)+.5);w.xz=mat2(.8,.6,-.6,.8)*w.xz;float lump=n3(w*vec3(.42,.27,.42)+flute*1.6),bed=n3(vec3(w.x*.05,w.y*${beds?".62":".34"}+lump*.5,w.z*.05));w.xz=mat2(.6,.8,-.8,.6)*w.xz;w.xy=mat2(.96,.28,-.28,.96)*w.xy;float chip=n3(w*vec3(.95,.8,.95)+lump);w.yz=mat2(.8,.6,-.6,.8)*w.yz;float grit=n3(w*2.3);
+          rh=(flute-.5)*3.4*far+((lump-.5)*1.7+(bed-.5)*${beds?"1.3":".7"})*mid+((chip-.5)*.75+(grit-.5)*.24)*fine;
+          vec3 rk=${rock}*(.95+.6*(flute-.5)*far+(.5*(lump-.5)+${beds?".6":".35"}*(bed-.5))*mid+(.3*(chip-.5)+.25*(grit-.5))*fine)*(.84+.32*nn(q*.02+vW.y*.013));diffuseColor.rgb=mix(diffuseColor.rgb,rk,ra);sl+=(lump-.5)*.16*mid;rh*=(ra-.01)*mix(.35,1.,mid);}
         float sn=max(uSnow*smoothstep(.62,.3,sl),${C.snowline?`smoothstep(${C.snowline.toFixed(1)},${(C.snowline+22).toFixed(1)},vW.y+14.*(nn(q*.09)-.5))*smoothstep(.6,.36,sl)`:"0."});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.73)*(.9+.16*nn(q*.7)+.08*nn(q*2.6)),sn*smoothstep(-1.,-.7,vW.y));`); };
     terrain = g;
     const t = new THREE.Mesh(g,m); t.receiveShadow = true; root.add(t); U.uLand.value.setRGB(G[0][0]*.8,G[0][1]*.8,G[0][2]*.8); }
@@ -77,7 +87,7 @@ function* worldSteps(type,seed){
   const E = edges.filter(e => e.a.d<1e8); w.edges = E;
   // The road from the first interchange to the centre is open from the start
   let hn = r0, hd = 1e9; for(const n of nodes) if(n.d<1e8){ const d = hypot(n.x-hub[0],n.z-hub[1]); if(d<hd){ hd=d; hn=n; } }
-  const inPath = []; for(let n=hn;n.pe;){ const e = n.pe; inPath.push(...(e.a===n?e.p:[...e.p].reverse()).slice(n===hn?0:1)); e.keep = true; n = e.a===n?e.b:e.a; }
+  for(let n=hn;n.pe;){ const e = n.pe; e.keep = true; n = e.a===n?e.b:e.a; }
   // Ramps are visible from step zero. Follow the actual street around bends
   // and across short edges instead of extrapolating the crossing tangent.
   function landing(c,dir){
@@ -88,7 +98,7 @@ function* worldSteps(type,seed){
       e.keep = true;
       const dist = dir>0 ? e.len-s : s;
       const [x,z,tx,tz] = along(e,s+dir*min(dist,left),T);
-      if(left<=dist) return [x,z];
+      if(left<=dist) return [x,z,e,s+dir*left,dir];
       left -= dist;
       const n = dir>0 ? e.b : e.a;
       let best = .5, next;
@@ -99,7 +109,7 @@ function* worldSteps(type,seed){
         const dot = sign*dir*(dx*tx+dz*tz);
         if(dot>best){ best = dot; next = a; }
       }
-      if(!next) return [x,z];
+      if(!next) return [x,z,e,dir>0?e.len:0,dir];
       e = next;
       dir = e.a===n ? 1 : -1;
       s = dir>0 ? 0 : e.len;
@@ -221,10 +231,13 @@ function* worldSteps(type,seed){
 
   yield;
   // ── Where vehicles drive
-  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); } });
-    for(const r of ramps) if(r.c!==ix[0]){ const p = r.p.map((q,i) => [q[0],r.y[i]+.02,q[2]]); w.enter.push([new Path((r.sx*r.sz*d>0)?p:[...p].reverse()),2]); } for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
-    if(ix.length&&inPath.length>3){ const c = ix[0], h = c.h, city = [...inPath].reverse(), side = (() => { const p = hwAt(h,c.s), q = city[min(city.length-1,4)]; return (q[0]-c.x)*p.nx+(q[1]-c.z)*p.nz>0?1:-1; })(), lane = (sx,sz) => { const o = []; for(let k=0;k<34;k++){ const p = hwAt(h,c.s+sx*(Lr+k*9)); o.push([p.x+p.nx*sz*4.1,p.y+.02,p.z+p.nz*sz*4.1]); } return o; }, art = o => offset(dense(city,4),o,.16);
-      for(const sz of [-1,1]){ const f = d*-sz, get = (sx) => { const r = ramps.find(q => q.c===c&&q.sx===sx&&q.sz===sz); return r.p.map((p,i) => [p[0],r.y[i]+.02,p[2]]); }; w.enter.push([new Path([...lane(-f,sz).reverse(),...get(-f),...art(-.8*d)]),0]); w.enter.push([new Path([...[...art(.8*d)].reverse(),...get(f).reverse(),...lane(f,sz)]),0]); } } }
+  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; w.ramps = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); if(q===o.at(-1)) (h.lane||(h.lane = {}))[s] = w.paths.at(-1); } });
+    for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
+    // Between town and freeway: up one ramp from the kerb lane of the street, along the outer freeway lane, and down the opposite ramp of the same side into the street
+    for(const c of ix) for(const sz of [-1,1]){ const f = d*-sz, m = hwAt(c.h,c.s), [,,e,s,dir] = c.ends[(c.ux*m.nx+c.uz*m.nz)*sz>0?1:0]; along(e,s,T); const k = (e.w===2?2.2:.72)*d*dir, kx = T[3]*k*dir, kz = -T[2]*k*dir;
+      const ramp = (sx,q) => { const r = ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz); return r.p.map((p,i) => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,max(.15,r.y[i]+.02),p[2]+kz*g]; }); };
+      const up = new Path(ramp(f,-dir).reverse(),false), down = new Path(ramp(-f,dir),false), road = c.h.lane[sz], lane = road[0], near = q => { let b = 1e9, a = 0; for(let u=0;u<lane.len;u+=.5){ lane.at(u,P0); const g = hypot(P0[0]-q[0],P0[2]-q[2]); if(g<b){ b = g; a = u; } } return a; }, from = near(up.p.at(-1)), run = (near(down.p[0])-from+lane.len)%lane.len;
+      const r = {i:E.length+w.ramps.length,w:1,up,road,lane,from,run,down,len:up.len+run+down.len,to:{e,s:dir>0?s:e.len-s,dir},most:c===ix[0]?18:min(8,floor(48/ix.length))}; w.ramps.push(r); (e.exits||(e.exits=[])).push({r,s:dir>0?e.len-s:s,dir:-dir}); } }
   yield;
   w.paths.forEach((p,i) => p[2] *= .9+hash(i,51)*.2);        // every freeway lane has its own speed
   if(C.real) for(const [p] of w.paths) p.fade = hypot(p.p[0][0]-p.p.at(-1)[0],p.p[0][2]-p.p.at(-1)[2])>20;   // nobody drives off an end in the town
@@ -239,7 +252,7 @@ function* worldSteps(type,seed){
       else { let best = 99; for(const c of P){ const [a,b] = [-1,1].map(q => { for(let k=1.5;k<7;k+=.4) if(free(c.x+c.nx*k*q,c.z+c.nz*k*q)) return k; return 0; }), v = (a&&b?a+b:a+b?9+3*(a+b):99)+abs(c.s-s)*.3; if(v<best){ best = v; p = c; p.a = a; p.b = b; } }
         if(p){ if(p.a) leg(p,-p.a,.6); if(p.b) leg(p,p.b,.6); const m = (p.b-p.a)/2; st.put(p.x+p.nx*m,p.y-1.05,p.z+p.nz*m,p.r,p.a+p.b+.9,.6,.8,STONE); } }
       if(p) s = p.s; }
-    const ns = clamp(Math.round(w.rail.len/85),2,14); for(let i=0;i<ns;i++){ const s0 = (i+.5)/ns*w.rail.len; for(let k=-3;k<=3;k++){ w.rail.at(clamp(s0+k*2.4,.1,w.rail.len-1.2),o); w.rail.at(clamp(s0+k*2.4,.1,w.rail.len-1.2)+1,o2); const r = atan2(o2[0]-o[0],o2[2]-o[2]), c = cos(r), n = -sin(r); for(const q of [-1,1]){ st.put(o[0]+c*q*1.95,o[1]-.25,o[2]+n*q*1.95,r,1.3,.78,2.55,PAVE); st.put(o[0]+c*q*1.8,o[1]+2.9,o[2]+n*q*1.8,r,2.2,.13,2.55,C.neon?lin("#cfe4ea"):lin("#6c8288")); if(k%2){ const y = free(o[0]+c*q*2.5,o[2]+n*q*2.5)?0:o[1]-.6; st.put(o[0]+c*q*2.5,y,o[2]+n*q*2.5,r,.16,o[1]+2.9-y,.16,STONE); if(y) st.put(o[0]+c*q*1.3,y,o[2]+n*q*1.3,r,2.6,.35,.3,STONE); } } } }
+    const ns = clamp(Math.round(w.rail.len/85),2,14); w.rail.stops = Array.from({length:ns},(_,i) => (i+.5)/ns*w.rail.len); for(const s0 of w.rail.stops){ for(let k=-3;k<=3;k++){ w.rail.at(clamp(s0+k*2.4,.1,w.rail.len-1.2),o); w.rail.at(clamp(s0+k*2.4,.1,w.rail.len-1.2)+1,o2); const r = atan2(o2[0]-o[0],o2[2]-o[2]), c = cos(r), n = -sin(r); for(const q of [-1,1]){ st.put(o[0]+c*q*1.95,o[1]-.25,o[2]+n*q*1.95,r,1.3,.78,2.55,PAVE); st.put(o[0]+c*q*1.8,o[1]+2.9,o[2]+n*q*1.8,r,2.2,.13,2.55,C.neon?lin("#cfe4ea"):lin("#6c8288")); if(k%2){ const y = free(o[0]+c*q*2.5,o[2]+n*q*2.5)?0:o[1]-.6; st.put(o[0]+c*q*2.5,y,o[2]+n*q*2.5,r,.16,o[1]+2.9-y,.16,STONE); if(y) st.put(o[0]+c*q*1.3,y,o[2]+n*q*1.3,r,2.6,.35,.3,STONE); } } } }
     // A line that is not a loop ends in a terminus hall at both ends: all trains run one way, come out of one hall and leave through the other
     if(!w.rail.loop) for(const e of [0,1]){ const at = s => e?w.rail.len-s:s; w.rail.at(at(7),o2); w.rail.at(at(0),o); const r = atan2(o2[0]-o[0],o2[2]-o[2]), c = cos(r), n = sin(r), y = o[1]-.4, g = min(0,ground(o[0],o[2])), part = (l,h,f,sx,sy,sz,col,st_=0) => st.put(o[0]+c*l+n*f,y+h,o[2]-n*l+c*f,r,sx,sy,sz,col,.4,st_);
       for(const q of [-1,1]){ part(q*1.5,-.5,3.3,.2,3.3,7.4,lin(C.office[0]),10); for(const f of [.2,6.4]) part(q*1.4,g-y,f,.3,y-g,.3,STONE); } part(0,-.5,-.35,3.2,3.3,.2,lin(C.office[0]),10); part(0,-.5,3.3,3.2,.4,7.4,STONE); part(0,2.8,3.4,3.7,.16,8,lin("#6c8288")); part(0,2.96,3.4,1.5,.35,7,lin("#cfd8da"),2); }
