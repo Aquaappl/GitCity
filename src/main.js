@@ -49,7 +49,7 @@ const need = C => NEED[C.diff], effective = (C,n=0) => { const b = min(n,progres
 const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), target = () => step_(effective(W.C)), toCommits = n => need(W.C)*(n/W.CAP)**1.25;
 const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
 function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
-let copyDay = null;                                         // the day of the copy that is shown when loading fails
+let copyDay = null, readDay = 0;                                         // the day of the copy that is shown when loading fails
 // The days as [day number, contributions] in order, or null if this is no history. No day at all is a history; a single broken row spoils the file, because a town with days missing would look like a loss
 const dayOf = s => { if(typeof s!=="string"||!/^\d{4}-\d\d?-\d\d?$/.test(s)) return NaN; const n = dayNo(s), t = new Date(n*864e5); return t.getUTCMonth()+1===+s.split("-")[1]?n:NaN; };
 const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.map(x => Array.isArray(x)&&Number.isSafeInteger(x[1])&&x[1]>=0?[dayOf(x[0]),x[1]]:[NaN]); return rows.some(x => isNaN(x[0]))?null:rows.filter(x => x[1]).sort((a,b) => a[0]-b[0]); };
@@ -63,8 +63,8 @@ async function load(){
 }
 function retry(){ const b = document.createElement("button"); b.textContent = tr("retry"); b.onclick = async () => { b.disabled = true; if(await fetchData()) location.reload(); b.disabled = false; }; return b; }
 function digest(d){
-  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
-  const now = copyDay??today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
+  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; readDay = copyDay??today(); history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
+  const now = readDay, last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
   recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
 }
 // The difficulty that suits this person: about two years of work at the current pace
@@ -185,16 +185,18 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
 
 // ───────── Photo ─────────
 // The controls give way to the picture. It is drawn once at a larger size and saved on this device only; the view, the town and the graphics level stay as they are
-// It can also be compared with an earlier day: the same view of the town as the commits up to that day had built it, beside today's
+// It can also be compared with an earlier day: the same view of the town as the commits up to that day had built it, beside the day the history was read. Extra commits and breaks that are only tried out never happened, so they cannot be compared
 const dateText = day => new Date(day*864e5).toLocaleDateString(lang,{timeZone:"UTC",year:"numeric",month:"short",day:"numeric"});
-const caption = () => [cityName(kind),[$("who").checked?user:"",past?dateText(today()-past):$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")], viewKey = () => `town-view:${kind}:${seed}`;
-let turning = false, past = 0;
+const caption = () => [cityName(kind),[$("who").checked?user:"",past?dateText(readDay-past):$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")], viewKey = () => `town-view:${kind}:${seed}`;
+let turning = false, past = 0, cars = null;                  // cars: the ones on the streets before an earlier day was shown
 function showDay(ago){
-  const now = progress, r = ruinTo; if(ago){ tally(today()-ago); ruinTo = 0; } const N = target(); progress = now; rebuild(N,width(),N); ruinTo = r; setFleet(N,recent); dirty = true; return `${dateText(today()-ago)} · ${tr("bld")} ${num(built)}`;
+  cars ??= [fleet,W.fleetKey];
+  const now = progress, r = ruinTo; if(ago){ tally(readDay-ago); ruinTo = 0; } const N = target(); progress = now; rebuild(N,width(),N); ruinTo = r; setFleet(N,recent); dirty = true; return `${dateText(readDay-ago)} · ${tr("bld")} ${num(built)}`;
 }
 function photoMode(on){
-  if(on===!$("photo").hidden) return; if(on){ showPanel(null); if(anim){ anim = null; shown = target(); paintTown(); } turning = ctl.autoRotate; ctl.autoRotate = false; } else { ctl.autoRotate = turning; if(past){ past = 0; showDay(0); hud(); } }
-  const first = history_[0]?.[0]; $("then").value = 0; $("then").parentNode.hidden = first===undefined||first>today()-30; $("then").options[2].hidden = $("then").options[2].disabled = first>today()-365; $("again").hidden = !read(viewKey());
+  if(on===!$("photo").hidden) return; if(on){ showPanel(null); if(anim){ anim = null; shown = target(); paintTown(); } turning = ctl.autoRotate; ctl.autoRotate = false; } else { ctl.autoRotate = turning; past = 0; if(cars){ showDay(0); [fleet,W.fleetKey] = cars; cars = null; hud(); } }
+  const first = history_[0]?.[0]; $("then").value = 0; $("then").parentNode.hidden = first===undefined||first>readDay-30; $("then").options[2].hidden = $("then").options[2].disabled = first>readDay-365;
+  const trying = extra>0||$("ix").value!=="auto"; $("then").disabled = trying; $("tryNote").hidden = !trying||$("then").parentNode.hidden; $("again").hidden = !read(viewKey());
   document.body.classList.toggle("photo",on); $("photo").hidden = $("cap").hidden = !on; $("cap").textContent = caption().join("\n"); $(on?"take":"labBtn").focus();
 }
 function takePhoto(size=1){                                 // too large for this device: once more at half the size
