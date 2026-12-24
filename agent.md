@@ -35,7 +35,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 - Undo puts back what an order changed, also after the clock has moved on: see `order()` and `undo()`. A new kind of saved thing that orders change belongs into `KEEP` there.
 - `catalog` offers everything in `TYPES` and every landmark with a site. A new building appears there by itself; its Japanese name goes into `names.js`. The name is the key in saved towns: do not rename.
 - `view` draws the land in blocks and makes only the changed ones again; `life` draws what moves from the places the rules give; `ui` has the tools and the panels; `text` the words.
-- `save` keeps towns in IndexedDB `gitcity-play`, three copies each. Everything read from there or from a file passes `verify()` first. If the saved form changes, raise the version and add a step to `STEPS`, so that older towns still open.
+- `save` keeps towns in IndexedDB `gitcity-play`, three copies each. Everything read from there or from a file passes `verify()` first. What is written is settled when `save_()` is called, and it passes `verify()` as well before it may replace a good copy. Nothing gives up the open town except through `instead()` or `parting()` in `exit`: if it cannot be saved, the player decides. If the saved form changes, raise the version and add a step to `STEPS`, so that older towns still open.
 - It opens with the button at the top, `?play` in the address, or `town.play({map:"river",seed:1})` in the console.
 
 ## How to change it
