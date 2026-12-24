@@ -52,15 +52,17 @@ const FLAT = 1.3;                         // roads closer in height than this me
 const SHARP = .42;                        // smallest angle between two arms of a junction
 
 // The surface of a junction. Every arm stops short of the middle (back) by as much as the rounded corners need; traffic waits there and the picture is cut there
-// list: the arms by angle, each {e,d: direction,back,hw,side}. Foot paths end at the pavement of the road they reach
+// list: the arms by angle, each {e,d: direction,back,hw,side}, with left and right where another road comes close on that side. Foot paths end at the pavement of the road they reach
 function joint(id){
   let J = D.joints.get(id); if(J) return J; const all = arms(id).map(k => { const e = edge(k), R = ROADS[e.k], d = leaves(e,id); return {e:k,d,ang:atan2(d[1],d[0]),hw:R.hw,side:R.side,car:!!R.lanes,k:e.k,len:e.len,back:0}; });
   const cars = all.filter(a => a.car), list = (cars.length?cars:all).sort((a,b) => a.ang-b.ang), n = list.length; J = {list,paths:cars.length?all.filter(a => !a.car):[],wide:max(...list.map(a => a.hw)),smooth:false};
-  if(n>1) for(let i=0;i<n;i++){ const a = list[i], b = list[(i+1)%n], th = ((b.ang-a.ang)%(2*PI)+2*PI)%(2*PI)||2*PI; if(th<PI-.09){ const r = a.car?.6+.42*(a.hw+b.hw):.4, f = min(r/Math.tan(th/2),6), q = sin(th), c = cos(th); a.back = max(a.back,(b.hw+a.hw*c)/q+f); b.back = max(b.back,(a.hw+b.hw*c)/q+f); } }
+  if(n>1) for(let i=0;i<n;i++){ const a = list[i], b = list[(i+1)%n], th = ((b.ang-a.ang)%(2*PI)+2*PI)%(2*PI)||2*PI; if(th<PI-.09){ const r = a.car?.6+.42*(a.hw+b.hw):.4, f = min(r/Math.tan(th/2),6), q = sin(th), c = cos(th); const x = (b.hw+a.hw*c)/q+f, y = (a.hw+b.hw*c)/q+f; a.back = max(a.back,x); b.back = max(b.back,y); a.left = x; b.right = y; } }
   if(n===2&&max(list[0].back,list[1].back)<.01){ if(list[0].hw===list[1].hw) J.smooth = true; else for(const a of list) a.back = 2.5; }   // a wide road narrows over a few units if(n===1&&list[0].car) list[0].back = Math.sqrt(max(0,bulb(list[0])**2-list[0].hw**2));
   for(const a of list) a.back = min(a.back+(J.smooth||n<2?0:.15),a.len*.42); for(const a of J.paths) a.back = min(J.wide+.55,a.len*.42); D.joints.set(id,J); return J;
 }
 const bulb = a => max(a.hw,a.k==="avenue"?a.hw:2.5);   // a dead end is wide enough to turn
+// Room a corner takes on side q of a road, counted from the junction
+const cornerOf = (e,id,q) => { const J = joint(id), a = J.list.find(a => a.e===e.id); return !a?0:J.list.length<2?a.back+(bulb(a)>a.hw?1:0):((e.a===id)===(q>0)?a.left:a.right)||0; };
 const backOf = (e,id) => { const J = joint(id), a = J.list.find(a => a.e===e.id)||J.paths.find(a => a.e===e.id); return a?a.back:0; };
 
 // ── Building: the plan is what the preview shows and what is built. q: {a,b: {n}|{e,s}|{x,z}, c: control point, k: type, lift: [start,end]}
@@ -95,8 +97,10 @@ function planRoad(q){
   // Side by side with another road at the same height there has to be room for both pavements
   for(const p of pieces) for(let i=1;i<p.l.p.length-1;i++){ const [x,z] = p.l.p[i], y = valueAt(p.h,p.l.L[i]/p.l.len); for(const id of D.roads.near(x,z,1)){ const e = edge(id), w = e.hw+R.hw+.5, n = nearest(e,x,z); if(n.d>=w||abs(on(e,n.s)[4]-y)>=CLEAR-.2) continue;
     const room = [[p.a,p.l.L[i]],[p.b,p.l.len-p.l.L[i]]].some(([j,s]) => { const g = clearOf.get(j+":"+id); return g!==undefined&&s<w/max(sin(min(g,PI/2)),.1)+3; }); if(!room) return bad("beside",x,z); } }
-  const cost = rint(sum(pieces,p => R.cost*(p.l.len+p.f.over*2.4)+p.f.move*3));
-  return {ok:true,q,line,stops,pieces,cost,len:line.len,over:pr.over,grade:pr.grade,joins:cuts.length};
+  // What has to go: empty plots without a word, buildings at a price
+  const hit = [...new Set(pieces.flatMap(p => lotsUnder(p.l,R.hw+R.side+.05,i => valueAt(p.h,p.l.L[i]/p.l.len))))], homes = hit.filter(id => lot(id).b), pinned = homes.find(id => lot(id).pin); if(pinned) return bad("pinned",lot(pinned).x,lot(pinned).z);
+  const cost = rint(sum(pieces,p => R.cost*(p.l.len+p.f.over*2.4)+p.f.move*3)+sum(homes,id => clearing(lot(id))));
+  return {ok:true,q,line,stops,pieces,cost,len:line.len,over:pr.over,grade:pr.grade,joins:cuts.length,hit,homes:homes.length,people:sum(homes,id => lot(id).b.r)};
 }
 // Crossings of a planned line with an edge: s on the line, u on the edge
 function meetings(l,e){ const o = []; for(let i=1;i<l.p.length;i++) for(let j=1;j<e.p.length;j++){ const [ax,az] = l.p[i-1], [bx,bz] = l.p[i], [cx,cz] = e.p[j-1], [dx,dz] = e.p[j]; if(max(ax,bx)<min(cx,dx)||max(cx,dx)<min(ax,bx)||max(az,bz)<min(cz,dz)||max(cz,dz)<min(az,bz)) continue; const x1 = bx-ax, z1 = bz-az, x2 = dx-cx, z2 = dz-cz, q = x1*z2-z1*x2; if(abs(q)<1e-9) continue; const t = ((cx-ax)*z2-(cz-az)*x2)/q, u = ((cx-ax)*z1-(cz-az)*x1)/q; if(t<0||t>=1||u<0||u>=1) continue;
@@ -104,23 +108,27 @@ function meetings(l,e){ const o = []; for(let i=1;i<l.p.length;i++) for(let j=1;
 
 function buildRoad(q){
   const p = planRoad(q); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost});
+  for(const id of p.hit) dropLot(id);
   // Places on roads become junctions first, the farthest along each road first, so that the others keep their number
   const ids = p.stops.map(s => s.n), at = p.stops.map((s,i) => i).filter(i => p.stops[i].e!==undefined).sort((i,j) => p.stops[j].u-p.stops[i].u); for(const i of at) ids[i] = splitEdge(p.stops[i].e,p.stops[i].u).id;
   p.stops.forEach((s,i) => ids[i] ??= addNode(s.x,s.z,s.y).id); const made = [];
   for(const w of p.pieces){ const e = {id:newId(),a:ids[w.a],b:ids[w.b],c:w.c&&w.c.map(v => rint(v*100)/100),k:q.k,h:w.h}; S.edges.set(e.id,e); shape(e); made.push(e.id); }
-  pay(p.cost,"build"); return {ok:true,cost:p.cost,edges:made,nodes:ids};
+  relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost,edges:made,nodes:ids};
 }
 // A junction in the middle of a road. The first half keeps its number
 function splitEdge(id,s){
   const e = edge(id), o = on(e,s), n = addNode(o[0],o[1],o[4]), a = xz(node(e.a)), b = xz(node(e.b)), m = e.L.length-1, u = s/e.len*m, i = min(m-1,floor(u)), t = lerp(e.t[i],e.t[i+1],u-i), l = part(a,e.c,b,0,t), r = part(a,e.c,b,t,1), H = e.h, f = s/e.len, cut = (f0,f1) => { const k = max(1,Math.round((H.length-1)*(f1-f0))); return Array.from({length:k+1},(_,j) => valueAt(H,lerp(f0,f1,j/k))); };
-  const e2 = {...pickEdge(e),id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); shape(e); shape(e2); return n;
+  const e2 = {...pickEdge(e),id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); shape(e); shape(e2); for(const l of S.lots.values()) if(l.e===id&&l.s>s){ l.e = e2.id; l.s -= s; } return n;
 }
 const pickEdge = ({id,a,b,c,k,h,flip,lock,name}) => ({id,a,b,c,k,h,...(flip&&{flip}),...(lock&&{lock}),...(name&&{name})});
 
 function planRemove(id){ const e = edge(id); if(!e) return no("gone"); if(e.lock) return no("lock"); const cost = rint(e.len*2); return {ok:true,cost,len:e.len}; }
 function removeRoad(id){
   const p = planRemove(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const e = edge(id), c = e.p[e.p.length>>1]; S.edges.delete(id); D.roads.delete(id); fresh(e); touch("r",c[0],c[1],e.len/2+12);
-  for(const k of [e.a,e.b]){ const l = arms(k).filter(x => x!==id); D.arms.set(k,l); if(!l.length){ S.nodes.delete(k); D.arms.delete(k); } } pay(p.cost,"build"); return {ok:true,cost:p.cost};
+  for(const k of [e.a,e.b]){ const l = arms(k).filter(x => x!==id); D.arms.set(k,l); if(!l.length){ S.nodes.delete(k); D.arms.delete(k); } } for(const l of [...S.lots.values()]) if(l.e===id&&!findRoad(l)&&!l.b) dropLot(l.id); relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost};
 }
+// Plots that lost their road may have found a new one
+function relink(){ for(const l of S.lots.values()) if(!l.e||!edge(l.e)) findRoad(l); D.count++; hourly(); }
+const clearing = l => rint(l.w*l.d*(3+l.b.v*4));   // price of taking a building down
 // The nodes that can be reached from the way in, on roads for cars
 function linked(){ const from = [...S.nodes.values()].filter(n => n.ext).map(n => n.id), o = new Set(from); while(from.length) for(const id of arms(from.pop())){ const e = edge(id); if(!ROADS[e.k].lanes) continue; for(const n of [e.a,e.b]) if(!o.has(n)){ o.add(n); from.push(n); } } return o; }

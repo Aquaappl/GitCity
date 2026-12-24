@@ -31,8 +31,8 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name=""} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),land:null};
-  D = null; derive(); firstRoad(); return S;
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:7*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,tax:{...TAX0},turn:0,books:[],style:"mix"}; S.month = freshMonth();
+  D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
 
@@ -45,24 +45,24 @@ class Cells{ constructor(s){ this.s = s; this.m = new Map(); this.of = new Map()
 }
 
 function derive(){
-  D = {roads:new Cells(16),arms:new Map(),joints:new Map(),ver:1,dirty:new Set()}; makeLand();
+  D = {roads:new Cells(16),lots:new Cells(12),count:0,arms:new Map(),joints:new Map(),ver:1,dirty:new Set()}; makeLand();
   for(const n of S.nodes.values()) D.arms.set(n.id,[]);
-  for(const e of S.edges.values()) shape(e);
+  for(const e of S.edges.values()) shape(e); for(const l of S.lots.values()) enter(l); hourly();
 }
-// Places whose picture has to be drawn again: "r" roads, "g" ground, each by the middle of the change
+// Places whose picture has to be drawn again: "r" roads, "g" ground, "l" plots with their ground, "s" only the buildings, each by the middle of the change
 const touch = (what,x,z,r=8) => D.dirty.add([what,x,z,r]);
 
 // Every command answers {ok:true,...} or {ok:false,err}, and changes nothing if it is not ok
 const no = (err,more) => ({ok:false,err,...more});
 const free = () => S.mode==="free";
-const canPay = c => free()||S.money>=c;
-const pay = (c,book) => { if(!free()) S.money -= c; };
+const canPay = c => free()||S.money>=c*100;           // c in dollars, S.money in cents
+const pay = (c,k) => book(k,-c*100);
 
 // ── A plain copy of the town, for saving and for undo
-const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),land:S.land&&[...S.land]}));
-function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),land:d.land&&Int16Array.from(d.land)}; derive(); }
+const pack = () => JSON.parse(JSON.stringify({...S,nodes:[...S.nodes.values()],edges:[...S.edges.values()].map(pickEdge),lots:[...S.lots.values()],land:S.land&&[...S.land]}));
+function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:new Map(d.edges.map(e => [e.id,e])),lots:new Map(d.lots.map(l => [l.id,l])),land:d.land&&Int16Array.from(d.land)}; derive(); }
 // Undo works while the clock stands still: the town of the same moment, before the last order
 let past = [];
 function order(f){ if(past.length&&past[0].tick!==S.tick) past = []; const before = JSON.stringify(pack()), r = f(); if(r.ok){ past.push({tick:S.tick,s:before}); if(past.length>40) past.shift(); } return r; }
-function undo(){ const p = past.at(-1); if(!p||p.tick!==S.tick) return no("late"); past.pop(); const old = S.edges, was = new Map([...old.values()].map(e => [e.id,JSON.stringify(pickEdge(e))])); unpack(JSON.parse(p.s)); D.dirty.clear();
-  const mark = e => { const c = e.p[e.p.length>>1]; touch("r",c[0],c[1],e.len/2+12); }; for(const e of old.values()) if(!S.edges.has(e.id)||JSON.stringify(pickEdge(S.edges.get(e.id)))!==was.get(e.id)) mark(e); for(const e of S.edges.values()) if(!old.has(e.id)) mark(e); return {ok:true}; }
+function undo(){ const p = past.at(-1); if(!p||p.tick!==S.tick) return no("late"); past.pop(); const old = S.edges, plots = S.lots, was = new Map([...old.values()].map(e => [e.id,JSON.stringify(pickEdge(e))])); unpack(JSON.parse(p.s)); D.dirty.clear();
+  const mark = e => { const c = e.p[e.p.length>>1]; touch("r",c[0],c[1],e.len/2+12); }; for(const e of old.values()) if(!S.edges.has(e.id)||JSON.stringify(pickEdge(S.edges.get(e.id)))!==was.get(e.id)) mark(e); for(const e of S.edges.values()) if(!old.has(e.id)) mark(e); const key = l => l&&[l.use,l.b?.k,l.b?.v,l.b?.done].join(); for(const l of [...plots.values(),...S.lots.values()]) if(key(plots.get(l.id))!==key(S.lots.get(l.id))) touch("l",l.x,l.z,l.w+4); return {ok:true}; }

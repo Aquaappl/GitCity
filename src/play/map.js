@@ -38,5 +38,5 @@ function firstRoad(){
     let room = 0; for(let i=-9;i<=9;i++) for(let j=-9;j<=9;j++){ const h = height(x1+i*8,z1+j*8); if(h>-.1&&h<2) room++; } const near = D.wetFar(x1,z1), v = room-bad*3-abs(near+34)*1.2; if(!best||v>best.v) best = {v,x1,z1}; }
   const {x1,z1} = best, ex = wx*(SIZE-2), ez = lerp(z0,z1,(ex-x0)/(x1-x0)), A = addNode(x0,z0,max(.1,height(x0,z0))), B = addNode(ex,ez,max(.1,height(ex,ez))), M = addNode(x1,z1,max(.1,height(x1,z1)));
   A.ext = true; B.lock = true; for(const [a,b] of [[A,B],[B,M]]){ const e = {id:newId(),a:a.id,b:b.id,c:null,k:"avenue",h:null}; e.h = profile(bez([a.x,a.z],null,[b.x,b.z]),a.y,b.y,"avenue").h; if(a===A) e.lock = true; S.edges.set(e.id,e); shape(e); }
-  D.start = [x1,z1];
+  S.start = [x1,z1];
 }

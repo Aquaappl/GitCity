@@ -17,11 +17,11 @@ class Paving{
 
 function openView(){
   const C = enlarge(CITY.plains()); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,ground:new Map(),roads:new Map(),marks:[]};
+  V = {C,root,clima:clima_,ground:new Map(),roads:new Map(),lots:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
   V.land = landMat({...C,fields:.7},clima_,"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
-  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); } D.dirty.clear();
+  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); } D.dirty.clear();
 }
 function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.land.dispose(); V = null; }
 
@@ -30,6 +30,7 @@ const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+
 // Height of the ground as it is seen: level beside roads, with slopes to the natural ground
 function floorAt(x,z){
   let h = height(x,z), best = 0, y = 0; for(const id of D.roads.near(x,z,7)){ const e = edge(id), n = nearest(e,x,z), w = e.hw+ROADS[e.k].side+1.6; if(n.d>w+7) continue; const v = on(e,n.s)[4], g = v-h; if(g>1.6||isWet(x,z)) continue; const k = 1-smooth(0,min(7,1.5+abs(g)*2.4),n.d-w); if(k>best){ best = k; y = v-.12; } }
+  for(const id of D.lots.near(x,z,5)){ const l = lot(id); if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), a = x-l.x, b = z-l.z, d = hypot(max(0,abs(c*a-s*b)-l.w/2),max(0,abs(s*a+c*b)-l.d/2)), g = l.y-h; if(d>5||isWet(x,z)) continue; const k = 1-smooth(.6,min(5,1.4+abs(g)*2),d); if(k>=best){ best = k; y = l.y-.1; } }
   return lerp(h,y,best);
 }
 function landMesh(P,C,ix,far){ const g = new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(P,3)); g.setAttribute("color",new THREE.BufferAttribute(C,3)); g.setIndex(ix); if(far) g.computeVertexNormals(); const m = new THREE.Mesh(g,V.land); m.receiveShadow = true; V.root.add(m); return m; }
@@ -70,13 +71,35 @@ function paveNode(P,n){
   P.fan([n.x,sum(out,p => p[1])/out.length,n.z],[...out,out[0]],k);
 }
 function makeRoads(i,j){
-  const id = i*99+j, old = V.roads.get(id); if(old){ old.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.root.remove(old); }
+  const id = i*99+j, old = V.roads.get(id); free_(old);
   const g = new THREE.Group(), P = new Paving(), B = new Paving(); V.piers = []; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(blockOf(c[0])===i&&blockOf(c[1])===j) paveEdge(P,B,e); } for(const n of S.nodes.values()) if(blockOf(n.x)===i&&blockOf(n.z)===j) paveNode(P,n);
   P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } V.root.add(g); V.roads.set(id,g);
 }
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
-let wait = {g:new Set(),r:new Set()};
+let wait = {g:new Set(),r:new Set(),l:new Set()};
 function flushView(all){
-  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; wait.g.add(k); if(what==="r") wait.r.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size) return;
-  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.g,makeGround]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
+  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s") wait.g.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size) return;
+  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
+
+// ── Buildings, by the catalogue of GitCity: buildLot() draws a plot into whatever W offers, here into lists that become instances of exactly that size
+const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],posts:[() => new THREE.CylinderGeometry(.5,.5,1,7,1).translate(0,.5,0),() => wallMat,1],roofs:[unitGable,() => roofMat],hips:[unitHip,() => roofMat],squares:[unitPagoda,() => roofMat],east:[unitEast,() => roofMat],domes:[unitDome,() => shellMat,1],vaults:[unitVault,() => shellMat,1],lotTrees:[() => TREE[V.C.tree==="leaf"&&V.clima.bare?"bare":V.C.tree](),() => treeMat]};
+LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
+const typeOf = {}; const catalogue = n => typeOf[n]||(typeOf[n] = TYPES.modern.find(t => t.n===n));
+function drawPlot(l,F){
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; W = F; if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k); buildLot({id:l.id,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t}},0,1,0); } W = W0;
+}
+// A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
+function site(l,F){
+  const c = cos(l.rot), s = sin(l.rot), B = (x,y,z,w,h,d,col,a=0) => F.boxes.put(l.x+c*x+s*z,y,l.z-s*x+c*z,l.rot+a,w,h,d,hex(col),.3,0), n = stage(l,S.tick), f = min(9,1+floor(FLOORS_[l.b.v]*.6)), k = n?min(f,ceil(f*n/4)):0, w = l.w*.7, d = l.d*.66;
+  B(0,0,0,l.w-.2,.08,l.d-.2,"#8a7658"); for(const q of [-1,1]){ for(let i=0;i<=floor(l.d/1.6);i++) B(q*(l.w/2-.15),0,-l.d/2+.2+i*1.55,.06,.62,.06,"#b8b2a4"); B(q*(l.w/2-.15),.34,0,.03,.24,l.d-.4,"#c9702f"); } B(0,.34,-l.d/2+.15,l.w-.4,.24,.03,"#c9702f");
+  if(!n){ B(-l.w*.2,.08,0,1.1,.35,1.6,"#6f5a3e",.4); B(l.w*.22,.08,-.4,.75,.5,1.3,"#d9a62e",.7); B(l.w*.22,.55,-.75,.6,.35,.5,"#2a2f33",.7); return; } for(let i=0;i<k;i++){ B(0,.1+i*1.1,0,w,.14,d,"#a7a39a"); if(i<k-1||n===4) for(const x of [-1,0,1]) for(const z of [-1,1]) B(x*w*.45,.2+i*1.1,z*d*.42,.14,1,.14,"#8e8b84"); } if(n>2) for(const z of [-1,1]) for(let i=0;i<k-1;i++) B(0,.24+i*1.1,z*d*.5,w,.72,.05,"#7f8f86");
+  if(f>3){ const h = f*1.1+4, x = l.w*.42, z = -l.d*.38; B(x,0,z,.28,h,.28,"#d9a62e"); B(x-l.w*.32,h,z,l.w*1.05,.2,.2,"#d9a62e"); B(x+l.w*.17,h-.5,z,.5,.5,.4,"#7c7f80"); B(x-l.w*.6,h-2.2,z,.04,2.2,.04,"#30363a"); }
+}
+function makeLots(i,j){
+  const id = i*99+j; free_(V.lots.get(id)); const g = new THREE.Group(), F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}; for(const k in LIST){ const l = got[k] = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; if(k.startsWith("loft")) F.lofts.push(o); else F[k] = o; }
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j) drawPlot(l,F); for(const k in got) if(got[k].length){ const [geo,mat,st] = LIST[k], q = new Inst(g,geo(),mat(),got[k].length,!!st); for(const a of got[k]) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } V.root.add(g); V.lots.set(id,g);
+}
+const free_ = g => { if(!g) return; g.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); g.removeFromParent(); };
+// How tall a plot is, for pointing at it
+const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.use==="low"?3:FLOORS_[l.b.v]*1.15+2;
