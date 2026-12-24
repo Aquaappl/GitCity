@@ -32,7 +32,7 @@ function picture(it,cv){
     const im = new ImageData(W_*2,H_*2); for(let y=0;y<H_*2;y++) for(let x=0;x<W_*2;x++){ const f = ((H_*2-1-y)*W_*2+x)*4, t = (y*W_*2+x)*4; for(let k=0;k<3;k++) im.data[t+k] = px[f+k]; im.data[t+3] = 255; } shots.set(key,im); }
   cv.width = W_*2; cv.height = H_*2; cv.getContext("2d").putImageData(shots.get(key),0,0);
 }
-function drawShots(){ if(!todo.length) return; const t = performance.now(); while(todo.length&&performance.now()-t<12){ const [it,cv] = todo.shift(); if(cv.isConnected) try{ picture(it,cv); }catch(e){ cv.closest("button").hidden = true; } } dirty = true; }
+function drawShots(){ if(!todo.length) return; const t = performance.now(); while(todo.length&&performance.now()-t<12){ const [it,cv] = todo.shift(); if(cv.isConnected) try{ picture(it,cv); }catch(e){ console.warn(e); cv.closest("button").hidden = true; } } dirty = true; }
 
 // ── The tool
 const CT = {shelf:"home",it:null,size:"S",v:1,w:7,look:1,free:false,rot:0,row:false,move:0,q:null,plan:null,find:""};

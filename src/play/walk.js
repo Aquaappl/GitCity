@@ -22,15 +22,16 @@ function roundCorner(c){
   const start = c.q<0?a:(a-1+m)%m, goals = [[b,1],[(b-1+m)%m,-1]].filter(g => !last_||!B||plotSide(r2,B)===g[1]); let best = null; for(const [g,q] of goals) for(const d of [1,-1]){ const cross = []; let k = start; while(k!==g&&cross.length<=m){ cross.push(d>0?(k+1)%m:k); k = (k+d+m)%m; } if(!best||cross.length<best.cross.length) best = {cross,d,q}; }
   const legs = []; let x = [from[0],from[1]]; const go = (p,arm) => { if(arm||hypot(p[0]-x[0],p[1]-x[1])>.15) legs.push([...x,...p,arm].map(v => rint(v*100)/100)); x = p; }; for(const i of best.cross){ go(P(i,best.d<0),0); go(P(i,best.d>0),l[i].e); } const o = footAt(r2,backOf(edge(abs(r2)),id),best.q,[]); go([o[0],o[1]],0); return {legs,q:best.q};
 }
+const WALK_ = 80;                          // at lights people start to cross only at the beginning of a phase, then those who turn have their turn
 // May somebody step onto arm e of junction id now?
 function clearToCross(id,e,waited){
-  const I = D.inside.get(id); if(I) for(const c of I) if(abs(c.r[c.i])===e||abs(c.r[c.i+1])===e) return false; const E = edge(e), r = E.b===id?e:-e; if(control(node(id))==="light"&&greenFor(id,e)&&waited<400) return false;
+  const I = D.inside.get(id); if(I) for(const c of I) if(abs(c.r[c.i])===e||abs(c.r[c.i+1])===e) return false; const E = edge(e), r = E.b===id?e:-e; if(control(node(id))==="light"&&waited<900&&(greenFor(id,e)||S.tick-(node(id).lit?.[1]||0)>WALK_)) return false;
   for(let l=0;l<lanesOf(E);l++){ const c = D.lanes.get(laneKey(r,l))?.[0]; if(c&&c.v>.05&&lineAt(r)-c.s<c.v*c.v*30+1&&waited<30) return false; } return true;
 }
 const blockedByWalkers = (id,a,b) => { const w = D.walkers.get(id); return !!w&&(w.has(a)||w.has(b)); };
 function walkTick(){
   D.walkers.clear(); const mark_ = (id,e) => { let w = D.walkers.get(id); if(!w) D.walkers.set(id,w = new Set()); w.add(e); };
-  for(const c of S.walks.values()){ if(c.st){ stroll(c); continue; } const v = paceOf(c); if(c.legs){ const L = c.legs[c.j], arm = L[4], id = endOf(c.r[c.i]); if(arm&&!c.f){ if(!clearToCross(id,arm,c.w)){ if(++c.w>45) mark_(id,arm); continue; } } if(arm) mark_(id,arm); c.w = 0; c.f += v*(arm?1.25:1); if(c.f>=hypot(L[2]-L[0],L[3]-L[1])){ c.j++; c.f = 0; if(c.j>=c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),id); delete c.legs; } } continue; }
+  for(const c of S.walks.values()){ if(c.st){ stroll(c); continue; } const v = paceOf(c); if(c.legs){ const L = c.legs[c.j], arm = L[4], id = endOf(c.r[c.i]); if(arm&&!c.f){ if(!clearToCross(id,arm,c.w)){ if(++c.w>(control(node(id))==="light"?900:45)) mark_(id,arm); continue; } } if(arm) mark_(id,arm); c.w = 0; c.f += v*(arm?1.25:1); if(c.f>=hypot(L[2]-L[0],L[3]-L[1])){ c.j++; c.f = 0; if(c.j>=c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),id); delete c.legs; } } continue; }
     const r = c.r[c.i], e = edge(abs(r)), B = placeOf(c.to), last_ = c.i===c.r.length-1, end = last_?(r>0?B.s:e.len-B.s):e.len-backOf(e,endOf(r)); if(c.s<end){ const stop = c.s+barrier(r,c.s,.4,0,false); c.w = stop<c.s+v&&stop<end?1:0; c.s = min(end,stop,c.s+v); continue; } if(c.s>end+.2&&last_){ c.s = max(end,c.s-v); continue; }
     if(!last_){ const g = roundCorner(c); c.legs = g.legs; c.q = g.q; c.j = 0; c.f = 0; c.w = 0; if(!c.legs.length){ c.i++; c.s = backOf(edge(abs(c.r[c.i])),startOf(c.r[c.i])); delete c.legs; } continue; }
     if(c.q!==plotSide(r,B)&&!c.over){ // across the road in front of the door

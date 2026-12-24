@@ -1,6 +1,6 @@
 // ───────── People, work and money ─────────
 // Money is kept in whole cents. A building b: {k: kind, v: level, from: tick work began, done: tick it is finished, r: residents, to: [[plot or 0 for outside, workers]], n: jobs taken here, bad: {trouble: since tick}}
-const WAGE = 15600, PROFIT = 13800, TAX0 = {home:9,trade:9};             // cents a month, percent
+const WAGE = 11800, PROFIT = 10200, TAX0 = {home:9,trade:9};             // cents a month, percent
 const OUTSIDE = {jobs:60};                                             // work beyond the edge of the map
 const up = l => l.b&&S.tick>=l.b.done, isHome = l => USES[l.use]?.of==="home";
 const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)?jobsIn(l.use,l.size,l.b.v):0;
@@ -60,9 +60,11 @@ function hunt(k){
     let idle = workers(l.b.r)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<outJobs()){ const v = min(out+90,byRail(l)); if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }
 // ── Money: every hour its share of the month
-const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.012:STATIONS[l.b.k]?STATIONS[l.b.k].price*.02:CARE[l.b.k]?.price?CARE[l.b.k].price*.021:l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
+const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.02:STATIONS[l.b.k]?STATIONS[l.b.k].price*.02:CARE[l.b.k]?.price?CARE[l.b.k].price*.045:l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
 const upkeep = () => sum([...S.edges.values()],e => e.lock?0:ROADS[e.k].care*e.len);
-const monthly = exact => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100*(.72+S.worth/140),trade:T.trade*PROFIT*(.92+S.care.edu*.0025)*S.tax.trade/100,roads:-upkeep()*100,buses:-sum([...S.lines.values()],l => l.n*(l.rail?TRAIN:BUS).cost),civic:-keepUp()*100,...(D.grid&&!free()?Object.fromEntries(GRID.map(k => [k,-D.grid[k].cost/(k==="power"&&!exact?DAYTIME[hourNow()]:1)])):{})}; };
+// Running a town: the larger it is, the more it costs for each resident
+const office_ = pop => pop*1.15*(max(pop,1)/1000)**.25;
+const monthly = exact => { const T = D.sum; return {home:T.busy*WAGE*S.tax.home/100*(.72+S.worth/140),trade:T.trade*PROFIT*(.92+S.care.edu*.0025)*S.tax.trade/100,roads:-upkeep()*100,buses:-sum([...S.lines.values()],l => l.n*(l.rail?TRAIN:BUS).cost),civic:-(keepUp()+office_(T.pop))*100,...(D.grid&&!free()?Object.fromEntries(GRID.map(k => [k,-D.grid[k].cost/(k==="power"&&!exact?DAYTIME[hourNow()]:1)])):{})}; };
 function settle(){ const m = monthly(true); for(const k in m) book(k,rint(m[k]/24)); if(S.care.bill){ book("waste",-rint(S.care.bill*38)); S.care.bill = 0; } }
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
 

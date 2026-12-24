@@ -14,12 +14,12 @@ const seasonDay = () => (15+month()*30.4)%365;
 
 // hw: half the carriageway, lanes: in each direction, v: units a tick, r: tightest bend, cost and care a unit of length (building, a month)
 const ROADS = {
-  path:  {hw:.8, lanes:0,v:0,  r:1.5,cost:6, care:.02,side:.15,noise:0, kind:9,grade:.2},
-  lane:  {hw:1.3,lanes:1,v:.27,r:3,  cost:9, care:.05,side:.55,noise:.5,kind:1,grade:.14},
-  street:{hw:1.65,lanes:1,v:.4,r:4.5,cost:14,care:.08,side:.75,noise:1, kind:1,grade:.13},
-  oneway:{hw:1.65,lanes:2,v:.45,r:4.5,cost:15,care:.09,side:.75,noise:1.1,kind:1,grade:.13,dir:1},
-  rail:  {hw:1.75,lanes:0,v:0,  r:17, cost:30,care:.11,side:.3,noise:0, kind:4,grade:.045,rail:1},
-  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.2, side:.95,noise:2, kind:8,grade:.11}
+  path:  {hw:.8, lanes:0,v:0,  r:1.5,cost:6, care:.06,side:.15,noise:0, kind:9,grade:.2},
+  lane:  {hw:1.3,lanes:1,v:.27,r:3,  cost:9, care:.13,side:.55,noise:.5,kind:1,grade:.14},
+  street:{hw:1.65,lanes:1,v:.4,r:4.5,cost:14,care:.2,side:.75,noise:1, kind:1,grade:.13},
+  oneway:{hw:1.65,lanes:2,v:.45,r:4.5,cost:15,care:.22,side:.75,noise:1.1,kind:1,grade:.13,dir:1},
+  rail:  {hw:1.75,lanes:0,v:0,  r:17, cost:30,care:.26,side:.3,noise:0, kind:4,grade:.045,rail:1},
+  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.5, side:.95,noise:2, kind:8,grade:.11}
 };
 const CLEAR = 2.7;                        // height between a road and the one it passes over
 

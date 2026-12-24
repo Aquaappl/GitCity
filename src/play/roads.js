@@ -38,9 +38,10 @@ const fresh = e => { D.ver++; for(const k of [e.a,e.b]){ D.joints.delete(k); for
 function on(e,s,o=[]){ const L = e.L, n = L.length-1; s = clamp(s,0,e.len); const i = min(n-1,floor(s/(e.len/n))), f = (s-L[i])/(L[i+1]-L[i]||1), a = e.p[i], b = e.p[i+1], d = hypot(b[0]-a[0],b[1]-a[1])||1; o[0] = lerp(a[0],b[0],f); o[1] = lerp(a[1],b[1],f); o[2] = (b[0]-a[0])/d; o[3] = (b[1]-a[1])/d; o[4] = lerp(e.y[i],e.y[i+1],f); return o; }
 // Nearest place on an edge: {s,d}
 function nearest(e,x,z){ let d = 1e9, s = 0; for(let i=1;i<e.p.length;i++){ const [a,b] = e.p[i-1], [c,q] = e.p[i], u = c-a, v = q-b, t = clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1), g = hypot(x-a-u*t,z-b-v*t); if(g<d){ d = g; s = lerp(e.L[i-1],e.L[i],t); } } return {s,d}; }
+const LOOSE = 5;                          // the end of a road is easier to hit: two ends side by side are never meant
 // What a pointer at (x,z) means: a junction, a place on a road, or open ground
 function snap(x,z,r=4,rail){
-  let best = null, d = r; for(const n of nodesNear(x,z,r)){ if(railNode(n.id)!==!!rail) continue; const q = hypot(n.x-x,n.z-z); if(q<d){ d = q; best = {n:n.id,x:n.x,z:n.z}; } } if(best) return best;
+  let best = null, d = r; for(const n of nodesNear(x,z,max(r,LOOSE))){ if(railNode(n.id)!==!!rail) continue; const q = hypot(n.x-x,n.z-z)*(arms(n.id).length<2&&!n.lock?min(1,r/LOOSE):1); if(q<d){ d = q; best = {n:n.id,x:n.x,z:n.z}; } } if(best) return best;
   for(const id of D.roads.near(x,z,r)){ const e = edge(id), q = nearest(e,x,z); if(isRail(e)===!!rail&&q.d-e.hw<d&&!e.lock){ d = max(0,q.d-e.hw); const o = on(e,q.s), m = q.s<5?node(e.a):q.s>e.len-5?node(e.b):null; best = m?{n:m.id,x:m.x,z:m.z}:{e:id,s:q.s,x:o[0],z:o[1]}; } }
   return best||{x,z};
 }

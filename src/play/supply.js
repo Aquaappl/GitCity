@@ -26,4 +26,4 @@ function supply(){
       let use = cap-left; for(const s of own.sort((a,b) => a.run-b.run)){ const q = min(s.cap,use); use -= q; g.cost += q*s.run; if(s.bought) g.bought += q; } } }
   D.grid = G; for(const l of S.lots.values()) if(up(l)) for(const k of GRID){ const was = k in l.b.bad, is = G[k].out.has(l.id); if(was===is) continue; trouble(l,k,is); if(k==="power") touch("s",l.x,l.z,1); }
 }
-const dark = l => !!l.b?.bad.power, shut = l => "power" in l.b.bad||"water" in l.b.bad;     // a shop without power or water does not open
+const dark = l => !!l.b?.bad?.power, shut = l => "power" in l.b.bad||"water" in l.b.bad;     // a shop without power or water does not open
