@@ -197,8 +197,8 @@ function photoMode(on){
   const first = history_[0]?.[0]; $("then").value = 0; $("then").parentNode.hidden = first===undefined||first>today()-30; $("then").options[2].hidden = $("then").options[2].disabled = first>today()-365; $("again").hidden = !read(viewKey());
   document.body.classList.toggle("photo",on); $("photo").hidden = $("cap").hidden = !on; $("cap").textContent = caption().join("\n"); $(on?"take":"labBtn").focus();
 }
-function takePhoto(){
-  const days = past?[past,0]:[0], n = days.length, k = min(max(n>1?1:1.5,(n>1?1800:2560)/max(innerWidth,innerHeight)),renderer.capabilities.maxTextureSize/max(innerWidth,innerHeight)), w = floor(innerWidth*k), h = floor(innerHeight*k), c = document.createElement("canvas"), g = c.getContext("2d"), fail = () => toast(tr("picFail")), notes = []; c.width = w*n; c.height = h;
+function takePhoto(size=1){                                 // too large for this device: once more at half the size
+  const days = past?[past,0]:[0], n = days.length, k = min(max(n>1?1:1.5,(n>1?1800:2560)/max(innerWidth,innerHeight)),renderer.capabilities.maxTextureSize/max(innerWidth,innerHeight))*size, w = floor(innerWidth*k), h = floor(innerHeight*k), c = document.createElement("canvas"), g = c.getContext("2d"), fail = () => size===1?takePhoto(.5):toast(tr("picFail")), notes = []; c.width = w*n; c.height = h;
   try{ renderer.setPixelRatio(1); renderer.setSize(w,h,false); if(quality) post.size(w,h,quality); days.forEach((d,i) => { if(n>1) notes.push(showDay(d)); step(0); g.drawImage(renderer.domElement,i*w,0); }); }catch(e){ return fail(); }finally{ if(past) showDay(past); resize(); step(0); }
   const W_ = w*n, u = min(w,h)/100, font = getComputedStyle(document.body).fontFamily, [a,b] = n>1?[cityName(kind),$("who").checked?user:""]:caption(), put = (s,x,y,px,bold,align) => { g.font = `${bold?700:400} ${px*u}px ${font}`; g.textAlign = align; g.fillText(s,x,y); };
   const dark = g.createLinearGradient(0,h-15*u,0,h); dark.addColorStop(0,"#0000"); dark.addColorStop(1,"#0008"); g.fillStyle = dark; g.fillRect(0,h-15*u,W_,15*u);
@@ -210,7 +210,7 @@ function takePhoto(){
 $("then").onchange = e => { past = +e.target.value; showDay(past); $("cap").textContent = caption().join("\n"); };
 // Back to where the last picture of this town was taken
 $("again").onclick = () => { let v; try{ v = JSON.parse(read(viewKey())); }catch(e){} if(!Array.isArray(v)||v.length!==6||!v.every(Number.isFinite)) return; const p = new THREE.Vector3(...v), q = new THREE.Vector3(...v.slice(3)); if(still){ camera.position.copy(p); ctl.target.copy(q); } else fly = {t:0,a:camera.position.clone(),b:p,c:ctl.target.clone(),d:q}; };
-$("shoot").onclick = () => photoMode(true); $("endPhoto").onclick = () => photoMode(false); $("take").onclick = takePhoto; $("who").onchange = () => $("cap").textContent = caption().join("\n");
+$("shoot").onclick = () => photoMode(true); $("endPhoto").onclick = () => photoMode(false); $("take").onclick = () => takePhoto(); $("who").onchange = () => $("cap").textContent = caption().join("\n");
 addEventListener("keydown",e => { if(e.key==="Escape"&&!$("photo").hidden) photoMode(false); });
 
 // ───────── Controls ─────────
