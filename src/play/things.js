@@ -28,7 +28,8 @@ function dropThing(id){ const t = S.things.get(id); if(!t) return; S.things.dele
 function clearThings(x,z,r,what="all"){ let n = 0; for(const id of D.things.near(x,z,r)){ const t = S.things.get(id); if(hypot(t.x-x,t.z-z)<=r&&(what==="all"||THINGS[t.k].of===what)){ dropThing(id); n++; } } if(what!=="prop"){ const l = wildNear(x,z,r); for(const i of l) S.felled.add(i); if(l.length) touch("w",x,z,r); n += l.length; } return n; }
 // Grounds
 function planArea(k,p){
-  if(!GROUNDS[k]||p.length<3) return no("few"); const A = areaOf(p); if(A<4) return no("small"); if(A>6000) return no("large"); for(let i=0;i<p.length;i++) for(let j=i+2;j<p.length;j++){ if(i===0&&j===p.length-1) continue; if(crossing(p[i],p[i+1],p[j],p[(j+1)%p.length])) return no("crossed"); }
+  if(!GROUNDS[k]||p.length<3) return no("few"); for(let i=0;i<p.length;i++) for(let j=i+2;j<p.length;j++){ if(i===0&&j===p.length-1) continue; if(crossing(p[i],p[i+1],p[j],p[(j+1)%p.length])) return no("crossed"); }
+  const A = areaOf(p); if(A<4) return no("small"); if(A>6000) return no("large");
   for(const [x,z] of p) if(!inside(x,z,2)) return no("edge"); return {ok:true,cost:rint(A*GROUNDS[k].price),area:A};
 }
 const crossing = (a,b,c,d) => { const f = (p,q,r) => (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); return f(a,b,c)*f(a,b,d)<0&&f(c,d,a)*f(c,d,b)<0; };
