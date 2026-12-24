@@ -219,7 +219,7 @@ function* worldSteps(type,seed){
   // Ramp walls leave the way free where a street joins or crosses at the same level. The last piece is part of the junction
   high.gap = (x,y,z) => y<1.2&&openD(x,z)<.75;
   for(const r of ramps){ const q = r.p.map((p,i) => [p[0],r.y[i],p[2]]).slice(2); let k = q.length-1; while(k>1&&openD(q[k-1][0],q[k-1][2])<0) k--; high.add(q.slice(0,k+1),1.35,3,0,.35); high.add(q.slice(k),1.35,7); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.35); } for(const l of loops){ const q = l.p.map((p,i) => [p[0],l.y[i],p[1]]); high.add(q,1.45,3,0,.35); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.45); }
-  buildEnds(ends,high,statics); w.ends = ends.plan;
+  buildEnds(ends,high,statics); w.ends = ends.plan; if(w.ends.some(e => e.shut)) w.shut = new Inst(root,unitBox(),wallMat,w.ends.length*13,true);
   walk.mesh(root); street.mesh(root); high.mesh(root).castShadow = true;
 
   yield;
