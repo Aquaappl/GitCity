@@ -85,11 +85,6 @@ button:disabled{opacity:.5;cursor:default}
   <p id="next"></p><p id="state"></p><p id="alert"></p><p id="note"></p>
 </section>
 <div id="toast" class="hud" role="status"></div>
-<div id="photo" class="hud" role="group" hidden>
-  <label><input id="who" type="checkbox"><span data-t="withName"></span></label>
-  <button id="take" data-t="savePic"></button><button id="endPhoto" data-t="photoEnd"></button>
-</div>
-<p id="cap" hidden></p>
 <div id="town" class="hud panel" hidden>
   <button id="dice" data-t="reroll"></button>
   <h2 data-t="marks"></h2><div id="marks" class="list"></div>
@@ -115,6 +110,11 @@ button:disabled{opacity:.5;cursor:default}
   <button id="labBtn" aria-expanded="false" aria-controls="lab" data-t="lab"></button>
 </div>
 <div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<div id="photo" class="hud" role="group" hidden>
+  <label><input id="who" type="checkbox"><span data-t="withName"></span></label>
+  <button id="take" data-t="savePic"></button><button id="endPhoto" data-t="photoEnd"></button>
+</div>
+<p id="cap" hidden></p>
 <script>
 // The town needs three.js from the network. Shown when it, or the page's own module, cannot be loaded
 function noStart(){
