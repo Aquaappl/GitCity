@@ -5,8 +5,8 @@ const nameLot = l => { const b = l.b; if(!b) return say("u_"+l.use); return name
 function inspect(o){ if(!o||o.mover!==shown_?.mover) chase = 0; if(!o?.mover) drawWay(null); shown_ = o; panelAt = 0; P.info.hidden = !o; if(o) drawInfo(); mark(null); if(o?.lot) show("mark",plates([[lot(o.lot),null]]),"#ffd36a"); if(o?.edge) mark(edge(o.edge),"#ffd36a"); if(o?.node){ const n = node(o.node); circle(n,joint(n.id).wide+2,"#ffd36a"); } else if(P.now==="view") show("dots",null); }
 // What systems add: rows for the panel of a building (l) => [elements], something that is drawn again two times a second, buttons for the menu [text key, f]
 const INFO = [], DRAWN = [], ENTRIES = [];
-// The page: style sheets, panels at the side (P.name), elements for the bar at the top, what to forget when a town is closed
-const LOOKS = [], SIDES = [], TOPS = [], CLOSED = [];
+// The page: icons, style sheets, panels at the side (P.name), elements for the bar at the top, what to forget when a town is closed
+const ICONS = {}, LOOKS = [], SIDES = [], TOPS = [], CLOSED = [];
 // What is wrong with a building, and the tool that helps
 const CURES = {road:"road",job:"zone",staff:"zone",power:"place",water:"place",sewage:"place",waste:"place"};
 function drawInfo(){
