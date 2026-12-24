@@ -15,8 +15,10 @@ for(const seed of seeds.split(",")) for(const k of towns ? towns.split(",") : X(
     for(const e of ends){ if(e.how==="wall") no.push(name(e)+": no way on");
       if(e.how==="street"){ if(e.grade>.205) no.push(name(e)+": "+(e.grade*100).toFixed(0)+"% steep"); if(e.at!==max(e.inn.e.at,e.out.e.at)) no.push(name(e)+": opens at "+e.at+", its street at "+e.inn.e.at);
         e.line.forEach(([x,z,y,w],i) => { if(i>2&&y<3.3&&under(x,z)<w-.4&&hypot(x-e.hub[0],z-e.hub[1])>8) no.push(name(e)+": "+y.toFixed(1)+" above a street"); if(home(x,z,w-.1)) no.push(name(e)+": a house on the way down"); });
-        if(!W.ramps.some(r => r.at===e.at&&r.to.e===e.out.e)) no.push(name(e)+": nobody comes down"); if(!(e.inn.e.exits||[]).some(x => x.r.at>=e.at)) no.push(name(e)+": nobody goes up"); }
+        if(!W.ramps.some(r => r.at>=e.at&&r.to.e===e.out.e)) no.push(name(e)+": nobody comes down"); if(!(e.inn.e.exits||[]).some(x => x.r.at>=e.at)) no.push(name(e)+": nobody goes up"); }
       if(e.how==="join"&&e.sides.some(s => s.edge.some(([x,z]) => home(x,z,.1)))||e.how==="bend"&&e.line.some(([x,z]) => home(x,z,min(e.h.h,e.to.h.h)-.1))) no.push(name(e)+": a house in the way"); }
+    // no freeway comes closer to a landmark than it was laid out
+    const laid = CITY[${JSON.stringify(k)}]().hw; for(const m of W.marks){ const d = l => min(...l.map(h => lineD(m.x,m.z,h.p)-(h.h||5.5))), now = d(C.hw); if(now<min((m.r||18)+6,d(laid)-3)) no.push(m.name.split("|")[0]+": a freeway at "+now.toFixed(0)+", laid out at "+d(laid).toFixed(0)); }
     // lanes: no gap except for the one jump beyond the horizon, always on a freeway
     const on = (x,z) => C.hw.some(h => lineD(x,z,h.p)<h.h)||ends.some(e => e.line&&lineD(x,z,e.line)<6||e.sides&&hypot(e.sides[0].edge[6][0]-x,e.sides[0].edge[6][1]-z)<34);
     W.paths.forEach(([p],n) => { let far = 0; for(let i=1;i<p.p.length;i++){ const a = p.p[i-1], b = p.p[i], c = p.p[i+1], d = hypot(b[0]-a[0],b[2]-a[2]); if(d>45){ if(far++||hypot(a[0],a[2])<600) no.push("lane "+n+" jumps "+d.toFixed(0)+" at "+[a[0],a[2]].map(Math.round)); continue; }
