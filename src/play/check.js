@@ -1,7 +1,9 @@
 // ───────── Is this a town? ─────────
 // Every saved or imported town goes through here before it is opened: right version, right kinds of values, no number that is none, no reference into nothing. Answers {ok,d} with only what is known, or {ok:false,err}
 const LIMIT = {bytes:24e6,nodes:6000,edges:8000,lots:9000,cars:4000,walks:4000,plan:40000};
-const verify = d => { try{ return look_(d); }catch(e){ return no("damaged"); } };
+// lost: [list, how many of its entries made no sense and were left out]. Journeys begin again tomorrow; of the lasting lists nothing may go without a word
+const LASTING = ["nodes","edges","lots"];
+const verify = d => { const n = {}; if(d&&typeof d==="object") for(const k in d) if(Array.isArray(d[k])) n[k] = d[k].length; try{ const r = look_(d); if(r.ok) r.lost = Object.keys(n).filter(k => (r.d[k]?.length||0)<n[k]).map(k => [k,n[k]-(r.d[k]?.length||0)]); return r; }catch(e){ return no("damaged"); } };
 function look_(d){
   const bad = err => no(err), fin = (...v) => v.every(x => typeof x==="number"&&Number.isFinite(x)), int = (...v) => v.every(Number.isSafeInteger), at = (x,z) => fin(x,z)&&abs(x)<HALF*2&&abs(z)<HALF*2; if(!d||typeof d!=="object"||Array.isArray(d)) return bad("notTown"); if(!int(d.v)) return bad("notTown"); if(d.v>VERSION) return bad("newer"); d = migrate(d);
   if(!Object.hasOwn(MAPS,d.map)||!["city","free"].includes(d.mode)||!int(d.seed,d.tick,d.money,d.rng,d.next)||d.tick<0) return bad("damaged"); for(const k of ["nodes","edges","lots","cars","walks","plan","queue","books"]) if(!Array.isArray(d[k])||d[k].length>(LIMIT[k]||4000)) return bad("damaged");
