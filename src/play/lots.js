@@ -51,9 +51,9 @@ const DEPTH = {N:5.2,S:5.2,L:9.2}, WIDTH = {N:[3.3,1],S:[5.4,2.6],L:[10,4]};
 function plotAt(e,q,s,size,w,d=DEPTH[size]){ const o = on(e,s+w/2), off = e.hw+ROADS[e.k].side+.12+d/2; return {x:o[0]-o[3]*off*q,z:o[1]+o[2]*off*q,y:rint((o[4]+.1)*100)/100,rot:atan2(o[3]*q,-o[2]*q),w,d,size,e:e.id,s:s+w/2,q}; }
 const frontage = (e,q) => ROADS[e.k].lanes&&!e.lock?[cornerOf(e,e.a,q)+.5,e.len-cornerOf(e,e.b,q)-.5]:null;
 const onGround = (e,s) => { const o = on(e,s); return abs(o[4]-height(o[0],o[1]))<1.7&&!isWet(o[0],o[1]); };
-// New plots for a use along part of a road. Plots that are there already keep their place; empty ones change their use, built ones too if `redo` is set
+// New plots for a use along part of a road. Plots that are there already keep their place; empty ones change their use. With `redo` what stands there comes down first, its people look for another home
 function planLots(e,q,s0,s1,use,redo){
-  const F = frontage(e,q), U_ = USES[use], add = [], turn = []; if(!F) return {add,turn}; const taken = [...S.lots.values()].filter(l => l.e===e.id&&l.q===q&&!l.gone).sort((a,b) => a.s-b.s); for(const l of taken) if(l.s>=s0-l.w/2&&l.s<=s1+l.w/2&&l.use!==use&&!l.pin&&(!l.b||redo)) turn.push(l.id);
+  const F = frontage(e,q), U_ = USES[use], add = [], turn = []; if(!F) return {add,turn}; const taken = [...S.lots.values()].filter(l => l.e===e.id&&l.q===q&&!l.gone).sort((a,b) => a.s-b.s); for(const l of taken) if(l.s>=s0-l.w/2&&l.s<=s1+l.w/2&&l.use!==use&&!l.pin&&!USES[l.use].hand&&(!l.b||redo&&!l.hand)) turn.push(l.id);
   let s = max(F[0],s0), k = 0; const end = min(F[1],s1), extra = []; while(s<end-1.5&&k++<400){ const t = taken.find(l => l.s+l.w/2>s+.05&&l.s-l.w/2<s+3.2); if(t){ s = t.s+t.w/2+.02; continue; }
     const next = taken.find(l => l.s-l.w/2>s)?.s, room = min(F[1],next?next-taken.find(l => l.s===next).w/2:1e9)-s, r = hash(e.id*131+rint(s*3),q>0?31:32), r2 = hash(e.id*131+rint(s*3),33); let size = "S", n = 0; for(const c in U_.size){ n += U_.size[c]; if(r<n){ size = c; break; } } let made = null;
     for(const c of size==="L"?["L","S","N"]:size==="S"?["S","N"]:["N"]){ if(!U_.size[c]) continue; const [w0,w1] = WIDTH[c], w1_ = w0+r2*w1, rest = room-w1_, w = floor((rest<WIDTH.N[0]?min(room,w1_+1.8):w1_)*10)/10; if(w<w0-.01) continue;   // no strip is left over that is too narrow for a house
@@ -62,10 +62,10 @@ function planLots(e,q,s0,s1,use,redo){
   return {add,turn};
 }
 // strokes: [{e,q,s0,s1}]
-function planZone(strokes,use,redo){ const add = [], turn = new Set(); for(const t of strokes){ const e = edge(t.e); if(!e) continue; const p = planLots(e,t.q,t.s0,t.s1,use,redo); for(const l of p.add) if(!add.some(o => overlap(l,o))) add.push(l); p.turn.forEach(i => turn.add(i)); } return {ok:add.length+turn.size>0,err:"noplot",add,turn:[...turn]}; }
+function planZone(strokes,use,redo){ const add = [], turn = new Set(); for(const t of strokes){ const e = edge(t.e); if(!e) continue; const p = planLots(e,t.q,t.s0,t.s1,use,redo); for(const l of p.add) if(!add.some(o => overlap(l,o))) add.push(l); p.turn.forEach(i => turn.add(i)); } const homes = [...turn].filter(id => lot(id).b); return {ok:add.length+turn.size>0,err:"noplot",add,turn:[...turn],homes:homes.length,people:sum(homes,id => lot(id).b.r),cost:rint(sum(homes,id => clearing(lot(id))))}; }
 function zone(strokes,use,redo){
-  const p = planZone(strokes,use,redo); if(!p.ok) return no("noplot"); for(const l of p.add){ const n = {id:newId(),...l,b:null}; S.lots.set(n.id,n); enter(n); touch("l",n.x,n.z,n.w); }
-  for(const id of p.turn){ const l = lot(id); l.use = use; if(l.b) l.b.redo = S.tick; touch("l",l.x,l.z,l.w); } D.count++; return {ok:true,n:p.add.length+p.turn.length};
+  const p = planZone(strokes,use,redo); if(!p.ok) return no("noplot"); if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const l of p.add){ const n = {id:newId(),...l,b:null}; S.lots.set(n.id,n); enter(n); touch("l",n.x,n.z,n.w); }
+  for(const id of p.turn){ const l = lot(id); if(l.b){ S.waiting = (S.waiting||0)+l.b.r; empty(l); l.b = null; delete l.hand; delete l.look; } l.use = use; touch("l",l.x,l.z,l.w); } D.count++; if(p.homes){ D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); } return {ok:true,n:p.add.length+p.turn.length,cost:p.cost};
 }
 // Take the use away: empty plots vanish, buildings stay as they are and nothing new follows them
 function unzone(strokes){ let n = 0; for(const t of strokes) for(const l of [...S.lots.values()]) if(l.e===t.e&&l.q===t.q&&!l.b&&!l.pin&&l.s>=t.s0-l.w/2&&l.s<=t.s1+l.w/2){ dropLot(l.id); n++; } return n?{ok:true,n}:no("noplot"); }
