@@ -31,7 +31,7 @@ function vanDone(c){
   let load = c.load||0; for(const o of S.lots.values()) if(o.e===l.e&&up(o)&&o.b.g&&abs(o.s-l.s)<16){ const n = min(o.b.g,LOAD-load); o.b.g -= n; load += n; S.care.waste += n; if(!c.base) S.care.bill += n; if(o.b.g<filth(o)*2.4+4) delete o.b.bad.waste; if(load>=LOAD) break; } const next = load<LOAD*.92&&nextWaste(l.x,l.z); if(next&&sendVan("waste",l.id,next.id,c.base,{load})) return true; sendVan("waste",l.id,c.base&&lot(c.base)?.b?c.base:0,c.base,{home:1,load}); return true;
 }
 // Once an hour: waste grows. Once a day: fires, illness, school places
-function careHour(){ if(free()) return; for(const l of S.lots.values()) if(up(l)){ const f = filth(l); l.b.g = min(400,(l.b.g||0)+f/40); trouble(l,"waste",l.b.g>f*2.8+6); if(l.b.r&&l.b.bad.waste&&S.tick-l.b.bad.waste>DAY*1.5&&rand()<.1) leave_(l,1); } }
+function careHour(){ if(free()) return; for(const l of S.lots.values()) if(up(l)){ const f = filth(l); l.b.g = min(400,(S.grace>S.tick?min(l.b.g||0,f*.8):l.b.g||0)+f/40); trouble(l,"waste",l.b.g>f*2.8+6); if(l.b.r&&l.b.bad.waste&&S.tick-l.b.bad.waste>DAY*1.5&&rand()<.1) leave_(l,1); } }
 function careDay(){
   schools(); if(free()) return; const pop = D.sum.pop, beds = sum(stations("aid"),l => CARE[l.b.k].beds), sick = pop?1+.9*clamp(1-beds/pop,0,1):1; if(S.opts.calm||pop<220) return; const at = () => rint(rand()*DAY*.8);
   for(const l of S.lots.values()){ if(!up(l)||USES[l.use].of==="green") continue; if(rand()<(USES[l.use].of==="work"?.0045:.0016)&&!S.calls.some(c => c.lot===l.id)) S.soon.push([S.tick+at(),"fire",l.id]); if(l.b.r&&rand()<l.b.r*.0013*sick*(1+(l.b.bad.waste?.5:0)+airAt(l.x,l.z)*.8)) S.soon.push([S.tick+at(),"aid",l.id]); }

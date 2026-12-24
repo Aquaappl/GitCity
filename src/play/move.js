@@ -80,7 +80,7 @@ function release(){ for(let i=0,k=0;i<S.queue.length&&k<60;k++){ const c = S.que
 
 // ── One tick of driving
 const LOOK = 9;
-const roomOn = (r,l) => { const L = D.lanes.get(laneKey(r,l)), b = L?.at(-1), s0 = backOf(edge(abs(r)),startOf(r)); return (b?b.s-long(b)/2-s0:1e3)-(D.held.get(laneKey(r,l))||0); };
+const roomOn = (r,l) => { const L = D.lanes.get(laneKey(r,l)), b = L?.at(-1), s0 = backOf(edge(abs(r)),startOf(r)), h = D.held.get(laneKey(r,l))||0; return b?b.s-long(b)/2-s0-h:h?lineAt(r)+.3-s0-h:1e3; };   // an empty lane takes one car however short it is, a second one only if it fits before the line
 const hold = (c,q) => { const k = laneKey(c.r[c.i+1],c.out); D.held.set(k,(D.held.get(k)||0)+q*(long(c)+GAP)); };
 function ask_(c){                           // whether the first car at a line may go
   const r = c.r[c.i], r2 = c.r[c.i+1], id = endOf(r), n = node(id), e = abs(r), kind = control(n), J = joint(id); if(J.list.length>2&&kind==="light"){ const g = greenFor(id,e)||siren(c)||c.w>25&&turnOf(r,c.l,r2,0).side>0&&!turnOf(r,c.l,r2,0).back; if(!g) return false; } if(J.list.length>2&&kind==="stop"&&!isMain(n,e)&&!siren(c)&&c.w<16) return false;   // round the kerb also at red, giving way to everybody

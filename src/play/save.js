@@ -7,7 +7,7 @@ async function towns(){ const t = (await openDb()).transaction("towns"), l = awa
 const cardOf = () => ({name:S.name,map:S.map,seed:S.seed,mode:S.mode,pop:D.sum.pop,tick:S.tick,at:Date.now(),v:VERSION});
 // Write the open town. as: a new slot in any case. Answers "ok", or throws with .code "conflict" if another window has saved it since
 async function store(as){
-  const text = JSON.stringify(pack()), card = cardOf(), D_ = await openDb(), t = D_.transaction(["towns","data"],"readwrite"), T_ = t.objectStore("towns"), A = t.objectStore("data"); let bad = null; const end = done(t);
+  const text = trial?trial.base:JSON.stringify(pack()), card = trial?{...trial.card,at:Date.now()}:cardOf(), D_ = await openDb(), t = D_.transaction(["towns","data"],"readwrite"), T_ = t.objectStore("towns"), A = t.objectStore("data"); let bad = null; const end = done(t);
   try{ const old = !as&&slot&&await ask1(T_.get(slot.id)); if(!as&&slot&&(!old||old.rev!==slot.rev)){ bad = old?"conflict":"gone"; t.abort(); } else { const id = old?old.id:`${Date.now().toString(36)}${floor(Math.random()*1e6).toString(36)}`, rev = (old?.rev||0)+1, gens = [...(old?.gens||[]),rev]; A.put(text,[id,rev]); while(gens.length>3) A.delete([id,gens.shift()]); T_.put({...card,id,rev,gens,size:text.length}); await end; slot = {id,rev}; savedTick = card.tick; dirtyAt = 0; return "ok"; } }catch(e){ if(!bad) throw e; }
   await end.catch(() => {}); throw Object.assign(Error(bad),{code:bad});
 }
@@ -17,7 +17,7 @@ async function save_(why){
 }
 // The newest copy that is whole
 async function fetchTown(id){ const D_ = await openDb(), t = D_.transaction(["towns","data"]), card = await ask1(t.objectStore("towns").get(id)); if(!card) return no("gone"); let err = "damaged"; for(const rev of [...card.gens].reverse()){ const s = await ask1(D_.transaction("data").objectStore("data").get([id,rev])); if(!s) continue; let r; try{ r = verify(JSON.parse(s)); }catch(e){ continue; } if(r.ok) return {ok:true,d:r.d,card,older:rev!==card.rev}; err = r.err; } return no(err); }
-async function removeTown(id){ const t = (await openDb()).transaction(["towns","data"],"readwrite"), c = await ask1(t.objectStore("towns").get(id)); t.objectStore("towns").delete(id); for(const r of c?.gens||[]) t.objectStore("data").delete([id,r]); await done(t); if(slot?.id===id) slot = null; }
+async function removeTown(id){ const t = (await openDb()).transaction(["towns","data"],"readwrite"), c = await ask1(t.objectStore("towns").get(id)); t.objectStore("towns").delete(id); for(const r of c?.gens||[]) t.objectStore("data").delete([id,r]); t.objectStore("data").delete(["album",id]); await done(t); if(slot?.id===id) slot = null; }
 async function renameTown(id,name){ const t = (await openDb()).transaction("towns","readwrite"), c = await ask1(t.objectStore("towns").get(id)); if(c){ c.name = name; t.objectStore("towns").put(c); } await done(t); }
 // Files: only the town itself. No name, no address, nothing of the GitHub history
 function exportTown(d,name){ const f = new Blob([JSON.stringify({app:"gitcity-town",v:VERSION,town:d})],{type:"application/json"}), a = el("a",{href:URL.createObjectURL(f),download:`${(name||"town").replace(/[^\p{L}\p{N} _.-]/gu,"").trim()||"town"}.gitcity.json`}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href),6e4); }

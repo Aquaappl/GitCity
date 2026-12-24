@@ -36,6 +36,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 - Traffic must never lock up. `crowd()` says how many people one car stands for; run `play.test.mjs` after any change to `move.js`, it contains towns that did lock up once.
 - `GEAR` in `supply.js` says what a building of the catalogue does. Buildings only the game has are drawn in `own.js` with the landmark kit. `maps.js` colours the town by a map and lists what is wrong.
 - `traffic.js` holds what is seen of it: following somebody, the panel of a junction, traffic maps, the tool for bus lines. Give a text of the game a name no other text has; a test looks for doubles.
+- `adopt.js` makes a town for the game out of the one on the page. It only reads that one. Its land is saved with the town (`S.own`), because the generator of GitCity may change. `whatif.js` runs a packed town beside the open one; the result must be exactly what playing it would give. `album.js` keeps pictures in the browser, never in an exported file.
 - `labels` holds the tool for plans, the names on the map and the light and weather chosen by the player (`S.opts`, looks only).
 - A new piece of furniture is one line in `THINGS` (`things.js`), its shape in `PROP` (`green.js`) and its name `t_…` in `text.js`.
 - `catalog` offers everything in `TYPES` and every landmark with a site. A new building appears there by itself; its Japanese name goes into `names.js`. The name is the key in saved towns: do not rename.

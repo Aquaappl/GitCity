@@ -16,7 +16,7 @@ class Paving{
 }
 
 function openView(){
-  const C = enlarge({...CITY.plains(),clim:MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
+  const C = enlarge({...CITY.plains(),clim:S.climate||MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
   V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
@@ -59,13 +59,13 @@ function paveEdge(P,B,e){
   let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
 }
 function deck(B,e,run,w){
-  const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)], l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
+  const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)].filter((s,i,l) => !i||s-l[i-1]>.05), l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
   for(const q of [-1,1]){ B.strip(l((w+.2)*q,-.75),l((w+.2)*q,.75),4,0,0,L,len); B.strip(l((w+.2)*q,.75),l((w+.02)*q,.75),4,0,0,L,len); B.strip(l((w+.02)*q,.75),l((w+.02)*q,.1),4,0,0,L,len); }
   const a = run[0], b = run.at(-1), n = floor((b-a)/11); for(let i=0;i<=n;i++){ const s = n?lerp(a+2,b-2,i/n):(a+b)/2, o = on(e,s), g = height(o[0],o[1]), y = o[4]-.7; if(y-g<.9) continue; const under = [...D.roads.near(o[0],o[1],w+1)].some(id => id!==e.id&&abs(on(edge(id),nearest(edge(id),o[0],o[1]).s)[4]-o[4])>1.6&&nearest(edge(id),o[0],o[1]).d<edge(id).hw+1.4); if(under) continue; V.piers.push([o[0],g-.4,o[1],atan2(o[2],o[3]),w,y-g+.4]); }
 }
 function paveNode(P,n){
   const J = joint(n.id), y = n.y; if(!J.list.length||J.smooth) return; const l = J.list, at = (a,o,up) => side(edge(a.e),edge(a.e).a===n.id?a.back:edge(a.e).len-a.back,o,up,edge(a.e).a!==n.id), k = l[0].car?7:9;
-  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); P.strip(ring(r+w,KERB),ring(r+w,-.35),4,0,0); } return; }
+  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); const air = isWet(n.x,n.z)||y-height(n.x,n.z)>1.6; P.strip(ring(r+w,KERB),ring(r+w,air?-.9:-.35),4,0,0); if(air) P.fan([n.x,y-.9,n.z],[...ring(r+w,-.9),ring(r+w,-.9)[0]].reverse(),4); } return; }
   const out = [], bend = (A,da,B,db) => { const q = da[0]*db[1]-da[1]*db[0], t = abs(q)<.12?null:((B[0]-A[0])*db[1]-(B[2]-A[2])*db[0])/q, m = t===null||t>0||t<-14?[(A[0]+B[0])/2,(A[2]+B[2])/2]:[A[0]+da[0]*t,A[2]+da[1]*t]; return Array.from({length:7},(_,i) => { const p = bezAt([A[0],A[2]],m,[B[0],B[2]],i/6); return [p[0],lerp(A[1],B[1],i/6),p[1]]; }); };
   l.forEach((a,i) => { const b = l[(i+1)%l.length], c = (up,extra) => bend(at(a,a.hw+(extra?a.side:0),up),a.d,at(b,-b.hw-(extra?b.side:0),up),b.d), up = a.car?TOP:TOP+.02, I = c(up,!a.car); out.push(at(a,a.car?-a.hw:-a.hw-a.side,up),...I); if(a.car){ const K = c(KERB), O = c(KERB,true); P.strip(I,K,4,0,0); P.strip(K,O,0,0,1); P.strip(O,c(-.35,true),4,0,0); } });
   P.fan([n.x,sum(out,p => p[1])/out.length,n.z],[...out,out[0]],k);

@@ -206,6 +206,18 @@ test("damaged and strange files are refused, whatever is broken", () => {
   // Every single value replaced by something odd: refused, or opened and still a town that runs
   let r = 5, opened = 0; const R = n => (r = (r * 16807) % 2147483647) % n; for(let i = 0; i < 1500; i++){ const d = JSON.parse(good); let o = d, k; for(;;){ const keys = Object.keys(o); k = keys[R(keys.length)]; if(o[k] && typeof o[k] === "object" && Object.keys(o[k]).length && R(8)) o = o[k]; else break; } o[k] = [null, -1, 1e300, "x", {}, [], true, .5][R(8)]; const t = JSON.stringify(JSON.stringify(d)); if(G(`(r => { if(!r.ok) return false; unpack(r.d); for(let i=0;i<150;i++) tick(); return true; })(verify(JSON.parse(${t})))`)) opened++; } assert.ok(opened < 1500);
 });
+test("what if: a town beside the open one becomes what the open one would, and the open one does not move", () => {
+  G("grid9()"); run(DAY * 3); const before = G("JSON.stringify(pack())"); G("globalThis.T_ = beside(JSON.parse(" + JSON.stringify(before) + "),2)"); G("while(!T_.done) T_.turn(20)"); assert.equal(G("JSON.stringify(pack())"), before); const there = G("JSON.stringify(T_.pack())"), sums = G("JSON.stringify(T_.sum())"); run(DAY * 2); assert.equal(G("JSON.stringify(pack())"), there);
+  const s = JSON.parse(sums); assert.equal(s.pop, G("D.sum.pop")); for(const k of Object.keys(JSON.parse(G("JSON.stringify(BETTER)")))) assert.ok(Number.isFinite(s[k]), k);
+});
+test("land taken over from GitCity keeps its heights, and a damaged one is refused", () => {
+  G("grid9()"); const d = JSON.parse(G("JSON.stringify(pack())")); d.map = "own"; d.own = Array.from({length: 16641}, (_, i) => i % 129 < 20 ? -600 : 120); d.climate = [4, 25]; d.grace = 9000; const open = x => JSON.parse(G(`JSON.stringify((r => { if(!r.ok) return r; unpack(r.d); return {ok:true,wet:isWet(-226,0),low:D.base[128*N1+5],high:D.base[128*N1+128],grace:S.grace}; })(verify(JSON.parse(${JSON.stringify(JSON.stringify(x))}))))`));
+  const r = open(d); assert.ok(r.ok, r.err); assert.ok(r.wet && r.low < -5 && Math.abs(r.high - 1.2) < .01 && r.grace === 9000); for(const f of [x => { x.own.pop(); }, x => { x.own[7] = 1e9; }, x => { delete x.own; }]){ const x = structuredClone(d); f(x); assert.equal(open(x).ok, false); }
+  const e = structuredClone(d); e.own = e.own.map(v => v < 0 ? 120 : 300); assert.ok(open(e).ok); assert.equal(G("D.base[128*N1+128]"), 3);
+});
+test("a short piece of road between two junctions takes only as many cars as fit", () => {
+  G("grid9()"); G("globalThis.E_ = [...S.edges.values()].find(e => !e.lock&&ROADS[e.k].lanes&&e.len>12)"); const free = G("roomOn(E_.id,0)"); G("D.held.set(laneKey(E_.id,0),2)"); const held = G("roomOn(E_.id,0)"), len = G("E_.len"); assert.ok(free > 0); assert.ok(held < len, `${held} of ${len}`); G("D.held.clear()");
+});
 test("every text of the game is there once", () => {
   const words = readFileSync("src/play/text.js", "utf8"), keys = [...words.matchAll(/(?:^|[ ,{\n])([A-Za-z_][A-Za-z_0-9]*):\["/g)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); const used = new Set(), heads = new Set();
   for(const f of readdirSync("src/play")) if(f !== "text.js") for(const m of readFileSync("src/play/" + f, "utf8").matchAll(/say\("([A-Za-z_0-9]+)"(\+)?/g)) (m[2] ? heads : used).add(m[1]); assert.deepEqual([...used].filter(k => !keys.includes(k)), []); assert.deepEqual([...heads].filter(h => !keys.some(k => k.startsWith(h))), []);

@@ -31,6 +31,12 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 | Drop a tool | Esc or right click | **Look** |
 | Pause, speed | Space, 1 2 3 | The buttons at the top |
 
+**The town that is on the page can come along.** *Look what comes along* in the start menu makes a copy of it: land, roads, houses and most landmarks. It says beforehand what is left out, such as freeways and the railway. The copy knows nothing of your GitHub name or history, and the original stays as it is. For its first year the region supplies power and water.
+
+**What if there were a bridge here?** *Menu → What if…* stops the clock and lets you change the town. Then the town with and without the change is run for 3 or 12 months and compared. Going on with the change makes a new saved town.
+
+**Menu → Chronicle** keeps pictures from one fixed place, by hand or every few months, and puts two of them side by side.
+
 Towns are kept in this browser only, with two older copies of each in case one is damaged. Clearing the site data removes them, so use **Menu → Save as a file** for the ones you care about. The file can be opened on another computer.
 
 ## Put your own town online
