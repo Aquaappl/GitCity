@@ -67,8 +67,8 @@ const landTool = { paints:true, hint:() => "tipLand_"+LT.mode,
   options(){ const b = (k,m) => el("button",{textContent:say("l_"+k),"aria-pressed":LT.mode===k,on:() => { LT.mode = k; bar(); }}), step_ = (label,val,f) => el("span",{className:"step"},el("button",{textContent:"−","aria-label":label+" −",on:() => { f(-1); bar(); }}),el("span",{textContent:`${label} ${val}`}),el("button",{textContent:"+","aria-label":label+" +",on:() => { f(1); bar(); }}));
     return [b("up"),b("down"),b("level"),b("smooth"),step_(say("brushSize"),nf(LT.size*2*METRES)+" m",d => { LT.size = clamp(LT.size+d*(LT.size<8?1:3),3,32); }),step_(say("strength"),nf(LT.power*100)+"%",d => { LT.power = clamp(rint((LT.power+d*.1)*10)/10,.1,1); }),LT.mode==="level"&&step_(say("height_"),LT.to===null?say("whereYouStart"):nf(LT.to)+" m",d => { LT.to = LT.to===null?6:LT.to+d*1; if(LT.to<-12||LT.to>110) LT.to = null; }),LT.mode==="level"&&LT.to!==null&&el("button",{textContent:say("whereYouStart"),on:() => { LT.to = null; bar(); }})].filter(Boolean); }
 };
-const TOOLS = {view:viewTool,road:roadTool,zone:zoneTool,place:placeTool,green:greenTool,land:landTool,doze:dozeTool};
-function take(k){ tool?.end(); tool = TOOLS[k]; P.now = k; if(k!=="view") inspect(null); setPaint(); if(k==="place"||k==="green") drawCat(); V.lines.value = k==="land"?1:0; zonesAt = -1; ask(false); tip(""); drawPlan(); mark(null); bar(); }
+const TOOLS = {view:viewTool,road:roadTool,zone:zoneTool,place:placeTool,green:greenTool,land:landTool,plan:planTool,doze:dozeTool};
+function take(k){ tool?.end(); tool = TOOLS[k]; P.now = k; if(k!=="view") inspect(null); setPaint(); if(k==="place"||k==="green") drawCat(); V.lines.value = k==="land"?1:0; tool.start?.(); zonesAt = -1; ask(false); tip(""); drawPlan(); mark(null); bar(); }
 
 const setPaint = () => { ctl.mouseButtons.LEFT = tool.paints?-1:THREE.MOUSE.PAN; ctl.touches.ONE = tool.paints?-1:THREE.TOUCH.PAN; };
 
