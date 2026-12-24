@@ -7,7 +7,6 @@ function paveTrack(P,B,e){
   let run = []; const flush = () => { if(run.length>1) deck(B,e,run,2); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
 }
 function paveRailNode(P,n){ const l = arms(n.id); if(l.length<2) return; const c = [n.x,n.y+BED-.006,n.z], R = Array.from({length:17},(_,i) => [n.x+cos(i*PI/8)*1.45,n.y+BED-.006,n.z+sin(i*PI/8)*1.45]); P.fan(c,R,12); }
-const person = (box,x,y,z,r,k,h=1) => { box(x,y+.24*h,z,r,.2,.3*h,.13,PEOPLE[k%PEOPLE.length]); box(x,y+.55*h,z,r,.13,.13,.13,SKIN[k%4]); box(x,y+.62*h,z,r,.145,.08,.15,HAIR[(k*3)%4]); for(const w of [-1,1]) box(x+cos(r)*.05*w,y,z-sin(r)*.05*w,r,.075,.25*h,.09,LEGS[k%4]); };
 // What stands beside the track of a block: masts and wires, platforms, crossings
 function dressRail(g,i,j){
   const mine = (x,z) => blockOf(x)===i&&blockOf(z)===j, L = [], F_ = [], lamps = [], put = (x,y,z,r,a,h,b,c,p=0) => L.push([x,y,z,r,a,h,b,c,.3,0,p]), steel = lin("#6f787c"), wire = lin("#2c3033"), P_ = platforms(), X = levels();
@@ -38,7 +37,7 @@ function drawTrains(f,box,lamps,beams,night){
       if(night) for(const v of [-1.2,1.2]) beams.put(x+dz/d*v,y+.0,z-dx/d*v,r,1.6,1,W_,[.35,.3,.2]); } }
   V.train.done();
   // People on the platforms, on the side from which their train goes
-  if(camera.position.y<130){ const N = new Map(), bx = (x,y,z,r,w,h,d,c) => box(x,y,z,r,w,h,d,c); for(const g of S.wait){ const s = S.stops.get(g.stop); if(!s?.rail||s.out||hypot(s.rail.x-cx,s.rail.z-cz)>130) continue; const t = S.stops.get(g.to), w = t?.rail&&railLeg(s,t), q = (w&&w.r[0]<0?-1:1)*S.side; for(let m=0;m<min(g.n,8);m++){ const i = N.get(s.id)||0; if(i>70) break; N.set(s.id,i+1); const k = g.home*7+g.t+m*13, u = (hash(k,92)-.5)*PLAT*.86, v = q*(1.98+hash(k,93)*1.1); on(edge(s.rail.e),s.rail.s+u,o); person(bx,o[0]-o[3]*v,o[4]+FLOOR_,o[1]+o[2]*v,atan2(o[3]*q,-o[2]*q)+(hash(k,94)-.5)*1.4,k,.92+.16*hash(k,95)); } } }
+  if(camera.position.y<130){ const N = new Map(); for(const g of S.wait){ const s = S.stops.get(g.stop); if(!s?.rail||s.out||hypot(s.rail.x-cx,s.rail.z-cz)>130) continue; const t = S.stops.get(g.to), w = t?.rail&&railLeg(s,t), q = (w&&w.r[0]<0?-1:1)*S.side; for(let m=0;m<min(g.n,8);m++){ const i = N.get(s.id)||0; if(i>70) break; N.set(s.id,i+1); const k = g.home*7+g.t+m*13, u = (hash(k,92)-.5)*PLAT*.86, v = q*(1.98+hash(k,93)*1.1); on(edge(s.rail.e),s.rail.s+u,o); V.folk.put(o[0]-o[3]*v,o[4]+FLOOR_,o[1]+o[2]*v,atan2(o[3]*q,-o[2]*q)+(hash(k,94)-.5)*1.4,k); } } }
 }
 const bitsPut = (x,y,z,r,w,h,d,c,p=0) => V.bits.put(x,y,z,r,w,h,d,c,.3,0,p);
 
