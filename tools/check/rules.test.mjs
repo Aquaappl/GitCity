@@ -60,3 +60,10 @@ test("the tables in both READMEs match settings.js", () => {
     for(let i = 1; i <= 10; i++) assert.ok(rows.some(([d, r]) => d === i && +r.replace(/[^\d]/g, "") === X.NEED[i]), `${f}: level ${i} needs ${X.NEED[i]}`);
     for(const [d, p] of X.DAMAGE) assert.ok(rows.some(([x, r]) => x === d && r.includes(Math.round(p * 100) + "%")), `${f}: ${d} days, ${p * 100}%`); }
 });
+test("an earlier day is the town as it was on that day, and asking for it changes nothing", () => {
+  const days = [...run("2025-01-01", 40, 6), ...run("2025-03-01", 20, 3), ...run("2025-06-15", 90, 5)], X = world("2025-09-30", days), now = {...X.p}, was = X.target();
+  for(const d of ["2024-12-31", "2025-01-01", "2025-02-05", "2025-02-20", "2025-02-28", "2025-03-01", "2025-05-30", "2025-06-15", "2025-09-12", "2025-09-20", "2025-09-30"]){
+    const Y = world(d, days.filter(x => num(x[0]) <= num(d))); X.tally(num(d)); assert.deepEqual({...X.p}, {...Y.p}, d); assert.equal(X.target(), Y.target(), d);
+  }
+  X.tally(); assert.deepEqual({...X.p}, now); assert.equal(X.target(), was);
+});
