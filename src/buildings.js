@@ -42,6 +42,13 @@ function rebuild(N,w,head){
 let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"),2600); }
 
 // ───────── Traffic, people, trains ─────────
+// All trains follow one timetable, each a little later than the one before: they leave a station, cruise, brake and wait at the next. Returns the place of the first coach at time t.
+// Where the trains would run up to each other (a short loop with many trains) the stops get shorter, and as a last resort they pass through
+let table = null;
+const timetable = () => { const R = W.rail; if(table&&table.R===R&&table.n===trains&&table.k===coaches) return table.at; const v = 11, a = 2.4, tail = (coaches-1)*2.5, lap = R.len+(R.loop?0:coaches*5), stop = R.stops.map(s => s+tail); let at = t => (t*9)%lap, gap = lap/9/trains;
+  for(const wait of [4.5,2.5]){ const from = R.loop?stop:[0,...stop], legs = from.map((s,i) => { const d = (from[i+1]??(R.loop?stop[0]+lap:lap))-s, up = min(v,Math.sqrt(d*a)); return {s,d,up,w:R.loop||i?wait:0,run:d/up+up/a}; }), T = legs.reduce((n,l) => n+l.w+l.run,0), go = t => { t %= T; for(const l of legs){ if(t<l.w) return l.s; t -= l.w; if(t<l.run){ const u = min(t,l.run-t), ramp = l.up/a, x = u<ramp?a*u*u/2:l.up*(u-ramp/2); return l.s+(t<l.run/2?x:l.d-x); } t -= l.run; } return legs[0].s; }, h = T/trains; let near = 1e9;
+    for(let i=0;i<T;i+=.25){ const d = go(i+h)-go(i); near = min(near,trains<2?1e9:i+h<T?d:d+lap); } if(near>coaches*5+2){ at = go; gap = h; break; } }
+  table = {R,n:trains,k:coaches,at:(t,i) => at(t+i*gap)}; return table.at; };
 let fleet = [], trains = 0, coaches = 0, paraders = 0;
 function setFleet(N,recent){
   const key = [N,recent,disaster.power>0].join(); if(W.fleetKey===key) return; W.fleetKey = key;   // a new weather or streak preview keeps the cars where they are
@@ -149,7 +156,7 @@ function drive(t,dt){
   }
   if(W.life){ W.life.mesh.done(); W.life.wheels.done(); }
   W.train.n = 0; if(W.drones) W.drones.done();
-  if(W.rail) for(let i=0;i<trains;i++) for(let k=0;k<coaches;k++){ const L = W.rail.len, lap = L+(W.rail.loop?0:coaches*5), s = (i*lap/trains+t*9)%lap-k*5; if(!W.rail.loop&&(s<2.6||s>L-2.6)) continue; W.rail.at(s,P0); W.rail.at(s+1,P1); const r = atan2(P1[0]-P0[0],P1[2]-P0[2]); W.train.put(P0[0],P0[1]+(C.neon?.35:.12),P0[2],r,1.55,1.65,4.8,C.neon?[.9,.94,.96]:[.8,.82,.83],C.railCol,5,P1[1]-P0[1]); if(!k&&U.uLit.value>.05) beams.put(P0[0]+sin(r)*4,P0[1]+.15,P0[2]+cos(r)*4,r,2.6,1,6,[1,.92,.7]); }
+  if(W.rail) for(let i=0;i<trains;i++) for(let k=0;k<coaches;k++){ const L = W.rail.len, s = timetable()(t,i)-k*5; if(!W.rail.loop&&(s<2.6||s>L-2.6)) continue; W.rail.at(s,P0); W.rail.at(s+1,P1); const r = atan2(P1[0]-P0[0],P1[2]-P0[2]); W.train.put(P0[0],P0[1]+(C.neon?.35:.12),P0[2],r,1.55,1.65,4.8,C.neon?[.9,.94,.96]:[.8,.82,.83],C.railCol,5,P1[1]-P0[1]); if(!k&&U.uLit.value>.05) beams.put(P0[0]+sin(r)*4,P0[1]+.15,P0[2]+cos(r)*4,r,2.6,1,6,[1,.92,.7]); }
   // Towns without a railway get a parade for a commit streak
   if(C.parade&&paraders){ const p = W.pp||(W.pp = new Path(C.parade.map(q => [q[0],.15,q[1]]),false)), L = p.len; for(let i=0;i<paraders;i++){ const s = t*1.1-floor(i/2)*1.15+L; p.at(s,P0); p.at(s+.5,P1); const dx = P1[0]-P0[0], dz = P1[2]-P0[2], r = atan2(dx,dz), o = i%2?.45:-.45, x = P0[0]+cos(r)*o, z = P0[2]-sin(r)*o; cars.put(x,.15,z,r,1.25,1.25,1.25,i%8<2?[.5,.08,.06]:C.style==="edo"?[.06,.08,.14]:[.42,.33,.2]); if(i%6===0){ W.train.put(x,.5,z,r,.05,2.4,.05,[.25,.16,.1],0,0); W.train.put(x+sin(r)*.02,2,z,r,.06,.9,.42,[.7,.1,.07],0,0); } if(i===floor(paraders/4)*2){ W.train.put(P0[0],.6,P0[2],r,.9,.9,1.4,[.05,.04,.04],0,0); W.train.put(P0[0],1.5,P0[2],r,1.05,.12,1.6,[.7,.5,.12],0,0); W.train.put(P0[0],1.35,P0[2],r,.09,.09,4,[.12,.08,.05],0,0); } } }
   cars.done(); beams.done(); W.train.done();
