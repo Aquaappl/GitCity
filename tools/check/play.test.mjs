@@ -237,6 +237,14 @@ test("a short piece of road between two junctions takes only as many cars as fit
   G("grid9()"); G("globalThis.E_ = [...S.edges.values()].find(e => !e.lock&&ROADS[e.k].lanes&&e.len>12)"); const free = G("roomOn(E_.id,0)"); G("D.held.set(laneKey(E_.id,0),2)"); const held = G("roomOn(E_.id,0)"), len = G("E_.len"); assert.ok(free > 0); assert.ok(held < len, `${held} of ${len}`); G("D.held.clear()");
 });
 test("a building that only stands in the catalogue has no troubles and does not stop the picture", () => { G("grid9()"); assert.equal(G("dark({b:{k:'x',v:1,done:-1}})"), false); });
+test("every task can be built, is the same each time, is not solved at the start and survives saving", () => {
+  for(const k of JSON.parse(G("JSON.stringify(Object.keys(SCENES))"))){ G(`newScene("${k}","x")`); const a = G("JSON.stringify(pack())"); assert.ok(G("sceneGoals().some(q => !q.ok)"), k); assert.equal(G("S.scene.t"), undefined); G(`newScene("${k}","x")`); assert.equal(G("JSON.stringify(pack())"), a, k); const r = JSON.parse(G(`JSON.stringify(verify(JSON.parse(${JSON.stringify(a)})))`)); assert.ok(r.ok, k + " " + r.err); if(k !== "mayor" && k !== "workshop") assert.equal(JSON.stringify(r.d), a, k); }
+});
+test("tasks are solved by what their hints say", () => {
+  G("newScene('dark','x'); S.money = 9e8; set_('Gas power station',-150,30); set_('Gas power station',-190,40); pass_(4)"); assert.ok(G("S.scene.t") > 0, G("JSON.stringify(sceneGoals())")); assert.ok(G("S.story.some(s => s[1]==='scene')"));
+  G("newScene('harbour','x'); lay_('street',[-62,9],[-60,50]); pass_(4)"); assert.ok(G("S.scene.t") > 0, G("JSON.stringify([S.scene,sceneGoals()])"));
+  G("newScene('workshop','x'); lay_('street',[0,40],[0,-60]); lay_('street',[-40,-60,,,3],[40,-60,,,3])"); assert.equal(G("overpasses()"), 0); G("lay_('street',[-60,-20,,,6],[60,-20,,,6])"); assert.equal(G("overpasses()"), 1);
+});
 test("every text of the game is there once", () => {
   const words = readFileSync("src/play/text.js", "utf8"), keys = [...words.matchAll(/(?:^|[ ,{\n])([A-Za-z_][A-Za-z_0-9]*):\["/g)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); const used = new Set(), heads = new Set();
   for(const f of readdirSync("src/play")) if(f !== "text.js") for(const m of readFileSync("src/play/" + f, "utf8").matchAll(/say\("([A-Za-z_0-9]+)"(\+)?/g)) (m[2] ? heads : used).add(m[1]); assert.deepEqual([...used].filter(k => !keys.includes(k)), []); assert.deepEqual([...heads].filter(h => !keys.some(k => k.startsWith(h))), []);
