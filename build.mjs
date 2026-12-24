@@ -2,9 +2,9 @@
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 
 const parts = [
-  "settings", "i18n", "render", "shapes", "landmarks-1", "landmarks-2", "landmarks-3", "geodata", "towns",
+  "settings", "i18n", "render", "shapes", "landmarks-1", "landmarks-2", "landmarks-3", "geodata", "towns", "junctions",
   "eras/edo", "eras/europe", "eras/desert", "eras/future", "eras/space", "eras/modern",
-  "landmarks-europe", "landmarks-asia", "landmarks-americas", "network", "world", "sky", "buildings", "junctions", "main",
+  "landmarks-europe", "landmarks-asia", "landmarks-americas", "network", "world", "sky", "buildings", "main",
 ];
 const read = f => readFileSync(new URL(`src/${f}`, import.meta.url), "utf8").trimEnd();
 const page = read("page.html").replace("/* script */", () => parts.map(p => read(p + ".js")).join("\n"));
