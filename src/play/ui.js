@@ -6,7 +6,7 @@ const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||""}</sv
 const CSS = `
 .playing :is(#info,#bar,#town,#lab,#photo,#cap,#credit){display:none!important}
 #play{position:fixed;inset:0;pointer-events:none;font-size:.875rem;--gap:max(10px,env(safe-area-inset-left))}
-#play .hud{position:absolute;pointer-events:auto}#play button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:2.5rem;min-width:2.5rem}
+#play .hud{position:absolute;pointer-events:auto}#play [hidden]{display:none!important}#play button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:2.5rem;min-width:2.5rem}
 #play svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #play button[aria-pressed=true]{background:var(--ac);color:#141d26}
 #pTop{left:var(--gap);top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 12px;max-width:calc(100vw - 20px)}
