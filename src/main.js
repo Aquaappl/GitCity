@@ -125,14 +125,6 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
   if(raw<3&&autoQ){ avg = lerp(avg,min(raw,.1),.03); if(avg>(anim?.06:.036)&&quality){ setQ(quality-1); avg = 0; } }   // drop the graphics level on devices that stay slow; one long frame, such as laying out a town, is not enough
   step(min(raw,.1),min(raw,1.5)); }
 
-// ───────── Controls ─────────
-function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
-for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
-$("dice").onclick = () => switchTo(kind,floor(Math.random()*99991),7);
-$("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
-$("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
-$("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
-const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
 // ───────── Photo ─────────
 // The controls give way to the picture. It is drawn once at a larger size and saved on this device only; the view, the town and the graphics level stay as they are
 const caption = () => [cityName(kind),[$("who").checked?user:"",$("clock").firstChild.textContent.trim()].filter(Boolean).join(" · ")];
@@ -147,7 +139,17 @@ function takePhoto(){
   c.toBlob(f => { if(!f) return fail(); const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = `gitcity-${kind}-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,"")}.jpg`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href),60000); },"image/jpeg",.93);
 }
 $("shoot").onclick = () => photoMode(true); $("endPhoto").onclick = () => photoMode(false); $("take").onclick = takePhoto; $("who").onchange = () => $("cap").textContent = caption().join("\n");
-addEventListener("keydown",e => { if(e.key!=="Escape") return; if(!$("photo").hidden) return photoMode(false); const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
+addEventListener("keydown",e => { if(e.key==="Escape"&&!$("photo").hidden) photoMode(false); });
+
+// ───────── Controls ─────────
+function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
+for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
+$("dice").onclick = () => switchTo(kind,floor(Math.random()*99991),7);
+$("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
+$("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
+$("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
+const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
+addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
 // On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
 { const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
 new ResizeObserver(() => document.body.style.setProperty("--bar",$("bar").offsetHeight+"px")).observe($("bar"));

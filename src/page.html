@@ -63,16 +63,16 @@ button:disabled{opacity:.5;cursor:default}
 .hud[hidden]{display:none!important}#err button{display:block;margin-top:14px}
 #credit{position:fixed;left:14px;bottom:8px;font-size:0.6875rem;color:#fff;text-shadow:0 0 3px #000}
 #credit a{color:inherit}
-#err{inset:0;margin:auto;width:min(420px,90vw);height:max-content;padding:20px}
-@media(max-width:35em){.panel{background:#141d26;z-index:2}h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}#bar{gap:6px;padding:8px;width:calc(100vw - 24px)}#time{flex:1 1 46px}button{padding:0 9px}#toast{top:40%}}
-@media(max-width:35em) and (orientation:portrait){#bar button{flex:1 1 auto;padding:0 4px}#clock,#time{order:-1}#clock{flex:0 0 min(7rem,45%)}#clock small{overflow:hidden;text-overflow:ellipsis}#time{flex-basis:calc(100% - min(7rem,45%) - 26px)}}
-@media(max-height:30em){h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}}
-@media(max-width:62em),(max-height:30em){#credit{bottom:auto;top:2px;font-size:min(.625rem,4.4vw)}#info{top:calc(1rem + 2px);max-height:calc(100dvh - var(--bar,3.4rem) - 24px - 2rem);overflow:auto}}
 #photo{left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 12px;padding:8px 10px;width:max-content;max-width:calc(100vw - 24px)}
 #photo label{display:flex;align-items:center;gap:8px;min-height:2.4rem}#photo input{width:1.25rem;height:1.25rem;accent-color:var(--ac)}
 #cap{position:fixed;left:2.2vmin;bottom:1.8vmin;margin:0;color:#fff;font-size:2.1vmin;line-height:1.35;text-shadow:0 0 .4em #000a;white-space:pre-line}#cap::first-line{font-size:3.6vmin;font-weight:700}
 @media(orientation:portrait){#cap{font-size:3.2vmin}#cap::first-line{font-size:5.4vmin}}
 .photo :is(#info,#bar,.panel){display:none!important}.photo::after{content:"";position:fixed;inset:auto 0 0;height:15vmin;background:linear-gradient(#0000,#0008);pointer-events:none}.photo :is(#cap,#credit){z-index:1}.photo #credit{left:auto;right:2.2vmin;top:auto;bottom:1.8vmin;font-size:max(.55rem,1.5vmin)}
+#err{inset:0;margin:auto;width:min(420px,90vw);height:max-content;padding:20px}
+@media(max-width:35em){.panel{background:#141d26;z-index:2}h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}#bar{gap:6px;padding:8px;width:calc(100vw - 24px)}#time{flex:1 1 46px}button{padding:0 9px}#toast{top:40%}}
+@media(max-width:35em) and (orientation:portrait){#bar button{flex:1 1 auto;padding:0 4px}#clock,#time{order:-1}#clock{flex:0 0 min(7rem,45%)}#clock small{overflow:hidden;text-overflow:ellipsis}#time{flex-basis:calc(100% - min(7rem,45%) - 26px)}}
+@media(max-height:30em){h1{font-size:1.125rem}#info{min-width:min(15.6rem,100vw - 24px);padding:10px 13px;font-size:0.8125rem}}
+@media(max-width:62em),(max-height:30em){#credit{bottom:auto;top:2px;font-size:min(.625rem,4.4vw)}#info{top:calc(1rem + 2px);max-height:calc(100dvh - var(--bar,3.4rem) - 24px - 2rem);overflow:auto}}
 @media(max-width:20em){dl{grid-template-columns:auto 1fr}.panel button,.list span:last-child{white-space:normal}.list span:last-child{text-align:right}.row{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -85,6 +85,11 @@ button:disabled{opacity:.5;cursor:default}
   <p id="next"></p><p id="state"></p><p id="alert"></p><p id="note"></p>
 </section>
 <div id="toast" class="hud" role="status"></div>
+<div id="photo" class="hud" role="group" hidden>
+  <label><input id="who" type="checkbox"><span data-t="withName"></span></label>
+  <button id="take" data-t="savePic"></button><button id="endPhoto" data-t="photoEnd"></button>
+</div>
+<p id="cap" hidden></p>
 <div id="town" class="hud panel" hidden>
   <button id="dice" data-t="reroll"></button>
   <h2 data-t="marks"></h2><div id="marks" class="list"></div>
@@ -109,11 +114,6 @@ button:disabled{opacity:.5;cursor:default}
   <button id="now" data-t="now"></button>
   <button id="labBtn" aria-expanded="false" aria-controls="lab" data-t="lab"></button>
 </div>
-<div id="photo" class="hud" role="group" hidden>
-  <label><input id="who" type="checkbox"><span data-t="withName"></span></label>
-  <button id="take" data-t="savePic"></button><button id="endPhoto" data-t="photoEnd"></button>
-</div>
-<p id="cap" hidden></p>
 <div id="credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <script>
 // The town needs three.js from the network. Shown when it, or the page's own module, cannot be loaded
