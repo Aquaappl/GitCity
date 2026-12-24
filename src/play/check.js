@@ -4,7 +4,7 @@
 const ROOM = {nodes:6000,edges:8000,lots:9000,felled:60000,things:20000,areas:3000}, wide_ = 3;
 const LIMIT = {bytes:24e6,nodes:6000,edges:8000,lots:9000,cars:4000,walks:4000,plan:40000,felled:60000,things:20000,areas:3000,parts:40};
 // lost: [list, how many of its entries made no sense and were left out]. Journeys begin again tomorrow; of the lasting lists nothing may go without a word
-const LASTING = ["nodes","edges","lots","felled","things","areas"], BRIEF = ["cars","walks","plan","queue"];
+const LASTING = ["nodes","edges","lots","felled","things","areas","parts","loans","story","goals"], BRIEF = ["cars","walks","plan","queue"];
 const verify = d => { const n = {}; if(d&&typeof d==="object") for(const k in d) if(Array.isArray(d[k])) n[k] = d[k].length; try{ for(const k of BRIEF) if(n[k]>(LIMIT[k]||4000)) d = {...d,[k]:d[k].slice(0,LIMIT[k]||4000)}; const r = look_(d); if(r.ok) r.lost = Object.keys(n).filter(k => (r.d[k]?.length||0)<n[k]).map(k => [k,n[k]-(r.d[k]?.length||0)]); return r; }catch(e){ return no("damaged"); } };
 function look_(d){
   const bad = err => no(err), fin = (...v) => v.every(x => typeof x==="number"&&Number.isFinite(x)), int = (...v) => v.every(Number.isSafeInteger), at = (x,z) => fin(x,z)&&abs(x)<HALF*2&&abs(z)<HALF*2; if(!d||typeof d!=="object"||Array.isArray(d)) return bad("notTown"); if(!int(d.v)) return bad("notTown"); if(d.v>VERSION) return bad("newer"); d = migrate(d); for(const k of ["felled","things","areas","parts","air","loans","story","goals"]) d[k] ??= [];

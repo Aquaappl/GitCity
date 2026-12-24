@@ -163,6 +163,20 @@ test("a works spoils the air for months after it has gone, trees and water raise
   G("grid9()"); run(DAY * 4); const at = JSON.parse(G("(() => { const l = [...S.lots.values()].find(l => l.b&&l.use==='works'&&l.b.n>5); return JSON.stringify([l.x,l.z,l.id]); })()")); const [x, z] = at, a = G(`airAt(${x},${z})`); assert.ok(a > .06, a); G("for(const l of [...S.lots.values()]) if(l.use==='works'||l.b?.k==='Gas power station') dropLot(l.id); hourly(); startTraffic()"); run(DAY / 2); const b = G(`airAt(${x},${z})`); run(DAY * 6); const c = G(`airAt(${x},${z})`); assert.ok(b < a && b > a * .5 && c < a * .3, [a, b, c].join());
   const l = G("[...S.lots.values()].find(l => l.b&&l.use==='low').id"), v = G(`valueOf(lot(${l}))`); G(`(() => { const t = lot(${l}), L = []; for(let i=0;i<400;i++) L.push(["oak",t.x+(hash(i,1)-.5)*34,t.z+(hash(i,2)-.5)*34,0,1]); placeThings(L); D.env = null; })()`); assert.ok(G(`valueOf(lot(${l}))`) > v + 2);
 });
+test("a loan can be taken back in the same moment, with its debt, and never later without it", () => {
+  const state = () => JSON.parse(G("JSON.stringify([S.money,sum(S.loans,l => l.left),S.edges.size])")), worth = () => { const [m, l] = state(); return m - l; };
+  // The case of the review: borrow, a tick, pay off, a tick, undo
+  G("newTown({seed:1})"); G("order(() => takeLoan(0)); tick(); order(() => endLoan(0)); tick(); 0"); assert.equal(G("undo()").ok, false); assert.deepEqual(state().slice(0, 2), [G("START_MONEY*100"), 0]);
+  // Undoing the borrowing a tick later must not take the money and leave the debt
+  G("newTown({seed:1}); past = []; order(() => takeLoan(0)); tick(); 0"); const a = state(); assert.equal(G("undo()").ok, false); assert.deepEqual(state(), a);
+  // At once both go, one after the other
+  G("newTown({seed:1}); past = []; order(() => takeLoan(0)); order(() => endLoan(0)); 0"); assert.ok(G("undo()").ok); assert.equal(G("S.loans.length"), 1); assert.equal(worth(), G("START_MONEY*100")); assert.ok(G("undo()").ok); assert.deepEqual(state().slice(0, 2), [G("START_MONEY*100"), 0]);
+  // A road before the loan stays when the loan is a fact; a road after it can still go, and only it
+  G("newTown({seed:1}); past = []; 0"); const road = z => G(`order(() => buildRoad({a:snap(-60,${z},2),b:snap(-20,${z},2),c:null,k:'street'})).ok`), n0 = state()[2]; assert.ok(road(-60)); const n1 = state()[2]; G("order(() => takeLoan(1)); tick(); 0"); assert.ok(road(-90)); const w = worth(); G("tick()"); assert.ok(G("undo()").ok); assert.equal(state()[2], n1); assert.ok(worth() > w); assert.equal(G("settled()"), true); assert.equal(G("undo()").ok, false); assert.equal(state()[2], n1); assert.ok(n1 > n0); assert.equal(G("S.loans.length"), 1);
+  // Over a month with its rate and interest, a repayment, and a town saved and opened: what the bank has given and got adds up
+  G("for(let i=0;i<DAY+50;i++) tick()"); assert.equal(G("undo()").ok, false); const left = G("S.loans[0].left"); assert.ok(left < 100 * G("LOANS[1].sum")); G("S.money += 1e7; order(() => endLoan(0)); tick(); 0"); assert.equal(G("undo()").ok, false); assert.equal(G("S.loans.length"), 0); assert.equal(G("sum(S.books,b => (b.loan||0)+(b.repay||0))+(S.month.loan||0)+(S.month.repay||0)"), 0);
+  G("order(() => takeLoan(0)); unpack(verify(JSON.parse(JSON.stringify(pack()))).d); past = []; tick(); 0"); assert.equal(G("undo()").ok, false); assert.equal(G("S.loans.length"), 1);
+});
 test("loans are paid back to the cent, more than three are refused, and a town in debt gets one more chance", () => {
   G("newTown({map:'river',seed:1})"); assert.ok(G("takeLoan(0).ok")); assert.equal(G("S.loans.length"), 1); run(DAY * 26); assert.equal(G("S.loans.length"), 0); assert.equal(G("sum(S.books,b => (b.loan||0)+(b.repay||0))+(S.month.loan||0)+(S.month.repay||0)"), 0); assert.ok(G("sum(S.books,b => b.interest||0)") < -50000); G("takeLoan(0); takeLoan(1); takeLoan(2)"); assert.equal(G("takeLoan(0).err"), "loans"); assert.equal(G("takeLoan('rescue').err"), "loans"); G("book('build',-S.money-1000)"); assert.ok(G("takeLoan('rescue').ok")); assert.deepEqual(G("sums()").filter(t => !/opens with/.test(t)), []);
 });
