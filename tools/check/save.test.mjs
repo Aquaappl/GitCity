@@ -52,3 +52,7 @@ test("a town that could not be read again never pushes out the good copies", asy
 test("damaged copies: the one before is opened and said to be older; the raw text stays within reach", async () => {
   const {disk, a, id} = await setup(); a.run("S.money = 50; changed()"); await a.save_(); disk.stores.data.set(key([id,2]), "{broken"); const r = await a.fetchTown(id); assert.ok(r.ok&&r.older); disk.stores.data.set(key([id,1]), "{}"); assert.equal((await a.fetchTown(id)).ok, false); assert.equal(await a.rawTown(id), "{broken");
 });
+test("a town at its limits: four saves, opened again, out to a file and in", async () => {
+  const {a, id} = await setup(); a.run("S.mode = 'free'; globalThis.fill_ = n => { const l = []; for(let x=-160;x<160&&l.length<n;x+=2) for(let z=-160;z<160&&l.length<n;z+=2) if(planThing('oak',x,z).ok) l.push(['oak',x,z,0,1]); return order(() => placeThings(l)); }"); assert.ok(a.run("fill_(20000).ok")); assert.equal(a.run("fill_(1).err"), "room");
+  for(let i = 0; i < 4; i++){ a.run("changed()"); assert.equal(await a.save_(), true); } const r = await a.fetchTown(id); assert.ok(r.ok&&!r.older&&!r.lost.length); assert.equal(r.d.things.length, 20000); const text = JSON.stringify({app:"gitcity-town",v:1,town:r.d}); a.run("globalThis.in_ = null"); const back = await a.run("importTown")({size:text.length,text:async () => text}); assert.ok(back.ok); assert.equal(back.d.things.length, 20000);
+});
