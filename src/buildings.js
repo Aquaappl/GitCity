@@ -188,7 +188,7 @@ function wayTo(goal,N,t){
 const tripCost = e => e.len/(e.w===2?1.7:1)+3, oneOf = (l,k) => { let q = Math.random()*l.reduce((s,x) => s+k(x),0); for(const x of l) if((q -= k(x))<0) return x; return l.at(-1); };
 function nextRoad(c,n,exits,N,t){
   if(!exits.length) return c.e; if(!W.C.car) return exits[floor(Math.random()*exits.length)];
-  const wander = () => oneOf(exits,e => e.keep?6:e.w===2?3:1); c.commutes ??= hash(c.k,58)<COMMUTERS; if(!c.commutes) return wander();
+  const wander = () => oneOf(exits,e => (e.keep?6:e.w===2?3:1)*(hairpin(c,n,e)?.05:1)); c.commutes ??= hash(c.k,58)<COMMUTERS; if(!c.commutes) return wander();
   const R = W.routes||(W.routes = {t:-9,N:-1,open:0,centres:[],gates:[]}); if(R.N!==N&&abs(t-R.t)>1.5){ R.N = N; R.t = t; R.open++; const g = tripGoals(N); for(const k of ["centres","gates"]) R[k] = g[k].map(x => R[k].find(o => o.n===x.n&&o.via===x.via)||x); }
   if(c.free>0){ c.free--; return wander(); }
   if(!c.goal||c.goal.n===n){
@@ -197,8 +197,9 @@ function nextRoad(c,n,exits,N,t){
     if(!R.centres.length) return wander(); c.goal = oneOf(R.centres,x => x.k); if(c.goal.n===n) return wander();
   }
   const D = wayTo(c.goal,N,t); if(!D) return wander(); const cost = e => tripCost(e)+D[(e.a===n?e.b:e.a).id], best = min(...exits.map(cost)); if(best===Infinity){ c.goal = null; return wander(); }
-  return oneOf(exits,e => Math.exp((best-cost(e))/8));                                                                      // not everybody takes the shortest way
+  return oneOf(exits,e => Math.exp((best-cost(e))/8)*(hairpin(c,n,e)?.2:1));                                                                      // not everybody takes the shortest way
 }
+const hairpin = (c,n,e) => { const [,,u,v] = along(c.e,c.dir>0?c.e.len:0,P4), [,,x,z] = along(e,e.a===n?0:e.len,P4); return (u*x+v*z)*c.dir*(e.a===n?1:-1)<-.42; };   // almost back the way one came
 const COMMUTERS = .25;
 const PEOPLE = ["#4a5a78","#7a3a30","#5a6b48","#c9b48a","#8a7a9a","#3a3f4a","#a8764a"].map(lin);
 

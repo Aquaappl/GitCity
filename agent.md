@@ -23,7 +23,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 4. `makeWorldSoon()` in `world.js` lays out the whole town in advance: terrain, `network()` for the roads, lots along the roads, and `events`, the ordered list of steps. Each step is a new building or a bigger one on a lot. Every random choice uses `rnd(id, k)`, so a seed always gives the same town.
 5. `rebuild(N)` in `buildings.js` draws the town at step `N`. For each lot it picks an entry of `TYPES` by size, level, place and weight, and the entry adds instanced boxes, roofs, posts and trees. It runs again for every step of the growth animation, so entries must be cheap.
 6. `status()` in `main.js` sets weather, trains and disaster from the streak and the idle days. `sky.js` draws them, and `ruins()` puts rubble, fire and smoke on the lots that were lost.
-7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. The graphics level drops by itself on slow devices.
+7. `step()` draws one picture: camera, weather, light, traffic, then the effects in `post`. A car crosses a junction on a *way* (`junctions.js`), a short road of its own that it may only enter when no car on a crossing way is in front of it; `tools/check/traffic.mjs` counts contacts. The graphics level drops by itself on slow devices.
 
 ## How to change it
 
