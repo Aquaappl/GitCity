@@ -1,7 +1,7 @@
 // ───────── Junctions ─────────
 // A car picks its next road before the junction and keeps it. It crosses on a curve from its own lane into the lane it wants (a way), which is a short road of its own for as long as that takes.
 // It enters when the light allows it, when there is room behind the last car of the next road, and when no car on a crossing way is in front of it. Among those who wait, whoever came first goes first, and going straight on counts as a little earlier.
-const laneOff = (e,k) => (e.w===2?(k%2?.85:2.2):.62)*-W.C.side;
+const laneOff = (e,k) => (e.w===2?(k%2?.85:2.2):.55)*-W.C.side;
 const lanePoint = (e,s,dir,k,o) => { along(e,dir>0?s:e.len-s,P4); const u = P4[2]*dir, v = P4[3]*dir, f = laneOff(e,k); o[0] = P4[0]-v*f; o[1] = P4[1]+u*f; o[2] = u; o[3] = v; return o; };
 const ahead = c => c.dir>0?c.e.b:c.e.a, openArms = (n,N) => n.e.filter(e => e.at<=N&&e.a!==e.b);
 // How far from the middle of node n a car on road e has room to wait beside the other roads: further back where one of them leaves at a sharp angle
