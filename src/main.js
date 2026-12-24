@@ -49,10 +49,22 @@ const need = C => NEED[C.diff], effective = (C,n=0) => { const b = min(n,progres
 const step_ = g => g<=0?0:max(1,floor(W.CAP*min(1,(g/need(W.C))**.8+1e-9))), target = () => step_(effective(W.C)), toCommits = n => need(W.C)*(n/W.CAP)**1.25;
 const missing = at => { const goal_ = toCommits(at); let lo = 0, hi = 1; while(effective(W.C,hi)<goal_&&hi<1e6) hi *= 2; while(hi-lo>1){ const m = floor((lo+hi)/2); effective(W.C,m)<goal_?lo = m:hi = m; } return hi; }, width = () => max(1,target()*.012);
 function sample(){ const t = new Date(), days = []; for(let i=0;i<760;i++){ const c = i<8?2+floor(hash(i,70)*7):hash(i,71)<.36?0:1+floor(hash(i,72)**2*10)+(hash(i,73)<.2?7:0); if(c){ const d = new Date(t.getFullYear(),t.getMonth(),t.getDate()-i); days.push([`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,c]); } } return {user:"octocat",days:days.reverse(),sample:true}; }
-async function load(){ if(location.protocol!=="file:") try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.ok){ const d = await r.json(); if(Array.isArray(d.days)) return d; } }catch(e){} return sample(); }
+let copyDay = null;                                         // the day of the copy that is shown when loading fails
+// The days as [day number, contributions] in order, or null if this is no history. No day at all is a history; a single broken row spoils the file, because a town with days missing would look like a loss
+const dayOf = s => { if(typeof s!=="string"||!/^\d{4}-\d\d?-\d\d?$/.test(s)) return NaN; const n = dayNo(s), t = new Date(n*864e5); return t.getUTCMonth()+1===+s.split("-")[1]?n:NaN; };
+const readDays = d => { if(!Array.isArray(d?.days)) return null; const rows = d.days.map(x => Array.isArray(x)&&Number.isSafeInteger(x[1])&&x[1]>=0?[dayOf(x[0]),x[1]]:[NaN]); return rows.some(x => isNaN(x[0]))?null:rows.filter(x => x[1]).sort((a,b) => a[0]-b[0]); };
+// The last good copy, kept apart for every folder: other projects can share the origin
+const copyKey = "town-data:"+(location.pathname||"").replace(/[^/]*$/,""), copy = () => { try{ const c = JSON.parse(read(copyKey)); return readDays(c)&&Number.isSafeInteger(c.day)?c:null; }catch(e){ return null; } };
+// Without a published data.json there is a sample town, if there never was another. If the file cannot be read, the last good copy, or a message
+async function fetchData(){ if(location.protocol==="file:") return sample(); try{ const r = await fetch("data.json",{cache:"no-cache"}); if(r.status===404) return copy()?null:sample(); const d = r.ok&&await r.json(); return readDays(d)&&d; }catch(e){ return null; } }
+async function load(){
+  const d = await fetchData()||copy(); if(d) return d;
+  const p = document.createElement("div"); p.id = "err"; p.className = "hud"; p.setAttribute("role","alert"); p.append(tr("failed"),retry()); document.body.append(p); return new Promise(() => {});
+}
+function retry(){ const b = document.createElement("button"); b.textContent = tr("retry"); b.onclick = async () => { b.disabled = true; if(await fetchData()) location.reload(); b.disabled = false; }; return b; }
 function digest(d){
-  user = d.user; sampleData = !!d.sample; history_ = d.days.filter(x => x[1]>0).map(x => [dayNo(x[0]),x[1]]).sort((a,b) => a[0]-b[0]); total = history_.reduce((s,x) => s+x[1],0);
-  const now = today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
+  user = String(d.user||"GitCity"); sampleData = !!d.sample; copyDay = d.day??null; history_ = readDays(d); total = history_.reduce((s,x) => s+x[1],0); if(!sampleData&&copyDay===null) save(copyKey,JSON.stringify({user:d.user,days:d.days,day:today()}));
+  const now = copyDay??today(), last = history_.at(-1)?.[0]; idle = last===undefined?0:max(0,now-last); streak = 0; if(last!==undefined&&idle<=1){ const set = new Set(history_.map(x => x[0])); for(let k=last;set.has(k);k--) streak++; }
   recent = history_.filter(x => x[0]>now-30).reduce((s,x) => s+x[1],0); yearly = history_.filter(x => x[0]>now-365).reduce((s,x) => s+x[1],0);
 }
 // The difficulty that suits this person: about two years of work at the current pace
@@ -69,26 +81,49 @@ function status(){
   $("stk").textContent = tr("days",{n:num(s)}); const nt = TRAIN.find(x => s<x[0]), wk = C.world?["w0","s1","s1","s2"][w]:clima.cold&&w>1?["","","w2s","w3s"][w]:"w"+w, msg = auto?[]:[tr(wk)];
   if(trains) coaches = min(coaches,floor(W.rail.len/trains/5-.5));   // a short loop has room for shorter trains only
   msg.push(t&&(pr||W.rail)?(pr?tr("parade",{n:paraders}):tr("train",{n:trains,c:coaches})):nt?tr(pr?"paradeNext":"trainNext",{n:nt[0]-s}):""); $("state").textContent = msg.filter(Boolean).join(" · ");
-  $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):"";
+  $("alert").textContent = hitNow?`${tr(disaster.kind)} · ${tr("lost",{p:Math.round(progress.loss*100)})} · ${tr("idle",{n:num(i)})}`:progress.debt>1?tr("rebuild"):i>1?tr("idle",{n:num(i)}):""; $("note").textContent = sampleData?tr("sample"):copyDay!==null?tr("stale",{d:new Date(copyDay*864e5).toLocaleDateString(lang,{timeZone:"UTC"})}):""; if(copyDay!==null) $("note").append(retry());
 }
 function hud(){
   const N = min(floor(shown),target()), f = N/W.CAP, i = RANKS.findLastIndex(r => f>=r-1e-9), mk = W.marks.find(m => m.at>N), nr = RANKS[i+1], nAt = nr===undefined?Infinity:Math.ceil(nr*W.CAP);
   $("name").textContent = `${cityName(W.type)} · ${tr("r"+i)}`; $("place").textContent = user; document.title = `${user} · ${cityName(W.type)} | GitCity`;
   $("next").textContent = f>=1?tr("full"):mk&&mk.at<=nAt?tr("next",{n:num(missing(mk.at)),x:markName(mk.name)}):tr("next",{n:num(missing(nAt)),x:tr("r"+(i+1))}); $("prog").firstChild.style.width = f*100+"%";
   $("pop").textContent = num(pop); $("bld").textContent = num(built); $("tot").textContent = num(total+extra);
+  if(!anim) renderer.domElement.setAttribute("aria-label",[`${user}, ${$("name").textContent}`,...["pop","bld","tot"].map(k => `${tr(k)} ${$(k).textContent}`),$("next").textContent].join(". "));   // the picture in words, once it stands still
 }
 function paintTown(){ rebuild(min(shown,target()),width(),shown); hud(); }
 // Grow from step a to what the commits have earned. Buildings up to step `whole` stand already; the ones still under construction go on
-function growTo(a,sec){ whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
+function growTo(a,sec){ dropSince(); whole = anim?a-width():a; if(still||sec<=0){ shown = target(); anim = null; paintTown(); } else { shown = a; anim = {t:0,sec,a,end:target()+width()}; for(const m of W.marks) m.on = m.at<=a; } }
 function listMarks(){ const N = target(); $("marks").replaceChildren(...W.marks.map(m => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"); a.textContent = markName(m.name); c.textContent = N>=m.at?tr("view"):tr("at",{n:num(missing(m.at))}); b.append(a,c); b.disabled = N<m.at; b.onclick = () => look(m); return b; })); }
 
 const cityMeta = (() => { const src = {radial:5,harbor:5,valley:3,delta:6,plains:4,alpine:2,island:3,desert:5,oldtown:5,fjord:2,tokyo:10,osaka:8,seoul:9,shanghai:10,hongkong:9,singapore:8,sydney:7,dubai:9,cairo:7,rome:7,barcelona:7,paris:8,london:9,ny:10,chicago:9,la:8,sf:8,rio:7,egypt:1,roman:2,medieval:1,edo:2,west:1,future:9,ocean:6,moon:3,mars:4}; return src; })();
 const GROUPS = [["radial","harbor","valley","delta","plains","alpine","island","desert","oldtown","fjord"],["tokyo","osaka","seoul","shanghai","hongkong","singapore","sydney","dubai","cairo","rome","barcelona","paris","london","ny","chicago","la","sf","rio"],["egypt","roman","medieval","edo","west"],["moon","mars","ocean","future"]];
-function listTowns(){ const fd = fitDiff(); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => k!==kind&&switchTo(k,seed,7); return b; })); d.append(h,q); return d; })); }
+function listTowns(){ const fd = fitDiff(), had = $("types").contains(document.activeElement); $("types").replaceChildren(...GROUPS.map((l,g) => { const d = document.createElement("div"), h = document.createElement("h2"), q = document.createElement("div"); h.textContent = tr("g"+g); q.className = "list"; h.style.marginBottom = "6px"; q.append(...[...l].sort((a,b) => cityMeta[a]-cityMeta[b]).map(k => { const b = document.createElement("button"), a = document.createElement("span"), c = document.createElement("span"), df = cityMeta[k]; a.textContent = cityName(k); if(df===fd){ a.className = "fit"; b.title = tr("fit"); } c.textContent = `${df} · ${Math.floor(min(1,(effective({diff:df})/NEED[df])**.8+1e-9)*100)}%`; b.append(a,c); b.setAttribute("aria-pressed",k===kind); b.onclick = () => { if(k!==kind) pickTown(k,seed); else if(guest){ choose(k,seed); saveVisit(); } }; return b; })); d.append(h,q); return d; })); if(had) $("types").querySelector("[aria-pressed=true]")?.focus({preventScroll:true}); }
 // The direction, near a three-quarter view of its front, from which the fewest tall buildings stand in front of a landmark
 const tmpP = [0,0,0], clearView = (m,D,y,a0) => { let best = [1e9,a0]; const N = shown, near = W.lots.filter(l => l.ev[1]<=N&&hypot(l.x-m.x,l.z-m.z)<D+8).map(l => { let v = 1; while(v<10&&l.ev[v+1]<=N) v++; return [l.x-m.x,l.z-m.z,FLOORS[v]*FH+1,max(l.w,l.d||5)*.62]; }); for(const [px,pz,r,h] of W.marks.filter(q => q!==m.of&&q.on).map(q => [q.x-m.x,q.z-m.z,5,30])) near.push([px,pz,h,r]);
   if(W.rail) for(let s=0;s<W.rail.len;s+=5){ W.rail.at(s,tmpP); if(hypot(tmpP[0]-m.x,tmpP[2]-m.z)<D) near.push([tmpP[0]-m.x,tmpP[2]-m.z,tmpP[1]+4,1.5]); }
   for(const o of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.1,-2.1,2.7,3.14]){ const a = a0+o, s = sin(a), c = cos(a); let n = abs(o)*1.2; for(const [x,z,h,r] of near){ const t = x*s+z*c, d = abs(x*c-z*s); if(t<4||t>D*.92||d>r+3+t*.12) continue; const e = lerp(y*.35,y*.5+D*.42,t/(D*.9)); if(h>e) n += 3; else if(h>e*.75) n += .6; } if(W.ground(m.x+s*D*.9,m.z+c*D*.9)>y*.5+D*.42-6) n += 20; if(n<best[0]) best = [n,a]; } return best[1]; };
+// What was built since the last visit: a line in the info box, and thin lines along the lots that changed
+let since = null;
+function dropSince(){ if(!since) return; if(since.lines){ since.lines.removeFromParent(); since.lines.geometry.dispose(); since.lines.material.dispose(); } since = null; $("since").className = ""; $("since").firstChild.textContent = ""; $("since").lastChild.hidden = true; }
+function sinceVisit(a){
+  const N = target(), lots = new Map(), marks = W.marks.filter(m => m.at>a&&m.at<=N); for(const [,l,v] of W.events.slice(a,N)) lots.set(l,lots.get(l)||v===1);   // a park is no building: buildLot does not count it either
+  if(lots.size){ since = {lots:[...lots.keys()],fresh:[...lots].filter(([l,f]) => f&&!l.park).length,parks:[...lots.keys()].filter(l => l.park).length,marks,t:0}; if(!anim) showSince(); }
+}
+function sinceText(){ if(!since?.lines) return; const {lots,fresh,parks,marks} = since, n = lots.length-fresh-parks; $("since").firstChild.textContent = tr("since",{x:marks.length>2?`${tr("marks")} +${marks.length}`:marks.length?marks.map(m => markName(m.name)).join(" · "):[fresh&&tr("fresh",{n:num(fresh)}),n&&tr("bigger",{n:num(n)}),parks&&tr("parks",{n:num(parks)})].filter(Boolean).map(x => x.replaceAll(" ","\u00a0")).join(" · ")}); }
+function showSince(){
+  if(!since) return; const P = [], O = [], I = []; for(const l of since.lots){ const c = cos(l.rot), s = sin(l.rot), n = P.length/3; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u,v],i) => { const p = u*(l.w/2+.1), q = v*(l.d/2+.1), x = l.x+c*p+s*q, z = l.z-s*p+c*q, y = max(.3,W.ground(x,z)+.15), j = (i+1)%4*2; for(const k of [0,1]){ P.push(x,y,z); O.push(k*(c*u+s*v),k*(c*v-s*u)); } I.push(n+i*2,n+i*2+1,n+j,n+j,n+i*2+1,n+j+1); }); }
+  const g = new THREE.BufferGeometry(), m = new THREE.MeshBasicMaterial({color:"#ffb52e",transparent:true,depthWrite:false,side:THREE.DoubleSide}); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("aO",new THREE.Float32BufferAttribute(O,2)); g.setIndex(I);
+  // The lines keep their width on the screen at every distance
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aO;").replace("#include <begin_vertex>",`#include <begin_vertex>\ntransformed.xz+=aO*max(.07,distance(position,cameraPosition)*${(3.6*Math.tan(camera.fov*PI/360)/innerHeight).toFixed(6)});`); };
+  since.lines = new THREE.Mesh(g,m); since.lines.frustumCulled = false; W.root.add(since.lines); since.t = T; $("since").className = "on"; sinceText(); $("since").lastChild.hidden = false;
+}
+// The lines fade after 12 seconds. Seen from afar they show through the buildings in front, or none would be visible. On a small screen the text then gives its place back
+function sinceStep(){ if(!since?.lines) return; const t = T-since.t, m = since.lines.material; m.opacity = still?1:smooth(0,.8,t)*smooth(12,9,t); since.lines.visible = t<12; m.depthTest = camera.position.distanceTo(ctl.target)<130; if(t>30&&!$("since").contains(document.activeElement)) $("since").classList.add("old"); }
+$("since").lastChild.onclick = () => {
+  const {lots,marks} = since; since.t = T; if(marks.length) return look(marks.at(-1));
+  let best = []; for(const l of lots){ const q = lots.filter(o => hypot(o.x-l.x,o.z-l.z)<20); if(q.length>best.length) best = q; }   // where most of it happened
+  look({x:best.reduce((s,l) => s+l.x,0)/best.length,z:best.reduce((s,l) => s+l.z,0)/best.length,rot:best[0].rot,tall:clamp(FLOORS[max(...best.map(l => l.ev.findLastIndex(e => e<=target())))]*FH,16,45)});
+};
 // Where to look for a landmark, how high it is there and how wide. City walls, a railway or homes along a crater rim have no middle to look at: there it is the place where most of it stands
 function heart(m){ if(!m.g) return {of:m,x:m.x,z:m.z,y:m.tall,w:0}; if(m.heart) return m.heart; m.g.scale.y = 1; const b = new THREE.Box3().setFromObject(m.g), w = max(b.max.x-b.min.x,b.max.z-b.min.z), off = hypot((b.min.x+b.max.x)/2-m.x,(b.min.z+b.max.z)/2-m.z); if(off<16&&w<180) return m.heart = {of:m,x:m.x,z:m.z,y:b.max.y,w};
   const P = [], v = new THREE.Vector3(), M = new THREE.Matrix4(); m.g.updateMatrixWorld(true); m.g.traverse(o => { if(!o.isMesh||o.visible===false) return; const n = o.isInstancedMesh?o.count:o.geometry.attributes.position.count, step = max(1,floor(n/260)); for(let i=0;i<n;i+=step){ if(o.isInstancedMesh){ o.getMatrixAt(i,M); v.setFromMatrixPosition(M); } else v.fromBufferAttribute(o.geometry.attributes.position,i); v.applyMatrix4(o.matrixWorld); if(hypot(v.x,v.z)<W.C.limit*1.7) P.push([v.x,v.y,v.z]); } });
@@ -105,10 +140,16 @@ function frameCity(){
 }
 function shadowFit(){ const D = camera.position.distanceTo(ctl.target), e = clamp(D*.86+20,50,330), c = sun.shadow.camera; if(abs(c.right-e)/e<.12) return; Object.assign(c,{left:-e,right:e,top:e,bottom:-e,near:60,far:1300}); c.updateProjectionMatrix(); dirty = true; }
 let kind = "", seed = 1; const seedOf = s => { let h = 7; for(const c of s) h = Math.imul(h,31)+c.charCodeAt(0)|0; return abs(h)%99991; }, save = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} }, read = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+// What a visitor picked, and the last growth step seen of each town: {"user/town/seed": [step, the highest step seen while the town rebuilds]}. Two older forms are read as well: "town:step", which belongs to the saved seed, and a number instead of the list
+// A town that was only opened by a link is a guest: nothing is saved until the visitor picks a town
+let guest = false; const isStep = n => Number.isSafeInteger(n)&&n>=0, steps = v => { const [a,b] = Array.isArray(v)?v:[v]; return isStep(a)?[a,isStep(b)?max(a,b):a]:null; };
+const choose = (t,s) => { guest = false; if(!sampleData){ save("town-city",t); save("town-seed",s); } }, visitKey = (t,s) => [user,t,s].join("/");
+const visits = () => { const v = read("town-seen")||"", [t,n] = v.split(":"); if(CITY[t]) return isStep(+n)&&n?{[visitKey(t,read("town-seed"))]:steps(+n)}:{}; try{ const o = JSON.parse(v); return Array.isArray(o)?{}:Object.fromEntries(Object.entries(o||{}).map(([k,v]) => [k,steps(v)]).filter(e => e[1])); }catch(e){ return {}; } };
+function saveVisit(){ if(guest||sampleData||copyDay!==null||extra||$("ix").value!=="auto") return; const v = visits(), k = visitKey(kind,seed), N = target(), p = min(W.CAP,v[k]?.[1]??ruinTo); delete v[k]; v[k] = [N,progress.debt>0?max(N,p):N]; save("town-seen",JSON.stringify(Object.fromEntries(Object.entries(v).slice(-30)))); }
 function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
 function enter(type,sd,world,sec,keepView){
   kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
-  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); save("town-city",type); save("town-seed",sd); save("town-seen",kind+":"+target()); renderer.domElement.setAttribute("aria-label",`${user}, ${cityName(type)}. ${total+extra} commits.`);
+  $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); saveVisit();
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts
 let busy = false, queued = null;
@@ -121,7 +162,8 @@ function step(dt,real=dt){
   if(fly){ fly.t += dt/1.6; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
   ctl.update(dt); ctl.target.x = clamp(ctl.target.x,-L,L); ctl.target.z = clamp(ctl.target.z,-L,L); { const g = W.ground(camera.position.x,camera.position.z)+1.2; if(camera.position.y<g) camera.position.y = g; }
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; }
-  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); }
+  if(anim){ anim.t += real; const k = min(1,anim.t/anim.sec); shown = lerp(anim.a,anim.end,k*k*(3-2*k)); if(k===1){ shown = target(); anim = null; } paintTown(); if(!anim) showSince(); }
+  sinceStep();
   weatherStep(T,dt); disasterStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment); drive(still?0:T,still?0:dt); for(const m of W.marks) for(const g of m.glow) if(g.red) g.visible = still||T%1.8<1.1;
   camera.position.add(shake); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } camera.position.sub(shake);
 }
@@ -132,12 +174,12 @@ function loop(t){ requestAnimationFrame(loop); const raw = (t-prev)/1000; prev =
 
 // ───────── Controls ─────────
 function translate(){ document.documentElement.lang = lang; document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t)); $("time").setAttribute("aria-label",tr("time")); }
-for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); };
-$("dice").onclick = () => switchTo(kind,floor(Math.random()*99991),7);
+for(const k in LANGS){ const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; $("lx").append(o); } $("lx").value = lang; $("lx").onchange = e => { lang = e.target.value; save("town-lang",lang); translate(); applyLight.q = ""; dirty = true; status(); hud(); listMarks(); listTowns(); sinceText(); };
+const pickTown = (k,s) => { choose(k,s); switchTo(k,s,7); }; $("dice").onclick = () => pickTown(kind,floor(Math.random()*99991));
 $("time").oninput = e => { followClock = false; setHour(+e.target.value); }; $("now").onclick = () => { followClock = true; clockNow(); }; setInterval(() => followClock&&clockNow(),30000);
 $("replay").onclick = () => growTo(0,REPLAY_SECONDS); const refresh = sec => { const a = shown; status(); listMarks(); listTowns(); growTo(min(a,target()),sec); };
 $("wx").onchange = $("sx").onchange = status; $("ix").onchange = () => refresh(0); $("ex").onchange = e => { seasonPick = e.target.value; switchTo(kind,seed,0,true); }; $("qx").onchange = e => { autoQ = e.target.value==="auto"; setQ(autoQ?(innerWidth<700?1:2):+e.target.value); };
-const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = () => showPanel($(p).hidden?p:null);
+const PANELS = [["townBtn","town"],["labBtn","lab"]], showPanel = p => PANELS.forEach(([b,q]) => { $(q).hidden = q!==p; $(b).setAttribute("aria-expanded",q===p); }); for(const [b,p] of PANELS) $(b).onclick = e => { showPanel($(p).hidden?p:null); if(!e.detail&&!$(p).hidden) $(p).focus(); };   // opened with the keyboard: go on inside the panel
 addEventListener("keydown",e => { if(e.key!=="Escape") return; const o = PANELS.find(([,p]) => !$(p).hidden); if(o){ showPanel(null); $(o[0]).focus(); } });
 // On small screens the box shows only the town, its progress and the next goal until it is tapped. The panels stay above the bar however many rows it takes
 { const small = matchMedia("(max-width:35em),(max-height:30em)"), open = on => $("name").setAttribute("aria-expanded",on); open(!small.matches); small.onchange = () => open(!small.matches); $("name").onclick = () => open($("name").getAttribute("aria-expanded")!=="true"); }
@@ -149,9 +191,10 @@ $("marks").onclick = e => { if(e.target.closest("button")&&$("town").offsetLeft<
 addEventListener("resize",resize);
 
 translate(); digest(await load()); tally(); resize(); clockNow();
-{ const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed"); const seen = (read("town-seen")||"").split(":");
-  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); enter(t,s,await makeWorldSoon(t,s),0);
+{ const q = new URLSearchParams(location.search); let t = q.get("city")||read("town-city")||DEFAULT_CITY, s = q.get("seed")||read("town-seed");
+  if(!CITY[t]){ const fd = fitDiff(); t = [...GROUPS[0]].sort((a,b) => abs(cityMeta[a]-fd)-abs(cityMeta[b]-fd))[0]; } s = s!==null&&s!==""&&isFinite(s)?+s:DEFAULT_SEED??seedOf(user); const [a,peak] = visits()[visitKey(t,s)]||[]; guest = q.has("city")||q.has("seed"); if(!guest) choose(t,s);   // the town that was chosen automatically stays the same when the pace changes
+  enter(t,s,await makeWorldSoon(t,s),0);
   // On a return visit, build only what is new since last time
-  const N = target(), a = +seen[1]; if(seen[0]===t&&a>0){ if(N>a) growTo(a,clamp((N-a)/12,1.5,8)); } else growTo(0,REPLAY_SECONDS); }
+  const N = target(); if(a>0){ if(N>a){ growTo(a,clamp((N-a)/12,1.5,8)); if(!guest) sinceVisit(peak); } } else growTo(0,REPLAY_SECONDS); }
 window.town = {post,dbg:() => ({wrecks:wrecks.length,flames:flames.n,smoke:smoke.n,ruinTo,shown,anim:!!anim,prog:progress,CAP:W.CAP}),step,setHour:h => { followClock = false; setHour(h); },camera,ctl,wx,goal,disaster,renderer,openCity,get W(){ return W; },finish(){ growTo(0,0); },at(f){ extra = 0; const g = need(W.C)*f**1.25; progress = {g,debt:0,loss:0}; ruinTo = 0; setFleet(target(),60); listMarks(); this.finish(); frameCity(); },strike:() => strike(T),setQ,look,refresh};
 requestAnimationFrame(t => { prev = t; loop(t+1); });

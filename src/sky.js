@@ -64,7 +64,7 @@ function applyLight(){
   for(const m of W.marks){ if(m.mat) m.mat.emissive.copy(m.warm).multiplyScalar(lamp*m.warmK); if(m.fire) m.fire.color.setScalar(.8+lamp*2.2); for(const g of m.glow) g.material.opacity = g.red?.25+lamp*.75:lamp*.55; }
   skyU.star.value = moon?1:smooth(.35,0,skyU.hor.value.r+skyU.hor.value.g*.6); skyU.cover.value = dark; skyU.air.value = moon?0:1; scene.environmentIntensity = moon?.5:.85*(1-wx.storm*.2); earth.visible = moon; earth.position.set(-900,520,-1100);
   clouds.visible = !C.world; cloudU.o.value = .75+wx.cover*.25; mist.value = C.world?0:max(smooth(3.8,5.4,hour)*smooth(8.6,6.4,hour)*.5,wx.rain*.32,wx.snow*.35)*(C.sand?.3:1); shade.value = C.world?0:(day?edge:0)*(1-smooth(.55,.95,dark))*(.4-dust*.3);
-  const q = Math.round(hour*60)%1440, name = tr("t"+max(0,SKY.findLastIndex(k => k[0]<=hour+.001))%15); if(applyLight.q!==q+name){ applyLight.q = q+name; $("clock").innerHTML = `${String(floor(q/60)).padStart(2,"0")}:${String(q%60).padStart(2,"0")}<small>${name}</small>`; $("time").value = hour; $("time").setAttribute("aria-valuetext",name); }
+  const q = Math.round(hour*60)%1440, name = tr("t"+max(0,SKY.findLastIndex(k => k[0]<=hour+.001))%15); if(applyLight.q!==q+name){ applyLight.q = q+name; $("clock").innerHTML = `${String(floor(q/60)).padStart(2,"0")}:${String(q%60).padStart(2,"0")}<small>${name}</small>`; $("time").value = hour; $("time").setAttribute("aria-valuetext",`${$("clock").firstChild.data} ${name}`); }
   U.uCalm.value = (day?1:.42)*(1-.45*wx.storm);
   renderer.shadowMap.needsUpdate = true;
 }
