@@ -72,6 +72,8 @@ const KEEP = ["nodes","edges","lots","things","areas"], bare = {nodes:n => ({id:
 const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(rule&&{rule})});
 // All or nothing: an order that fails half way leaves the town as it was, down to the numbers of its things and the state of chance
 function rolledBack(before,r){ if(JSON.stringify(pack())===before) return r; const seen_ = [...D.dirty]; unpack(JSON.parse(before)); for(const t of seen_) D.dirty.add(t); return r; }
+// What an order would do, to the cent, without doing it
+function dry(f){ const before = JSON.stringify(pack()), r = f(); rolledBack(before,r); return r; }
 // No order may make a town that could not be opened again
 const overfull = was => { for(const k in ROOM) if(S[k]?.size>max(ROOM[k],was[k]||0)) return no("room",{n:ROOM[k]}); return null; };
 function order(f){
