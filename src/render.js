@@ -103,10 +103,10 @@ class Inst{
 const FH = 1.1;
 const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughness:.88}); m.customProgramCacheKey = () => "wall"+cyl; m.onBeforeCompile = s => {
   Object.assign(s.uniforms,U);
-  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;");
+  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;vDk=step(99.,aS.x);vS.x-=100.*vDk;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -174,7 +174,7 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
     if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,win);")
   .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.6,win);")
-  .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=em;");
+  .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=em*(1.-vDk);");
 }; return m; };
 const wallMat = wallMaterial(false), cylMat = wallMaterial(true);
 const unitBox = () => new THREE.BoxGeometry(1,1,1).translate(0,.5,0), unitCyl = () => new THREE.CylinderGeometry(.5,.5,1,24,1).translate(0,.5,0);

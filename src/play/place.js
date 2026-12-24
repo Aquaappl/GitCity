@@ -1,6 +1,6 @@
 // ───────── Buildings set by hand ─────────
 // A building of the catalogue goes beside a road like any plot, or anywhere at any angle. q: {use,k,era,v,look,size,w,d} and either on: {e,q,s} (road, side, middle of the front) or x,z,rot
-const priceOf = q => rint(q.w*q.d*(q.use==="green"?5+q.v*3:q.use==="mark"?70:16+q.v*q.v*6));
+const priceOf = q => GEAR[q.k]?.price??rint(q.w*q.d*(q.use==="green"?5+q.v*3:q.use==="mark"?70:16+q.v*q.v*6));
 const spotOf = q => { if(q.on){ const e = edge(q.on.e); return e&&frontage(e,q.on.q)?{...plotAt(e,q.on.q,q.on.s-q.w/2,q.size,q.w,q.d),use:q.use}:null; }
   const l = {x:q.x,z:q.z,rot:q.rot,w:q.w,d:q.d,size:q.size,use:q.use,e:0,s:0,q:1}, H = [...corners(l),[l.x,l.z]].map(p => height(...p)); l.y = rint((sum(H,h => h)/H.length+.1)*100)/100; return l; };
 // not: the plot that is being moved. room: whether the spot is free, with the reason if it is not

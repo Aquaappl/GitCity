@@ -102,7 +102,7 @@ const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],post
 LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
 const typeOf = {}; const catalogue = (n,era="modern") => typeOf[era+n]||(typeOf[era+n] = (TYPES[era]||TYPES.modern).find(t => t.n===n));
 function drawPlot(l,F){
-  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = dark(l)?100:0; W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
 }
 // A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
 function site(l,F){
@@ -113,15 +113,15 @@ function site(l,F){
 }
 function makeLots(i,j){
   const id = i*99+j, s = shelves(), g = new THREE.Group(); free_(V.lots.get(id)); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
-  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.use==="mark"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else drawPlot(l,s.F); } bake(g,s.got); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else drawPlot(l,s.F); } bake(g,s.got); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
 }
 // Lists that take the pieces buildLot() puts down, and the meshes made of them
 function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
-  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use(); return {F,got}; }
+  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += 100; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use(); return {F,got}; }
 // Egypt and the Wild West have pieces of their own in some of the lists: their towns put them there, and here they do it for an empty one
 const partsOf = era => { const f = {egypt:egyptProps,west:westProps}[era], tree = era&&eraC(era).tree, k = f?era:""; if(!f&&tree!=="palm") return LIST; V.parts ||= {}; if(V.parts[era]) return V.parts[era]; const L = {...LIST}; if(tree==="palm") L.lotTrees = [TREE.palm,() => treeMat];
   if(f){ const none = {children:[],add(){}}, w = {root:none,lofts:[],trees:[],wild:[],wildM:[],poles:{m:{}},C:{hubs:[]},streetTrees:{m:{},n:0,put(){},done(){}}}; f(w); const own = q => [() => q.m.geometry.clone(),() => q.m.material,q.s?1:0]; for(const n in w) if(w[n]?.m?.geometry&&n in LIST) L[n] = own(w[n]); w.lofts.forEach((q,i) => { L["loft"+i] = own(q); }); } return V.parts[era] = L; };
 function bake(g,got){ for(const k in got) if(got[k][1].length){ const [[geo,mat,st],list] = got[k], q = new Inst(g,geo(),mat(),list.length,!!st); for(const a of list) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } }
 const free_ = g => { if(!g) return; g.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); g.removeFromParent(); };
 // How tall a plot is, for pointing at it
-const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.use==="mark"?markSize(l.b.k)[2]:l.use==="green"?1.2:l.use==="low"||l.use==="old"&&l.b.v<3?3:FLOORS_[l.b.v]*1.15+2;
+const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.size==="M"?markSize(l.b.k)[2]:l.use==="green"?1.2:l.use==="low"||l.use==="old"&&l.b.v<3?3:FLOORS_[l.b.v]*1.15+2;

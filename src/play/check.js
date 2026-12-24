@@ -14,12 +14,13 @@ function look_(d){
   const m = d.month; if(!m||!int(m.open)||!d.tax||!fin(d.tax.home,d.tax.trade)) return bad("damaged"); d.land ||= []; if(!Array.isArray(d.land)||d.land.length%2||d.land.length>N1*N1*2||d.land.some((v,i) => !Number.isInteger(v)||(i%2?abs(v)>9000:v<0||v>=N1*N1))) return bad("damaged");
   for(const t of d.things) if(!t||!fresh(t.id)||!Object.hasOwn(THINGS,t.k)||!at(t.x,t.z)||!fin(t.r,t.s)||t.s<.2||t.s>4) return bad("damaged"); for(const a of d.areas) if(!a||!fresh(a.id)||!Object.hasOwn(GROUNDS,a.k)||!Array.isArray(a.p)||a.p.length<3||a.p.length>80||!a.p.every(q => Array.isArray(q)&&q.length===2&&at(...q))) return bad("damaged");
   const O = d.opts&&typeof d.opts==="object"?d.opts:{}; d.opts = {...(O.grow===false&&{grow:false}),...(O.names===false&&{names:false}),...(["clear","clouds","rain","storm","snow"].includes(O.sky)&&{sky:O.sky}),...(fin(O.hour)&&O.hour>=0&&O.hour<24&&{hour:O.hour})}; for(const o of [...d.edges,...d.lots]) if(o.name!==undefined){ if(typeof o.name==="string"&&o.name) o.name = o.name.slice(0,40); else delete o.name; }
+  d.bat = fin(d.bat)&&d.bat>0?d.bat:0; for(const l of d.lots) if(l.b){ if(l.b.off!==undefined) l.b.off = !!l.b.off; if(!fin(l.b.far)) delete l.b.far; }
   d.felled = d.felled.filter(i => int(i)&&i>=0&&i<WOOD*WOOD);
   const day = m => m&&typeof m==="object"&&int(m.made,m.done,m.lost,m.none,m.foot,m.stood)&&fin(m.ran)&&Array.isArray(m.time)&&m.time.every(v => fin(v)); d.move = {last:day(d.move?.last)?d.move.last:null,now:day(d.move?.now)?d.move.now:fresh_()}; d.books = d.books.filter(b => b&&int(...Object.values(b))); for(const k in m) if(!int(m[k])) return bad("damaged"); if(typeof m!=="object") return bad("damaged");
   if(!Array.isArray(d.start)||!at(...d.start)) d.start = d.nodes[0]?[d.nodes[0].x,d.nodes[0].z]:[0,0]; d.side = d.side===-1?-1:1; d.style = ["mix","e","j","u"].includes(d.style)?d.style:"mix"; d.guide = int(d.guide)?d.guide:-1; d.turn = int(d.turn)&&d.turn>=0?d.turn:0; for(const k in d.tax) d.tax[k] = clamp(d.tax[k],0,30); for(const k in d) if(!KNOWN.includes(k)) delete d[k];
   d.name = typeof d.name!=="string"?"":String(d.name||"").slice(0,60); return {ok:true,d};
 }
-const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","tax","turn","books","side","guide","style","month","start"];
+const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","bat","tax","turn","books","side","guide","style","month","start"];
 const usable = l => Object.hasOwn(USES,l.use);
 // Older towns are brought up to the present form, one version after the other
 const STEPS = {};
