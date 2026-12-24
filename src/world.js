@@ -187,25 +187,17 @@ function* worldSteps(type,seed){
   const naturalHeight = ground;
   ground = w.ground = (x,z) => graded(x,z,naturalHeight(x,z));
 
+  // Only now the freeways get the ends they are built with
+  const ends = {C,w,ix,ramps,loops,Lr,openD,road,lots,marks,ground,T,E,open:[]}; planEnds(ends);
+  if(ends.plan.length){ meets.splice(0,meets.length,...crossings(C.hw)); for(let i=ramps.length;i--;) if(ramps[i].c.half&&ramps[i].sx!==ramps[i].c.half) ramps.splice(i,1); }
   // ── Freeway heights: on the ground in open country, lifted over roads, water and each other
   C.hw.forEach((h,hi) => { const G = h.p.map(p => max(0,ground(p[0],p[1]))); h.G = G; h.ys = h.p.map((p,i) => { if(h.closed&&h.y>7||h.up) return h.y; let y = G[i]+.4; if(C.water(p[0],p[1])>-3) y = max(y,3.6); if(roadD(p[0],p[1])<h.h+1.4) y = max(y,G[i]+min(h.y,5.5)); for(const c of ix) if(c.h===h&&hypot(p[0]-c.x,p[1]-c.z)<13) y = max(y,5.5); for(const m of meets){ const d = hypot(p[0]-m.x,p[1]-m.z); if(d<15&&(m.B===h)) y = max(y,G[i]+(m.A.closed||m.A.up||m.A.y>7?h.y+4:7.2)); } return y; });
     for(let k=0;k<2;k++){ const n = h.p.length, sl = .062; for(let i=1;i<n;i++) h.ys[i] = max(h.ys[i],h.ys[i-1]-sl*(h.L[i]-h.L[i-1])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); for(let i=n-2;i>=0;i--) h.ys[i] = max(h.ys[i],h.ys[i+1]-sl*(h.L[i+1]-h.L[i])); if(h.closed) h.ys[0] = h.ys[n-1] = max(h.ys[0],h.ys[n-1]); }
     for(let k=0;k<3;k++) h.ys = h.ys.map((y,i,a) => max(y*.6,(a[max(0,i-1)]+y*2+a[min(a.length-1,i+1)])/4)); });
-  // Freeways that end in a town: they come down to the first street from which they can, and stop there. Where the streets below leave no room for that, a barrier closes the end. A bridge out to sea goes on to the horizon
-  const barrier = [], aprons = []; if(C.real) C.hw.forEach((h,hi) => { h.cut = [0,h.len]; if(h.closed) return;
-    for(const q of [1,0]){ const at = s => hwAt(h,q?h.len-s:s), e = at(0), o = q?1:-1; if(hypot(e.x,e.z)>700||C.hw.some((k,j) => j!==hi&&lineD(e.x,e.z,k.p)<k.h+h.h-1)) continue;
-      if(q&&[0,30,60,90].every(d => C.water(e.x+e.dx*d,e.z+e.dz*d)>8)){ for(let d=40;hypot(e.x+e.dx*d,e.z+e.dz*d)<940;d+=40){ h.p.push([e.x+e.dx*d,e.z+e.dz*d]); h.ys.push(max(5.5,e.y)); h.L.push(h.L.at(-1)+40); } h.len = h.L.at(-1); h.cut[1] = h.len; continue; }
-      const M = min(75,h.len/2,...ix.filter(c => c.h===h).map(c => (q?h.len-c.s:c.s)-Lr-14)), under = p => openD(p.x,p.z)<h.h-.2||C.hw.some((k,j) => j!==hi&&lineD(p.x,p.z,k.p)<k.h+h.h+.5), U = []; for(let d=0;d<M+34;d++) U.push(under(at(min(d,h.len))));
-      let s0 = -1, R = 0; for(let d=0;d<M&&s0<0;d++) if(!U[d]&&[1,2,3,4,5,6,7,8].some(k => { const p = at(max(0,d-k)), x = d<k?e.x+e.dx*o*(k-d):p.x, z = d<k?e.z+e.dz*o*(k-d):p.z; return openD(x,z)<-.5; })){ let g = 0; while(g<34&&!U[d+g]&&(g>20||C.water(at(d+g).x,at(d+g).z)<-h.h)) g++; if(g>21){ s0 = d; R = g; } }
-      if(s0<0){ barrier.push([at(0),h,o]); continue; }
-      const ahead = d => d>=0?at(d):{x:e.x-e.dx*o*d,z:e.z-e.dz*o*d}; for(let k=1;k<10;k++){ const c = ahead(s0-k); if(openD(c.x,c.z)<-.5){ const p = [0,k/2,k+.8].map(v => { const c = ahead(s0-v); return [c.x,c.z]; }); aprons.push([p,h.h]); for(const i of [1,2]) road.add((p[i][0]+p[i-1][0])/2,(p[i][1]+p[i-1][1])/2,k+h.h+5,[p[i-1],p[i],h.h,{at:0,hw:h.h}]); break; } }
-      const add = []; for(let d=s0;d<=s0+R;d+=2) add.push(q?h.len-d:d); const L = [...h.L], X = [...L.map((v,i) => [v,h.p[i],h.ys[i]]),...add.filter(v => !L.some(l => abs(l-v)<.3)).map(v => { const p = hwAt(h,v); return [v,[p.x,p.z],p.y]; })].sort((a,b) => a[0]-b[0]); h.L = X.map(x => x[0]); h.p = X.map(x => x[1]);
-      h.ys = X.map(x => { const d = q?h.len-x[0]:x[0]; if(d>s0+R) return x[2]; const g = max(0,ground(x[1][0],x[1][1]))+.16, t = clamp((d-s0-1)/(R-1),0,1); return min(x[2],lerp(g,x[2],t<.2?t*t*3.125:t>.8?1-(1-t)*(1-t)*3.125:t*1.25-.125)); }); h.cut[q] = q?h.len-s0:s0; } });
+  endHeights(ends);
   // A ramp is down before it enters its avenue. If it would cut through another street on the way, it comes down before that street, or starts its descent later and passes over it
   for(const r of ramps){ const on = r.p.map(p => openD(p[0],p[2])<1), n = 30-[...on].reverse().indexOf(false), H = r.p.map(p => hwAt(r.c.h,r.c.s+r.sx*Lr*(1-p[1])).y); let best = 1e9; for(let b=max(n,18);b>17;b--) for(let a=3;a<b-14;a+=2){ const y = r.p.map((p,i) => .17+(H[i]-.02)*(1-smooth(a/30,b/30,p[1]))), v = y.filter((h,i) => on[i]&&h>.3&&h<2.1).length*9+H[0]*30/(b-a); if(v<best){ best = v; r.y = y; } } }
   for(const l of loops){ const ya = hwAt(l.m.A,l.m.sa).y, yb = hwAt(l.m.B,l.m.sb).y; l.y = l.p.map(p => lerp(ya,yb,smooth(.02,.98,p[2]))+.03); }
-  // From here on the freeways are as long as they are drawn
-  for(const h of C.hw) if(h.cut){ const [s0,s1] = h.cut, k = h.L.map((l,i) => l>=s0-.4&&l<=s1+.4?i:-1).filter(i => i>=0); h.p = k.map(i => h.p[i]); h.ys = k.map(i => h.ys[i]); h.L = null; arcOf(h); for(const c of ix) if(c.h===h) c.s -= s0; }
 
   yield;
   // ── Meshes: pavements, streets, freeways, lamps
@@ -218,29 +210,22 @@ function* worldSteps(type,seed){
   for(const n of nodes){ if(n.at===Infinity||n.d>1e8) continue; const L = n.e.filter(x => x.at<Infinity); if(!L.length) continue; const h = max(...L.map(x => x.hw)); walk.disc(n.x,.072,n.z,h+sw,C.car?0:9,n.at); street.disc(n.x,.14,n.z,h,L[0].w===6?6:L[0].w===9?9:7,n.at); }
   const bank = (p,y,hw) => { const over = p.map((c,i) => y[i]>1.2&&openD(c[0],c[1])<hw+.75); for(const q of [-1,1]){ const base = high.p.length/3; p.forEach((c,i) => { const a=p[max(0,i-1)],b=p[min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1,nx=-dz/l*q,nz=dx/l*q,g=max(-.3,ground(c[0]+nx*(hw+3),c[1]+nz*(hw+3))),d=y[i]-g; let o=d<3.5&&d>.05?d*1.5+.7:0; while(o>0&&openD(c[0]+nx*(hw+o),c[1]+nz*(hw+o))<.75) o = max(0,o-.4); for(const s of [0,1]){ high.p.push(c[0]+nx*(hw-.1+o*s),s?y[i]-(o?d+.25:.1):y[i]-.05,c[1]+nz*(hw-.1+o*s)); high.n.push(nx*.5,.85,nz*.5); high.u.push(0,i); high.k.push(10,1,-1,-1); high.at.push(0); } if(i&&!over[i]&&!over[i-1]){ const k = base+i*2; q>0?high.ix.push(k-2,k-1,k,k-1,k+1,k):high.ix.push(k-2,k,k-1,k-1,k,k+1); } }); }
     p.forEach((c,i) => { const j = over[i-1]?i-1:i+1, h = y[i]-.35; if(!over[i]&&over[j]&&h<3.2) statics.put(c[0],-.3,c[1],atan2(p[j][0]-c[0],p[j][1]-c[1]),hw*2-.1,h+.3,.5,STONE); }); };   // abutments where the bank stops at a street below
+  high.gap = (x,y,z) => ends.open.some(([a,b]) => abs(y-a[1])<2&&segD(x,z,[a[0],a[2]],[b[0],b[2]])<.45);
   C.hw.forEach((h,i) => { high.add(h.p.map((p,k) => [p[0],h.ys[k],p[1]]),h.h,h.h<4?3:2,0,.7); if(!C.world) bank(h.p,h.ys,h.h); let s = 0; for(let k=1;k<h.p.length;k++){ const a=h.p[k-1],b=h.p[k],d=hypot(b[0]-a[0],b[1]-a[1]); s += d; if(s<15) continue; s = 0; if(max(abs(b[0]),abs(b[1]))>C.limit*1.7) continue; const r = atan2(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/d, uz=(b[1]-a[1])/d, y1 = h.ys[k]; if(hypot(b[0],b[1])<C.limit*1.15) for(const q of [-1,1]) lamps.push([b[0]-uz*q*(h.h-.2),y1,b[1]+ux*q*(h.h-.2),0,atan2(uz*q,-ux*q)]);
       // Pillars stand beside the roads below, if need be a little further along the freeway
       const legs = h.h<4?[0]:[-.52*h.h,.52*h.h], p = [0,2,-2,4,-4,6,-6].map(o => hwAt(h,h.L[k]+o)).find(p => legs.every(q => openD(p.x+p.nx*q,p.z+p.nz*q)>.8)&&!C.hw.some((o,j) => j!==i&&lineD(p.x,p.z,o.p)<8)), g = p&&ground(p.x,p.z); if(!p||p.y-g<3.4) continue; const y = min(0,g), t = atan2(p.dx,p.dz); for(const q of legs) statics.put(p.x+p.nx*q,y,p.z+p.nz*q,t,1.05,p.y-.6-y,1.05,STONE); statics.put(p.x,p.y-1.2,p.z,t,h.h*1.65,.6,1.3,STONE); } });
-  for(const [p,w_] of aprons){ walk.add(p.map(c => [c[0],.071,c[1]]),w_+sw,0,0); street.add(p.map(c => [c[0],.137,c[1]]),w_-.1,7,0); }
-  for(const [e,h,o] of barrier){ const a = atan2(e.dx,e.dz), x = e.x-e.dx*o*.3, z = e.z-e.dz*o*.3; statics.put(x,e.y-.7,z,a,h.h*2,1.45,.35,STONE); for(let i=0,n=floor(h.h*1.6);i<n;i++){ const f = ((i+.5)/n-.5)*(h.h*2-.8); statics.put(x+e.nx*f-e.dx*o*.35,e.y+.15,z+e.nz*f-e.dz*o*.35,a,(h.h*2-.8)/n,.5,.12,lin(i%2?"#c43a2c":"#e8e6df")); } }
-  const signs = []; for(const c of ix) for(const q of [-1,1]){ const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
+  const signs = []; for(const c of ix) for(const q of [-1,1]){ if(c.half===-q) continue; const p = hwAt(c.h,c.s+q*(Lr+12)); signs.push(p); const r = atan2(p.dx,p.dz); for(const s of [-1,1]) statics.put(p.x+p.nx*s*(c.h.h+.3),p.y-.5,p.z+p.nz*s*(c.h.h+.3),r,.18,4.6,.18,STONE); statics.put(p.x,p.y+3.9,p.z,r,c.h.h*2+.8,.2,.2,STONE); for(const s of [-1,1]) statics.put(p.x+p.nx*s*2.7,p.y+3.2,p.z+p.nz*s*2.7,r,3.2,1.5,.12,lin("#0d5c3d")); }
   // Ramp walls leave the way free where a street joins or crosses at the same level. The last piece is part of the junction
   high.gap = (x,y,z) => y<1.2&&openD(x,z)<.75;
   for(const r of ramps){ const q = r.p.map((p,i) => [p[0],r.y[i],p[2]]).slice(2); let k = q.length-1; while(k>1&&openD(q[k-1][0],q[k-1][2])<0) k--; high.add(q.slice(0,k+1),1.35,3,0,.35); high.add(q.slice(k),1.35,7); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.35); } for(const l of loops){ const q = l.p.map((p,i) => [p[0],l.y[i],p[1]]); high.add(q,1.45,3,0,.35); bank(q.map(p => [p[0],p[2]]),q.map(p => p[1]),1.45); }
+  buildEnds(ends,high,statics); w.ends = ends.plan;
   walk.mesh(root); street.mesh(root); high.mesh(root).castShadow = true;
 
   yield;
   // ── Where vehicles drive
-  const d = C.side, offY = (p,o,ys) => offset(p,o,0).map((q,i) => [q[0],ys[i]+.02,q[2]]); w.paths = []; w.enter = []; w.ramps = []; if(C.car){ C.hw.forEach((h,i) => { const o = h.h<4?[1.4]:[1.7,4.1], n = clamp(Math.round(h.len/75),5,18); for(const q of o) for(const s of [-1,1]){ const p = offY(h.p,q*s,h.ys); w.paths.push([new Path((s*d<0)?p:[...p].reverse()),n,q<2?17:13]); if(q===o.at(-1)) (h.lane||(h.lane = {}))[s] = w.paths.at(-1); } });
-    for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]);
-    // Between town and freeway: up one ramp from the kerb lane of the street, along the outer freeway lane, and down the opposite ramp of the same side into the street
-    for(const c of ix) for(const sz of [-1,1]){ const f = d*-sz, m = hwAt(c.h,c.s), [,,e,s,dir] = c.ends[(c.ux*m.nx+c.uz*m.nz)*sz>0?1:0]; along(e,s,T); const k = (e.w===2?2.2:.72)*d*dir, kx = T[3]*k*dir, kz = -T[2]*k*dir;
-      const ramp = (sx,q) => { const r = ramps.find(r => r.c===c&&r.sx===sx&&r.sz===sz); return r.p.map((p,i) => { const g = q*smooth(.72,1,p[1]); return [p[0]+kx*g,max(.15,r.y[i]+.02),p[2]+kz*g]; }); };
-      const up = new Path(ramp(f,-dir).reverse(),false), down = new Path(ramp(-f,dir),false), road = c.h.lane[sz], lane = road[0], near = q => { let b = 1e9, a = 0; for(let u=0;u<lane.len;u+=.5){ lane.at(u,P0); const g = hypot(P0[0]-q[0],P0[2]-q[2]); if(g<b){ b = g; a = u; } } return a; }, from = near(up.p.at(-1)), run = (near(down.p[0])-from+lane.len)%lane.len;
-      const r = {i:E.length+w.ramps.length,w:1,up,road,lane,from,run,down,len:up.len+run+down.len,to:{e,s:dir>0?s:e.len-s,dir},most:c===ix[0]?18:min(8,floor(48/ix.length))}; w.ramps.push(r); (e.exits||(e.exits=[])).push({r,s:dir>0?e.len-s:s,dir:-dir}); } }
+  w.paths = []; w.enter = []; w.ramps = []; if(C.car){ freewayLanes(ends); for(const l of loops) w.enter.push([new Path(l.p.map((p,i) => [p[0],l.y[i]+.02,p[1]])),2]); }
   yield;
   w.paths.forEach((p,i) => p[2] *= .9+hash(i,51)*.2);        // every freeway lane has its own speed
-  if(C.real) for(const [p] of w.paths) p.fade = hypot(p.p[0][0]-p.p.at(-1)[0],p.p[0][2]-p.p.at(-1)[2])>20;   // nobody drives off an end in the town
   // ── Railway
   if(rail){ const clear = rail.map(p => { let y = 4.4; for(const h of C.hw){ const dd = lineD(p[0],p[1],h.p)-h.h; if(dd<20){ let k = 0, m = 1e9; h.p.forEach((q,i) => { const v = hypot(q[0]-p[0],q[1]-p[1]); if(v<m){ m=v; k=i; } }); y = max(y,lerp(4.4,h.ys[k]+4.4,smooth(20,7,dd))); } } return y; }); let q = rail.map((p,i) => { let s=0,n=0; for(let k=-5;k<=5;k++){ const j = C.rail.closed?(i+k+rail.length)%rail.length:clamp(i+k,0,rail.length-1); s+=clear[j];n++; } return [p[0],max(s/n,clear[i]*.92),p[1]]; }); if(C.rail.closed&&hypot(q[0][0]-q.at(-1)[0],q[0][2]-q.at(-1)[2])>.01) q.push(q[0]); w.rail = new Path(q,C.rail.closed); w.railG = new THREE.Group(); root.add(w.railG); const rb = new Ribbon(); rb.add(q,1.15,5,0,.5); rb.mesh(w.railG).castShadow = true;
     const st = new Inst(w.railG,unitBox(),wallMat,1500,true), o = [0,0,0], o2 = [0,0,0];
