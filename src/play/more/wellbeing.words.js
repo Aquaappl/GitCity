@@ -99,5 +99,6 @@ words({
   tr_lowest:["Lowest tenth","下位1割","最低一成","最低一成","하위 10%","Décimo más bajo","Dixième le plus bas","Unterstes Zehntel","Décimo mais baixo"],
   tr_illfew:["People in a bad way","深刻な状態の人","处境困难的人","處境困難的人","심각한 상태의 주민","Personas en mala situación","Personnes en détresse","Menschen in Not","Pessoas em má situação"],
   tr_leftAll:["Left the town (12 months)","転出（12か月）","迁出（12个月）","遷出（12個月）","전출 (12개월)","Se fueron (12 meses)","Départs (12 mois)","Fortgezogen (12 Monate)","Saíram (12 meses)"],
-  tr_effort:["How well work goes","仕事のはかどり","工作效率","工作效率","업무 효율","Rendimiento laboral","Efficacité au travail","Arbeitsleistung","Rendimento do trabalho"]
+  tr_effort:["How well work goes","仕事のはかどり","工作效率","工作效率","업무 효율","Rendimiento laboral","Efficacité au travail","Arbeitsleistung","Rendimento do trabalho"],
+  wl_idle:["{n}% without work","失業 {n}%","{n}% 没有工作","{n}% 沒有工作","실업 {n}%","{n}% sin trabajo","{n}% sans emploi","{n}% ohne Arbeit","{n}% sem trabalho"]
 });

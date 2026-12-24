@@ -26,7 +26,7 @@ function feel(l){
   add("m","noise",-27*noise**1.15,noise*100,"%"); add("h","noise",-7*ramp(noise,.35,.9),noise*100,"%"); add("h","air",-52*ramp(air,.03,.75),air*100,"%");
   const g = wayOf(E.green,l), c = wayOf(E.out,l), near = 1-ramp(g,45,210), out = 1-ramp(c,70,320), fun = o.fun===undefined?near*.7+out*.3:(near*.7+out*.3)*.6+o.fun/100*.4; add("m","leisure",-7+20*fun,min(g,c)<1e8?min(g,c)*METRES_:-1,"way"); add("h","moving",-2+8*near,g<1e8?g*METRES_:-1,"way"); add("m","green",7*greenAt(l.x,l.z),greenAt(l.x,l.z)*100,"%");
   const s = E.shop(l), can = 1-ramp(s,260,1100), buy = o.buy===undefined?can:can*.4+o.buy/100*.6; add("m","shopping",-9+14*buy,s<1e8?s/12:-1,"minutes");
-  const W_ = workers(b.r), idle = W_?1-gone(l)/W_:0, since = lasts(l,"job"); if(W_) add("m","work",idle<.05?3:-15*idle*ramp(since,24,80),idle*100,"%"); if(gone(l)) add("m","commute",o.go===undefined?0:-15*ramp(o.go,24,95),o.go??-1,"minutes",o.go===undefined);
+  const W_ = workers(b.r), idle = W_?1-gone(l)/W_:0, since = lasts(l,"job"); if(W_) add("m","work",idle<.05?3:-15*idle*ramp(since,24,80),idle*100,"idle"); if(gone(l)) add("m","commute",o.go===undefined?0:-15*ramp(o.go,24,95),o.go??-1,"minutes",o.go===undefined);
   if(b.r>=6&&D.sum.pop>=60&&!free()) add("m","school",b.sc?3:-6,b.sc?1:0,"yes"); if(!free()) add("m","tax",(9-S.tax.home)*1.15,S.tax.home,"%");
   const a = E.aid(l); if(D.sum.pop>=120&&!free()){ add("h","doctor",a>=1e8?-11:11-19*ramp(a,70,460),a<1e8?a/12:-1,"minutes"); if(E.beds>.02&&stations("aid").length) add("h","beds",-12*E.beds,E.beds*100,"%"); } if(o.aid&&S.tick-o.aid[1]<DAY*3) add("h","rescue",3-15*ramp(o.aid[0],12,60),o.aid[0],"minutes");
   for(const f of FEELS) f(l,add,E); return R;
