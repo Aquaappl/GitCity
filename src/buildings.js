@@ -14,8 +14,8 @@ function buildLot(l,N,w,head){
     if(t){ if(l.park) built--; const w = l.w, d = l.d, e = v===1?ease:lerp(.45,1,ease), r = i => rnd(id,200+i), put = (I,lx,y,lz,a,sx,sy,sz,col,sd,st,pt) => I.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot+a,sx,max(.01,sy),sz,col,sd,st,pt), H = h => typeof h==="string"?hex(h):h;
       t.f({w,d,F:d/2,v,e,id,r,l,C,com:l.com,near:l.c,
         pick:(a,i) => H(a[min(a.length-1,floor(rnd(id,200+i)*a.length))]),
-        B:(lx,y,lz,sx,sy,sz,col,st=0,sd=seed,a=0) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),sd,st,0),
-        SL:(lx,y,lz,sx,sy,sz,pitch,col,a=0) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),seed,0,pitch),
+        B:(lx,y,lz,sx,sy,sz,col,st=0,sd=seed,a=0) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),sd,st||(y>.6&&sy>.25&&sy<.56&&min(sx,sz)<.065&&max(sx,sz)>.55&&max(...H(col))<.056?140:0),0),   // a thin dark board standing in the air is a railing
+        SL:(lx,y,lz,sx,sy,sz,pitch,col,a=0,st=0,sd=seed) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),sd,st,pitch),
         O:(lx,y,lz,dia,h,col,st=0,sd=seed) => put(W.cyls,lx,y,lz,0,dia,h,dia,H(col),sd,st,0),
         P:(lx,y,lz,dia,h,col) => put(W.posts,lx,y,lz,0,dia,h,dia,H(col),0,0,0),
         G:(lx,y,lz,sx,h,sz,col,turn) => put(W.roofs,lx,y,lz,turn?PI/2:0,turn?sz:sx,h,turn?sx:sz,H(col)),
