@@ -29,11 +29,45 @@ test("a road that is high enough passes over, one in between is refused", () => 
 });
 test("taking a road away leaves no loose ends", () => { G("field(); road(-50,0,50,0); road(0,-40,0,40)"); const id = G("snap(25,0,1).e"); assert.ok(G(`removeRoad(${id})`).ok); assert.deepEqual(count(), [4, 3]); sound(); });
 test("too steep, too poor", () => {
-  G("field()"); assert.equal(G("look(0,0,20,0,'avenue',null,[0,5])").err, "steep"); G("newTown({seed:3}); S.money = 50"); const [x, z] = G("D.start"), s = G("JSON.stringify([...S.nodes])"); assert.equal(G(`road(${x},${z},${x},${z + 40})`).err, "money"); assert.equal(G("S.money"), 50); assert.equal(G("JSON.stringify([...S.nodes])"), s);
+  G("field()"); assert.equal(G("look(0,0,20,0,'avenue',null,[0,5])").err, "steep"); G("newTown({seed:3}); S.money = 50"); const [x, z] = G("S.start"), s = G("JSON.stringify([...S.nodes])"); assert.equal(G(`road(${x},${z},${x},${z + 40})`).err, "money"); assert.equal(G("S.money"), 50); assert.equal(G("JSON.stringify([...S.nodes])"), s);
 });
 test("a thousand random orders on every map keep the graph sound", () => {
   for(const map of ["river", "meet", "coast", "hills"]){ let made = 0, r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, P = () => Math.round((R() * 2 - 1) * 110);
     G(`newTown({map:"${map}",seed:5,mode:"free"})`); for(let i = 0; i < 250; i++){ const k = ["lane", "street", "avenue", "oneway", "path"][Math.floor(R() * 5)], [a, b, c, d] = [P(), P(), P(), P()], bend = R() < .4 ? `[${P()},${P()}]` : "null";
       if(R() < .2) G(`(e => e&&removeRoad(e))(snap(${a},${b},14).e)`); else if(G(`road(${a},${b},${c},${d},"${k}",${bend},[${R() < .2 ? 4 : 0},${R() < .2 ? 4 : 0}])`).ok) made++; if(i % 25 === 0) sound(); }
     sound(); assert.ok(made > 25, map + " " + made); }
+});
+
+// ── People, work and money
+G(`globalThis.town = (o={}) => { newTown({map:"river",seed:1,...o}); const [x,z] = S.start, R = (a,b,c,d,k="street") => { const r = buildRoad({a:snap(x+a,z+b,3),b:snap(x+c,z+d,3),c:null,k}); if(!r.ok) throw Error(r.err); }; R(0,0,60,0); R(20,0,20,-50); R(45,0,45,-50); R(20,-50,45,-50); R(20,-25,45,-25); }`);
+G(`globalThis.sides = (f,use) => { const l = []; for(const e of S.edges.values()) if(!e.lock) for(const q of [1,-1]) if(f(e,q)) l.push({e:e.id,q,s0:0,s1:e.len}); return zone(l,use); }`);
+G(`globalThis.mixed = o => { town(o); const [x,z] = S.start; sides((e,q) => on(e,e.len/2)[1]<z-6&&!(on(e,e.len/2)[0]>x+43),"low"); sides(e => abs(on(e,e.len/2)[1]-z)<6,"works"); sides(e => on(e,e.len/2)[1]<z-6&&on(e,e.len/2)[0]>x+43,"shops"); }`);
+// Every sum of the town by a second way
+G(`globalThis.sums = () => { const o = [], n = new Map(); let out = 0; for(const l of S.lots.values()){ if(!l.b) continue; if(!(Number.isInteger(l.b.r)&&l.b.r>=0&&l.b.r<=roomFor(l.use,l.size,l.b.v))) o.push("residents of "+l.id+": "+l.b.r); const g = sum(l.b.to,t => t[1]); if(g>workers(l.b.r)) o.push("more at work than live in "+l.id); for(const [w,k] of l.b.to){ if(!(k>0)) o.push("empty job of "+l.id); if(w){ if(!lot(w)?.b) o.push("work at a place that is gone: "+w); n.set(w,(n.get(w)||0)+k); } else out += k; } }
+  for(const l of S.lots.values()) if(l.b){ const k = n.get(l.id)||0; if(k!==l.b.n) o.push("staff of "+l.id+": "+l.b.n+" is "+k); if(l.b.n>jobsIn(l.use,l.size,l.b.v)) o.push("too many staff at "+l.id); } if(out>OUTSIDE.jobs+2) o.push("outside: "+out); if(!Number.isInteger(S.money)) o.push("money "+S.money); let m = START_MONEY*100; for(const b of S.books){ if(b.open!==m) o.push("month "+b.t+" opens with "+b.open+", not "+m); m = b.close; if(b.open+sum(BOOKS,k => b[k]||0)!==b.close) o.push("month "+b.t+" does not add up"); } if(S.month.open+sum(BOOKS,k => S.month[k]||0)!==S.money) o.push("this month does not add up");
+  const L = [...S.lots.values()]; for(let i=0;i<L.length;i++) for(let j=0;j<i;j++) if(overlap(L[i],L[j],.15)) o.push("plots "+L[i].id+" and "+L[j].id+" overlap"); for(const l of L) for(const [x,z] of corners(l,-.1)) for(const id of D.roads.near(x,z,1)){ const e = edge(id); if(nearest(e,x,z).d<e.hw+ROADS[e.k].side-.1) o.push("plot "+l.id+" on road "+id); } return o; }`);
+const run = n => G(`for(let i=0;i<${n};i++) tick()`), DAY = G("DAY");
+
+test("plots line a street, never overlap and keep off the roads", () => { G("town(); sides(() => true,'low')"); assert.ok(G("S.lots.size") > 28, G("S.lots.size")); assert.deepEqual(G("sums()"), []); });
+test("a town starts by itself: homes, work, taxes, and the books add up", () => {
+  G("mixed()"); run(DAY * 4); const s = JSON.parse(G("JSON.stringify({pop:D.sum.pop,busy:D.sum.busy,books:S.books})")); assert.deepEqual(G("sums()"), []); assert.ok(s.pop > 30, "population " + s.pop); assert.ok(s.busy > 12); const b = s.books.at(-1); assert.ok(b.home > 0 && b.trade > 0 && b.close > b.open, JSON.stringify(b));
+});
+test("homes alone find work outside, so that nobody has to begin with a factory", () => { G("town(); sides(() => true,'low')"); run(DAY * 2); assert.ok(G("D.sum.pop") > 20); assert.ok(G("D.sum.out") > 8); assert.deepEqual(G("sums()"), []); });
+test("a cut road empties the houses behind it slowly, and mending it heals", () => {
+  G("mixed()"); run(DAY * 3); const id = G("(() => { const [x,z] = S.start; return snap(x+8,z,2).e; })()"), pop = G("D.sum.pop"); assert.ok(id); G(`removeRoad(${id})`); run(130); assert.ok(G("[...S.lots.values()].some(l => l.b?.bad.road)")); assert.equal(G("D.sum.out"), 0); run(DAY); assert.ok(G("D.sum.pop") < pop); assert.deepEqual(G("sums()"), []);
+  G("(() => { const [x,z] = S.start; return buildRoad({a:snap(x,z,3),b:snap(x+20,z,3),c:null,k:'street'}); })()"); run(HOURS(2)); assert.ok(!G("[...S.lots.values()].some(l => l.b?.bad.road)")); run(DAY); assert.deepEqual(G("sums()"), []);
+});
+function HOURS(n){ return n * G("HOUR"); }
+test("a new road does not touch plots elsewhere; a road through houses says so first", () => {
+  G("mixed()"); run(DAY * 2); const far = G("JSON.stringify([...S.lots.values()].filter(l => l.z<S.start[1]-30).map(l => [l.id,l.use,l.b?.k]))"); const p = JSON.parse(G("(() => { const [x,z] = S.start, p = planRoad({a:snap(x+20,z-12,3),b:snap(x+45,z-12,3),c:null,k:'lane'}); return JSON.stringify([p.ok,p.homes,p.cost,p.err]); })()")); assert.ok(p[0], p[3]); assert.ok(p[1] > 0); const n = G("[...S.lots.values()].filter(l => l.b).length");
+  G("(() => { const [x,z] = S.start; return buildRoad({a:snap(x+20,z-12,3),b:snap(x+45,z-12,3),c:null,k:'lane'}); })()"); assert.equal(G("[...S.lots.values()].filter(l => l.b).length"), n - p[1]); assert.equal(G("JSON.stringify([...S.lots.values()].filter(l => l.z<S.start[1]-30).map(l => [l.id,l.use,l.b?.k]))"), far); assert.deepEqual(G("sums()"), []); sound();
+});
+test("the same seed and the same orders give the same town, also through a saved copy", () => {
+  G("mixed({seed:9})"); run(DAY + 700); const a = G("JSON.stringify(pack())"); G("mixed({seed:9})"); run(DAY + 700); assert.equal(G("JSON.stringify(pack())"), a); run(900); const b = G("JSON.stringify(pack())"); G(`unpack(JSON.parse(${JSON.stringify(a)}))`); run(900); assert.equal(G("JSON.stringify(pack())"), b);
+});
+test("undo gives everything back, but not after the clock has moved", () => { G("mixed()"); run(500); const a = G("JSON.stringify(pack())"), r = "(() => { const [x,z] = S.start; return order(() => buildRoad({a:snap(x+20,z-12,3),b:snap(x+45,z-12,3),c:null,k:'lane'})); })()"; assert.ok(G(r).ok); assert.notEqual(G("JSON.stringify(pack())"), a); assert.ok(G("undo()").ok); assert.equal(G("JSON.stringify(pack())"), a); G(r); run(1); assert.equal(G("undo()").err, "late"); });
+test("a random mayor for a year: roads, zones, clearing, and every sum still holds", () => {
+  for(const map of ["river", "coast"]){ let r = 11; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, uses = ["low", "flats", "mixed", "shops", "works", "office", "towers", "depot"]; G(`mixed({map:"${map}",seed:4,mode:"free"})`);
+    for(let i = 0; i < 240; i++){ const q = R(), a = Math.round((R() - .3) * 90), b = Math.round((R() - .6) * 90), c = Math.round((R() - .3) * 90), d = Math.round((R() - .6) * 90); if(q < .3) G(`(() => { const [x,z] = S.start; return buildRoad({a:snap(x+${a},z+${b},6),b:snap(x+${c},z+${d},6),c:${R() < .3 ? `[x+${b},z+${a}]` : "null"},k:"${R() < .2 ? "avenue" : "street"}"}); })()`); else if(q < .75) G(`(() => { const E = [...S.edges.values()], e = E[floor(${R()}*E.length)]; return zone([{e:e.id,q:${R() < .5 ? 1 : -1},s0:0,s1:e.len*${R()}}],"${uses[Math.floor(R() * 8)]}",${R() < .3}); })()`); else if(q < .85) G(`(() => { const L = [...S.lots.keys()]; return clearLot(L[floor(${R()}*L.length)]); })()`); else if(q < .9) G(`(e => e&&edge(e).k!=="avenue"&&removeRoad(e))(snap(S.start[0]+${a},S.start[1]+${b},14).e)`); run(144);
+      if(i % 30 === 0){ sound(); const f = G("sums()").filter(t => !/month|money/.test(t)); assert.deepEqual(f, [], map + " step " + i); } } assert.ok(G("D.sum.pop") > 60, map + " " + G("D.sum.pop")); }
 });
