@@ -222,6 +222,12 @@ function updateJunctions(t,N){
         const [x,z,u,v] = along(e,dir>0?e.len-stop:stop,P4);
         if(W.C.water(x,z)>-1) continue;
         const arm = {n,e,x,z,stop,r:atan2(u*dir,v*dir),phase:abs(ax*u+az*v)<.7?8:0};
+        // Nothing is painted where the lane before the line lies on another road, or on the same one coming back
+        const f = W.C.side*dir*e.hw/2, back = (a,b)=>(b[0]-a[0])*u+(b[1]-a[1])*v<0;
+        arm.under = n.e.filter(q=>q===e?e.p.some((b,k)=>k&&back(e.p[k-1],b)&&segD(x,z,e.p[k-1],b)<e.hw*1.5):q.at<Infinity&&lineD(x+v*f,z-u*f,q.p)<q.hw);
+        // The post stands on the pavement: across the street if another road takes its place, and nowhere if both sides are taken
+        const near = [...new Set(n.e.flatMap(q=>[...q.a.e,...q.b.e]))].filter(q=>q.at<Infinity);
+        arm.post = [1,-1].find(k=>{ const o=W.C.side*k*dir*(e.hw+.33); return near.every(q=>lineD(x+v*o,z-u*o,q.p)>q.hw+.1); });
         arms.push(arm);
         e[dir>0?"endSignal":"startSignal"] = arm;
       }
@@ -242,11 +248,14 @@ function updateJunctions(t,N){
     if(e.at>N||open.length<3||!open.some(q=>q.w===2)) continue;
     const phase = (tick+a.phase+n.id%16)%16;
     a.red=phase>=7;
-    const c=cos(r),s=sin(r), edge=side*(e.hw+.33);
+    const c=cos(r),s=sin(r), edge=side*(e.hw+.33)*a.post;
     const put=(mesh,l,y,d,w,h,b,col,turn=0)=>mesh.put(x+c*l+s*d,y,z-s*l+c*d,r+turn,w,h,b,hex(col));
-    put(poles,edge,.07,0,.075,2.3,.075,"#41484b");
-    put(poles,edge,1.69,0,.28,.73,.22,"#24292b");
-    put(lights,edge,phase<6?1.76:phase<7?1.98:2.2,-.12,.16,.15,.04,phase<6?"#36edab":phase<7?"#ffbd36":"#ff4234");
+    if(a.post){
+      put(poles,edge,.07,0,.075,2.3,.075,"#41484b");
+      put(poles,edge,1.69,0,.28,.73,.22,"#24292b");
+      put(lights,edge,phase<6?1.76:phase<7?1.98:2.2,-.12,.16,.15,.04,phase<6?"#36edab":phase<7?"#ffbd36":"#ff4234");
+    }
+    if(a.under.some(q=>q.at<=N)) continue;
     put(poles,side*e.hw/2,.151,0,e.hw-.12,.012,.14,"#deded7");
     if(e.w!==2||e.len<22) continue;
     // Use the two existing lanes. Only paint turns that have an open exit.

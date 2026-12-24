@@ -61,6 +61,8 @@ class Ribbon{
   add(pts,w,kind,at=0,skirt=0,m0=-1,m1=-1,rail=.45){            // pts: [x,y,z]
     let len = 0; const L = [0]; for(let i=1;i<pts.length;i++) L.push(len += hypot(pts[i][0]-pts[i-1][0],pts[i][2]-pts[i-1][2]));
     const n = pts.length, cl = n>3&&hypot(pts[0][0]-pts[n-1][0],pts[0][2]-pts[n-1][2])<.01;
+    const turns = []; if(!skirt) for(let i=1;i<n-1;i++){ const [a,,c] = pts[i-1], [p,,q] = pts[i], [b,,d] = pts[i+1]; if((p-a)*(b-p)+(q-c)*(d-q)<-.1*hypot(p-a,q-c)*hypot(b-p,d-q)) turns.push(i); }
+    if(turns.length) return this.fold(pts,w,kind,at,m0,m1,L,turns);
     const E = pts.map((p,i) => { const a = pts[i?i-1:cl?n-2:0], b = pts[i<n-1?i+1:cl?1:n-1], dx=b[0]-a[0], dz=b[2]-a[2], q=hypot(dx,dz)||1; return [-dz/q,dx/q]; });
     const strip = (f,l=pts.map((p,i) => [p,E[i],L[i],0])) => { const base = this.p.length/3; l.forEach(([p,e,v0,cut],i) => { for(const s of [-1,1]){ const v = f(p,e,s,cut); this.p.push(...v[0]); this.n.push(...v[1]); this.u.push(v[2],v0); this.k.push(v[3],len,m0,m1); this.at.push(at); }
       if(i){ const b = base+i*2; this.ix.push(b-2,b-1,b,b-1,b+1,b); } }); };
@@ -71,6 +73,12 @@ class Ribbon{
       strip((p,e,s,cut) => [[p[0]+e[0]*(w-(s>0?cut:.18))*q,p[1]+rail,p[2]+e[1]*(w-(s>0?cut:.18))*q],[0,1,0],0,4],l);
     }
   }
+  // A road that turns back on itself: one strip up to each sharp corner, a round outside there, and no lines where it lies over itself
+  fold(pts,w,kind,at,m0,m1,L,turns){ const legs = [0,...turns].map((a,i) => pts.slice(a,(turns[i]??pts.length-1)+1)), wide = kind===8, plain = wide||kind===1?7:kind, free = wide?w*1.5:w*1.05, first = [0,...turns];
+    const over = (x,z,l) => legs.some(q => q!==l&&q.some((b,i) => i&&segD(x,z,[q[i-1][0],q[i-1][2]],[b[0],b[2]])<free));
+    legs.forEach((l,j) => { let run = [l[0]], s0 = L[first[j]], s = s0, was = null; const flush = () => { if(run.length<2) return; const b = this.p.length/3; this.add(was?run.map(([x,y,z]) => [x,y-.008,z]):run,w,was?plain:kind,at,0,m0,m1); for(let i=b;i<this.p.length/3;i++){ this.u[i*2+1] += s0; this.k[i*4+1] = L.at(-1); if(was) this.u[i*2] = 0; } };
+      for(let i=1;i<l.length;i++){ const a = l[i-1], c = l[i], d = hypot(c[0]-a[0],c[2]-a[2]), n = plain===kind?1:max(1,Math.ceil(d/.5)); for(let k=1;k<=n;k++){ const t = (k-.5)/n, o = plain!==kind&&over(lerp(a[0],c[0],t),lerp(a[2],c[2],t),l); if(was!==null&&o!==was&&run.length){ const q = [0,1,2].map(m => lerp(a[m],c[m],(k-1)/n)); if(k>1) run.push(q); flush(); run = [q]; s0 = s; } was = o; s += d/n; } run.push(c); } flush(); });
+    for(const i of turns) this.disc(pts[i][0],pts[i][1]+.003,pts[i][2],w,plain,at); }
   // The stretches of an edge that carry a wall: this.gap(x,y,z) is true where another road needs the way free
   walls(pts,E,w){ const line = pts.map((p,i) => [p,E[i],0,0]); if(!this.gap) return [line]; const o = [[]], end = ([p,e]) => [p,e,0,.18];
     line.forEach((b,i) => { const a = line[max(0,i-1)], n = max(1,Math.ceil(hypot(b[0][0]-a[0][0],b[0][2]-a[0][2])/.4)); for(let k=1;k<=n;k++){ const m = k===n?b:[b[0].map((v,j) => lerp(a[0][j],v,k/n)),b[1].map((v,j) => lerp(a[1][j],v,k/n)),0,0], l = o.at(-1); if(this.gap(m[0][0]+m[1][0]*w,m[0][1],m[0][2]+m[1][1]*w)){ if(l.length){ l.push(end(l.at(-1))); o.push([]); } } else { if(!l.length&&o.length+i>1) l.push(end(m)); l.push(m); } } });
