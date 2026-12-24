@@ -2,9 +2,9 @@
 // While something is tried out the clock stands, and the saved town stays the one from before
 let trial = null;                           // {base: the town before, card, cam, res: [before,after], days, run}
 async function startTrial(){
-  if(trial||!S) return; if(!slot) await save_("now"); else await save_(); if(!slot){ toast(say("notSaved")); return; } trial = {base:JSON.stringify(pack()),card:cardOf(),was:speed||1}; past = []; setSpeed(0); drawTrial(); }
+  if(trial||!S) return; const may = await parting(); if(!S||trial) return; if(!may||!slot){ dropped = false; toast(say("notSaved")); return; } trial = {base:JSON.stringify(pack()),card:cardOf(),was:speed||1}; past = []; setSpeed(0); drawTrial(); }
 function dropTrial(){ if(trial?.run) trial.run.stop = true; trial = null; if(P?.trial) P.trial.hidden = true; }
-const trialSame = () => { const a = JSON.parse(trial.base), b = pack(); return ["nodes","edges","lots","things","areas","parts","stops","lines","land","felled","tax"].every(k => JSON.stringify(a[k])===JSON.stringify(b[k])); };
+const trialSame = () => { const a = JSON.parse(trial.base), b = pack(); return ["nodes","edges","lots","things","areas","parts","stops","lines","land","felled","tax","loans"].every(k => JSON.stringify(a[k])===JSON.stringify(b[k])); };
 function drawTrial(){
   const T_ = trial; if(!T_){ P.trial.hidden = true; return; } P.trial.hidden = false; const go = n => el("button",{className:"main",textContent:say("tr_run",{n}),on:() => compare(n)});
   if(T_.run){ const bar_ = el("progress",{max:1,value:T_.run.at,"aria-label":say("tr_busy")}); T_.run.bar = bar_; P.trial.replaceChildren(el("b",{textContent:say("tr_busy")}),bar_,el("button",{textContent:say("tr_stop"),on:() => { T_.run.stop = true; }})); return; }
@@ -16,5 +16,5 @@ async function compare(months){
   const T_ = trial; if(!T_||T_.run) return; tool.cancel(); if(trialSame()) return toast(say("tr_same")); const run = T_.run = {at:0}, tw = [beside(JSON.parse(T_.base),months),beside(pack(),months)]; T_.days = months; bar(); drawTrial();
   while(!tw.every(t => t.done)){ const p = tw.map(t => t.turn(12)); run.at = (p[0]+p[1])/2; if(run.bar) run.bar.value = run.at; await new Promise(ok => setTimeout(ok,0)); if(run.stop||trial!==T_){ T_.run = null; if(trial===T_) drawTrial(); return; } } T_.run = null; T_.res = tw.map(t => t.sum()); drawTrial(); }
 // Go on with the change, in a slot of its own; the town from before stays in the old one
-async function keepTrial(){ const n = trial.was; dropTrial(); S.name = say("tr_name",{n:S.name}).slice(0,40); past = []; slot = null; await save_("copy"); document.title = `${S.name} | GitCity`; setSpeed(n); hud(); }
+async function keepTrial(){ const n = trial.was; dropTrial(); S.name = say("tr_name",{n:S.name}).slice(0,40); past = []; era++; slot = null; dropped = killed = false; await save_("copy"); document.title = `${S.name} | GitCity`; setSpeed(n); hud(); }
 function backTo(){ const T_ = trial; if(!T_) return; const s = slot, cam = [camera.position.clone(),ctl.target.clone()], n = T_.was; dropTrial(); begin(JSON.parse(T_.base)); slot = s; camera.position.copy(cam[0]); ctl.target.copy(cam[1]); fly = null; setSpeed(n); savedNote(); }
