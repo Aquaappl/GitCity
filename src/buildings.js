@@ -1,8 +1,10 @@
 // ───────── Buildings ─────────
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
+// Whether a lot has a building at step N. A landmark that opens takes the lots on its ground (l.until); their later steps stay in the count but show nothing
+const stands = (l,N) => l.ev[1]<=N&&!(N>=l.until);
 function buildLot(l,N,w,head){
-  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!v) return;
+  let v = 0; while(v<10&&l.ev[v+1]<=N) v++; if(!stands(l,N)) return;
   const C = W.C, g = anim&&l.ev[v]>whole?clamp((head-l.ev[v]+1)/w,0,1):1, ease = 1-(1-g)**3, {id,x,z,rot} = l, c = cos(rot), s = sin(rot), q = rnd(id,30), q2 = rnd(id,31), q3 = rnd(id,32), w0 = l.w, seed = q;
   const B = (lx,y,lz,sx,sy,sz,col,st=0,sd=seed) => W.boxes.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot,sx,max(.01,sy),sz,col,sd,st);
   const T = (lx,lz,k) => { const h = hash(id*9+k,33), e = (.7+h*.45)*(v>1?1:ease); if(!C.world) W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,e,e*1.15,e,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); };
@@ -33,10 +35,10 @@ function buildLot(l,N,w,head){
 // head is N while the town grows, then runs w steps further, so that the last buildings are finished too
 function rebuild(N,w,head){
   const L = [W.boxes,W.cyls,W.posts,W.roofs,W.hips,W.squares,W.east,W.domes,W.vaults,...W.lofts,W.lotTrees]; for(const i of L) i.n = 0; pop = built = 0;
-  W.built_ = 0; for(const l of W.lots) if(l.ev[1]<=N){ W.built_++; buildLot(l,N,w,head); }
+  W.built_ = 0; for(const l of W.lots) if(stands(l,N)){ W.built_++; buildLot(l,N,w,head); }
   if(!anim) ruins(floor(min(N,W.CAP))); for(const i of L) i.done(); U.uN.value = N; U.uTown.value = min(1,W.built_/W.lots.length);
   W.streetTrees.m.count = upto(W.trees,p => p[3]<=N); const lamps = upto(W.lamps,p => p[3]<=N); W.poles.m.count = W.pools.m.count = lamps; W.bulbs.geometry.setDrawRange(0,lamps); W.parkedM.m.count = upto(W.parked,p => p[3]<=N); W.wildM.forEach((m,k) => m.m.count = upto(W.wild[k],p => p[3]>N));
-  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(1,max(.02,k),1); }
+  for(const m of W.marks){ const on = N>=m.at; if(on&&!m.on&&anim&&m.at) toast(tr("done",{x:markName(m.name)})); m.on = on; m.g.visible = on; const k = on&&anim&&m.at>whole?1-(1-clamp((head-m.at)/min(max(4,w*3),anim.end-m.at),0,1))**3:1; m.g.scale.set(m.k||1,(m.k||1)*max(.02,k),m.k||1); }
   renderer.shadowMap.needsUpdate = true;
 }
 let toastT; function toast(s){ $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"),2600); }

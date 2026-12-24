@@ -334,7 +334,7 @@ Object.assign(M,{
 });
 // ───── Sites ─────
 // Give landmarks room: [name, {x, z in plan units, r, rot, f}]; keep the elevated railway clear of them
-const site = (town,L,rail) => { const o = CITY[town]; CITY[town] = () => { const C = o(), marks = C.marks.map(m => { const l = L.find(q => m[1].startsWith(q[0])); if(!l) return m; const s = l[1]; return [m[0],m[1],s.x??m[2],s.z??m[3],s.r??m[4],s.f?M[s.f]:m[5],s.rot??m[6]]; }); return {...C,marks,rail:rail?{...C.rail,p:rail(C.rail.p)}:C.rail}; }; };
+const site = (town,L,rail) => { const o = CITY[town]; CITY[town] = () => { const C = o(), marks = C.marks.map(m => { const l = L.find(q => m[1].startsWith(q[0])); if(!l) return m; const s = l[1]; return [m[0],m[1],s.x??m[2],s.z??m[3],s.r??m[4],s.f?M[s.f]:m[5],s.rot??m[6],m[7]]; }); return {...C,marks,rail:rail?{...C.rail,p:rail(C.rail.p)}:C.rail}; }; };
 // Bend a line sideways so that it passes at distance R from (x,z) on the side of direction a
 const detour = (x,z,a,R) => p => { const d = [sin(a),cos(a)]; return p.map(q => { const u = q[0]-x, v = q[1]-z, h = u*d[0]+v*d[1], s = abs(u*d[1]-v*d[0]); return h>=R||s>44?q:[q[0]+d[0]*(R-h)*smooth(44,11,s),q[1]+d[1]*(R-h)*smooth(44,11,s)]; }); };
 site("paris",[["Arc",{r:11,rot:1.24}],["Notre",{r:9.8,rot:-2.02}],["Louvre",{r:15,rot:-1.98}],["Sacr",{r:10.5}],["Les Inv",{r:11,rot:0}],["Montp",{x:-34.5,z:46,r:9}],["Grande",{r:14,rot:1}]],p => p.filter(q => hypot(q[0]+84.2,q[1]+57)>13.5));
