@@ -1,0 +1,82 @@
+// ───────── The picture of the town ─────────
+// The land is drawn in square blocks. A change marks the blocks it touches, and only those are made again
+const BLOCK = 80, NB = SIZE*2/BLOCK;
+let V = null;
+const blockOf = v => clamp(floor((v+SIZE)/BLOCK),0,NB-1);
+
+// Collects road surfaces for the road shader. kind: see roadMat
+class Paving{
+  constructor(){ this.p = []; this.n = []; this.u = []; this.k = []; this.ix = []; }
+  v(x,y,z,nx,ny,nz,u,w,kind,len=0,m0=-1,m1=-1){ this.p.push(x,y,z); this.n.push(nx,ny,nz); this.u.push(u,w); this.k.push(kind,len,m0,m1); return this.p.length/3-1; }
+  // Between two lines of equally many points [x,y,z]
+  strip(A,B,kind,ua,ub,L,len,m0,m1){ let b = 0; A.forEach((a,i) => { const q = B[i], j = min(i,A.length-2), e = A[j+1], f = A[j], tx = e[0]-f[0], ty = e[1]-f[1], tz = e[2]-f[2], sx = q[0]-a[0], sy = q[1]-a[1], sz = q[2]-a[2]; let nx = ty*sz-tz*sy, ny = tz*sx-tx*sz, nz = tx*sy-ty*sx; const l = hypot(nx,ny,nz)||1, g = ny<0?-1:1; nx *= g/l; ny *= g/l; nz *= g/l;
+    const v = L?L[i]:0; b = this.v(...a,nx,ny,nz,ua,v,kind,len,m0,m1); this.v(...q,nx,ny,nz,ub,v,kind,len,m0,m1); if(i) this.ix.push(b-2,b-1,b,b-1,b+1,b); }); }
+  fan(c,P,kind){ const m = this.v(...c,0,1,0,0,0,kind); P.forEach((p,i) => { const v = this.v(...p,0,1,0,0,0,kind); if(i) this.ix.push(m,v-1,v); }); }
+  mesh(parent,shadow){ if(!this.ix.length) return null; const g = new THREE.BufferGeometry(), A = (n,a,s) => g.setAttribute(n,new THREE.Float32BufferAttribute(a,s)); A("position",this.p,3); A("normal",this.n,3); A("aU",this.u,2); A("aK",this.k,4); A("aAt",new Float32Array(this.p.length/3),1); g.setIndex(this.ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g,roadMat); m.receiveShadow = true; m.castShadow = !!shadow; parent.add(m); return m; }
+}
+
+function openView(){
+  const C = enlarge(CITY.plains()); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
+  V = {C,root,clima:clima_,ground:new Map(),roads:new Map(),marks:[]};
+  // What the light, the weather and the sky of GitCity ask of the current town
+  W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
+  V.land = landMat({...C,fields:.7},clima_,"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
+  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); } D.dirty.clear();
+}
+function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.land.dispose(); V = null; }
+
+const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
+const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
+// Height of the ground as it is seen: level beside roads, with slopes to the natural ground
+function floorAt(x,z){
+  let h = height(x,z), best = 0, y = 0; for(const id of D.roads.near(x,z,7)){ const e = edge(id), n = nearest(e,x,z), w = e.hw+ROADS[e.k].side+1.6; if(n.d>w+7) continue; const v = on(e,n.s)[4], g = v-h; if(g>1.6||isWet(x,z)) continue; const k = 1-smooth(0,min(7,1.5+abs(g)*2.4),n.d-w); if(k>best){ best = k; y = v-.12; } }
+  return lerp(h,y,best);
+}
+function landMesh(P,C,ix,far){ const g = new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(P,3)); g.setAttribute("color",new THREE.BufferAttribute(C,3)); g.setIndex(ix); if(far) g.computeVertexNormals(); const m = new THREE.Mesh(g,V.land); m.receiveShadow = true; V.root.add(m); return m; }
+function makeGround(i,j){
+  const n = BLOCK/STEP, m = n+1, x0 = i*BLOCK-SIZE, z0 = j*BLOCK-SIZE, P = new Float32Array(m*m*3), C = new Float32Array(m*m*3), N = new Float32Array(m*m*3), H = new Float32Array((m+2)*(m+2));
+  for(let b=-1;b<=m;b++) for(let a=-1;a<=m;a++) H[(b+1)*(m+2)+a+1] = floorAt(x0+a*STEP,z0+b*STEP);
+  for(let b=0;b<m;b++) for(let a=0;a<m;a++){ const k = (b*m+a)*3, q = (b+1)*(m+2)+a+1, x = x0+a*STEP, z = z0+b*STEP, y = H[q], nx = H[q-1]-H[q+1], nz = H[q-m-2]-H[q+m+2], l = hypot(nx,STEP*2,nz); P[k] = x; P[k+1] = y; P[k+2] = z; N[k] = nx/l; N[k+1] = STEP*2/l; N[k+2] = nz/l; tint(x,z,y,C,k); }
+  const old = V.ground.get(i*99+j), ix = old?old.geometry.index:gridIndex(n); if(old){ old.geometry.dispose(); V.root.remove(old); } const g = landMesh(P,C,ix); g.geometry.setAttribute("normal",new THREE.BufferAttribute(N,3)); V.ground.set(i*99+j,g);
+}
+const gridIndex = n => { const o = [], m = n+1; for(let b=0;b<n;b++) for(let a=0;a<n;a++){ const k = b*m+a; o.push(k,k+m,k+1,k+1,k+m,k+m+1); } return new THREE.BufferAttribute(new Uint16Array(o),1); };
+// Around the building land the cells grow with the distance
+function farLand(){
+  const line = [-SIZE]; let s = 5; while(line.at(-1)>-1400){ line.push(line.at(-1)-s); s *= 1.12; } line.reverse(); for(let v=-SIZE+8;v<SIZE;v+=8) line.push(v); line.push(...line.filter(v => v<=-SIZE).map(v => -v).reverse()); const n = line.length, P = new Float32Array(n*n*3), C = new Float32Array(n*n*3), ix = [];
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const x = line[i], z = line[j], k = (j*n+i)*3, y = abs(x)<SIZE&&abs(z)<SIZE?0:height(x,z)-(abs(x)<=SIZE&&abs(z)<=SIZE?.02:0); P[k] = x; P[k+1] = y; P[k+2] = z; tint(x,z,y,C,k); if(i&&j&&!(line[i-1]>=-SIZE&&line[i]<=SIZE&&line[j-1]>=-SIZE&&line[j]<=SIZE)){ const q = j*n+i; ix.push(q-n-1,q-1,q-n,q-n,q-1,q); } }
+  return landMesh(P,C,new THREE.BufferAttribute(new Uint32Array(ix),1),true);
+}
+
+// ── Roads
+const TOP = .1, KERB = .17;               // height of the carriageway and of the pavement above the line of the road
+const side = (e,s,o,up,flip) => { const q = on(e,s,TMP), g = flip?-1:1; return [q[0]-q[3]*o*g,q[4]+up,q[1]+q[2]*o*g]; }, TMP = [];
+function paveEdge(P,B,e){
+  const R = ROADS[e.k], b0 = backOf(e,e.a), b1 = backOf(e,e.b), n = max(1,ceil((e.len-b0-b1)/2)), ss = Array.from({length:n+1},(_,i) => lerp(b0,e.len-b1,i/n)), L = ss.map(s => s-b0), len = L[n], line = (o,up) => ss.map(s => side(e,s,o,up)), hw = R.hw, w = hw+R.side;
+  const zebra = id => { const J = joint(id); return R.lanes&&J.list.length>2&&len>9&&(e.k==="avenue"||J.wide>3||hash(id,7)<.3)?0:-1; };
+  if(!R.lanes) P.strip(line(-w,TOP+.02),line(w,TOP+.02),9,-1,1,L,len); else { P.strip(line(-hw,TOP),line(hw,TOP),R.kind,-hw*(e.k==="lane"?1.2:1),hw*(e.k==="lane"?1.2:1),L,len,zebra(e.a),zebra(e.b)); for(const q of [-1,1]){ P.strip(line(hw*q,TOP),line(hw*q,KERB),4,0,0,L,len); P.strip(line(hw*q,KERB),line(w*q,KERB),0,0,1,L,len); P.strip(line(w*q,KERB),line(w*q,-.35),4,0,0,L,len); } }
+  // Where the road leaves the ground it lies on a deck with parapets, and stands on piers
+  let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
+}
+function deck(B,e,run,w){
+  const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)], l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
+  for(const q of [-1,1]){ B.strip(l((w+.2)*q,-.75),l((w+.2)*q,.75),4,0,0,L,len); B.strip(l((w+.2)*q,.75),l((w+.02)*q,.75),4,0,0,L,len); B.strip(l((w+.02)*q,.75),l((w+.02)*q,.1),4,0,0,L,len); }
+  const a = run[0], b = run.at(-1), n = floor((b-a)/11); for(let i=0;i<=n;i++){ const s = n?lerp(a+2,b-2,i/n):(a+b)/2, o = on(e,s), g = height(o[0],o[1]), y = o[4]-.7; if(y-g<.9) continue; const under = [...D.roads.near(o[0],o[1],w+1)].some(id => id!==e.id&&abs(on(edge(id),nearest(edge(id),o[0],o[1]).s)[4]-o[4])>1.6&&nearest(edge(id),o[0],o[1]).d<edge(id).hw+1.4); if(under) continue; V.piers.push([o[0],g-.4,o[1],atan2(o[2],o[3]),w,y-g+.4]); }
+}
+function paveNode(P,n){
+  const J = joint(n.id), y = n.y; if(!J.list.length||J.smooth) return; const l = J.list, at = (a,o,up) => side(edge(a.e),edge(a.e).a===n.id?a.back:edge(a.e).len-a.back,o,up,edge(a.e).a!==n.id), k = l[0].car?7:9;
+  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); P.strip(ring(r+w,KERB),ring(r+w,-.35),4,0,0); } return; }
+  const out = [], bend = (A,da,B,db) => { const q = da[0]*db[1]-da[1]*db[0], t = abs(q)<.12?null:((B[0]-A[0])*db[1]-(B[2]-A[2])*db[0])/q, m = t===null||t>0||t<-14?[(A[0]+B[0])/2,(A[2]+B[2])/2]:[A[0]+da[0]*t,A[2]+da[1]*t]; return Array.from({length:7},(_,i) => { const p = bezAt([A[0],A[2]],m,[B[0],B[2]],i/6); return [p[0],lerp(A[1],B[1],i/6),p[1]]; }); };
+  l.forEach((a,i) => { const b = l[(i+1)%l.length], c = (up,extra) => bend(at(a,a.hw+(extra?a.side:0),up),a.d,at(b,-b.hw-(extra?b.side:0),up),b.d), up = a.car?TOP:TOP+.02, I = c(up,!a.car); out.push(at(a,a.car?-a.hw:-a.hw-a.side,up),...I); if(a.car){ const K = c(KERB), O = c(KERB,true); P.strip(I,K,4,0,0); P.strip(K,O,0,0,1); P.strip(O,c(-.35,true),4,0,0); } });
+  P.fan([n.x,sum(out,p => p[1])/out.length,n.z],[...out,out[0]],k);
+}
+function makeRoads(i,j){
+  const id = i*99+j, old = V.roads.get(id); if(old){ old.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.root.remove(old); }
+  const g = new THREE.Group(), P = new Paving(), B = new Paving(); V.piers = []; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(blockOf(c[0])===i&&blockOf(c[1])===j) paveEdge(P,B,e); } for(const n of S.nodes.values()) if(blockOf(n.x)===i&&blockOf(n.z)===j) paveNode(P,n);
+  P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } V.root.add(g); V.roads.set(id,g);
+}
+// Make the marked blocks again, not more than a few milliseconds of them in one frame
+let wait = {g:new Set(),r:new Set()};
+function flushView(all){
+  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; wait.g.add(k); if(what==="r") wait.r.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size) return;
+  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.g,makeGround]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
+}
