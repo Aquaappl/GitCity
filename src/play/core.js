@@ -31,7 +31,7 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name="",style="mix",side=1} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,calls:[],soon:[],care:freshCare(),tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
