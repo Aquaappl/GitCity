@@ -79,6 +79,7 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   buyLand:["buyLand([...Array(25).keys()].find(t => !growth().tiles.includes(t)&&nextTo(t,growth().tiles)))", {before:"growth().tiles = firstTiles()", pays:"land"}],
   allLand:["allLand()", {before:"growth().tiles = firstTiles()"}],
   learn:["learn('nurses')", {before:"growth().points = 3"}],
+  setEarly:["setEarly(uW,true)", {before:"globalThis.uW = uPut('hospital'); lot(uW).use = 'shops'; lot(uW).b.k = 'cinema'; hourly()"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
