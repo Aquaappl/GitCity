@@ -9,7 +9,7 @@ const care = l => l?.b&&CARE[l.b.k], serves = (l,k) => { const c = care(l); retu
 // What a station can do: its own vans, beds or places, and what systems add (l,what,v) => v. duty: whether a station looks after a building
 const CAPS = [], DUTY = []; const capOf = (l,what) => { let v = care(l)?.[what]||0; for(const f of CAPS) v = f(l,what,v); return max(v?1:0,rint(v)); }, duty = (s,l) => DUTY.every(f => f(s,l));
 const LOAD = 200, filth = l => l.b.r+l.b.n*.7, PUPILS = .16, isVan = c => c.base!==undefined||c.k==="bus", siren = c => (c.k==="fire"||c.k==="aid"||c.k==="guard")&&!c.patrol, CALLS = ["fire","aid"];   // CALLS: what somebody can call for
-const freshCare = () => ({fires:0,burnt:0,calls:0,dead:0,fire:[],aid:[],guard:[],waste:0,bill:0,edu:0,visits:0,wait:[],left:0});
+const freshCare = () => ({pup:[],fires:0,burnt:0,calls:0,dead:0,fire:[],aid:[],guard:[],waste:0,bill:0,edu:0,visits:0,wait:[],left:0});
 // Time for a car from a place to where O was worked out for (reachFrom with back)
 const costFrom = (O,l) => { const e = edge(l.e); if(!e) return 1e9; const f = l.s/e.len, t = edgeTime(e); return min(may(e,1)?(O.get(e.b)?.c??1e9)+t*(1-f):1e9,may(e,-1)?(O.get(e.a)?.c??1e9)+t*f:1e9); };
 // Time a car needs from the nearest of these places to a plot, as the traffic is now: timesFrom(list)(plot), 1e9 where none gets to
@@ -45,7 +45,7 @@ function careDay(){
 function callsDue(){ if(!S.soon.length) return; S.soon = S.soon.filter(([t,k,id]) => { if(t>S.tick) return true; const l = lot(id); if(up(l||{})&&!S.calls.some(c => c.lot===id&&c.k===k)){ S.calls.push({id:newId(),k,lot:id,t:S.tick,st:0,at:0,base:0}); k==="fire"?S.care.fires++:k==="aid"?S.care.calls++:event("call",S.calls.at(-1)); } return false; }); }
 // Every home looks for the nearest school with places left, by the way on foot
 function schools(){
-  const L = stations("school").map(l => ({l,left:capOf(l,"places"),O:null})), homes = [...S.lots.values()].filter(l => up(l)&&l.b.r&&isHome(l)); let want = 0, got = 0; for(const l of homes) delete l.b.sc; const P = []; for(const s of L){ s.O = farFrom([{l:s.l}]); for(const h of homes){ const e = edge(h.e); if(!e) continue; P.push([min((s.O.get(e.a)??1e9)+h.s,(s.O.get(e.b)??1e9)+e.len-h.s),h,s]); } } P.sort((a,b) => a[0]-b[0]||a[1].id-b[1].id); for(const [d,h,s] of P){ if(h.b.sc||d>420||!duty(s.l,h)) continue; const n = max(1,rint(h.b.r*PUPILS)); if(s.left<n) continue; s.left -= n; h.b.sc = s.l.id; got += n; } for(const h of homes) want += max(1,rint(h.b.r*PUPILS)); D.pupils = {want,got}; S.care.edu = clamp(S.care.edu+(want?(got/want*100*gain("edu")-S.care.edu)*.045:0),0,100);
+  const L = stations("school").map(l => ({l,left:capOf(l,"places"),O:null})), homes = [...S.lots.values()].filter(l => up(l)&&l.b.r&&isHome(l)); let want = 0, got = 0; for(const l of homes) delete l.b.sc; const P = []; for(const s of L){ s.O = farFrom([{l:s.l}]); for(const h of homes){ const e = edge(h.e); if(!e) continue; P.push([min((s.O.get(e.a)??1e9)+h.s,(s.O.get(e.b)??1e9)+e.len-h.s),h,s]); } } P.sort((a,b) => a[0]-b[0]||a[1].id-b[1].id); for(const [d,h,s] of P){ if(h.b.sc||d>420||!duty(s.l,h)) continue; const n = max(1,rint(h.b.r*PUPILS)); if(s.left<n) continue; s.left -= n; h.b.sc = s.l.id; got += n; } for(const h of homes) want += max(1,rint(h.b.r*PUPILS)); D.pupils = {want,got}; S.care.pup = [want,got]; S.care.edu = clamp(S.care.edu+(want?(got/want*100*gain("edu")-S.care.edu)*.045:0),0,100);
 }
 // ── Grounds people walk to: the gate is where the nearest street passes
 const PLEASANT = {lawn:1,plaza:1,meadow:.7,sand:1.2,gravel:.5};

@@ -2,7 +2,7 @@
 let shown_ = null, panelAt = 0;
 const row_ = (k,v,cls) => el("div",{className:"line "+(cls||"")},el("span",{textContent:k}),el("b",{textContent:v}));
 const nameLot = l => { const b = l.b; if(!b) return say("u_"+l.use); return nameOf_(b.k,b.era); };
-function inspect(o){ if(!o||o.mover!==shown_?.mover) chase = 0; if(!o?.mover) drawWay(null); shown_ = o; panelAt = 0; P.info.hidden = !o; if(o) drawInfo(); mark(null); if(o?.lot) show("mark",plates([[lot(o.lot),null]]),"#ffd36a"); if(o?.edge) mark(edge(o.edge),"#ffd36a"); if(o?.node){ const n = node(o.node); circle(n,joint(n.id).wide+2,"#ffd36a"); } else if(P.now==="view") show("dots",null); }
+function inspect(o){ if(!o||o.mover!==shown_?.mover) chase = 0; if(!o?.mover) drawWay(null); shown_ = o; panelAt = 0; P.info.hidden = !o; if(o) for(const k of ["books","more",...SIDES]) if(P[k]) P[k].hidden = true; if(o) drawInfo(); mark(null); if(o?.lot) show("mark",plates([[lot(o.lot),null]]),"#ffd36a"); if(o?.edge) mark(edge(o.edge),"#ffd36a"); if(o?.node){ const n = node(o.node); circle(n,joint(n.id).wide+2,"#ffd36a"); } else if(P.now==="view") show("dots",null); }
 // What systems add: rows for the panel of a building (l) => [elements], something that is drawn again two times a second, buttons for the menu [text key, f]
 const INFO = [], DRAWN = [], ENTRIES = [];
 // The page: icons, style sheets, panels at the side (P.name), elements for the bar at the top, what to forget when a town is closed

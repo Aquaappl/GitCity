@@ -13,6 +13,8 @@ const GAINS = {}, onGain = (name,f) => (GAINS[name] ||= []).push(f), gain = (nam
 const BILLS = [];
 // What people feel, see more/wellbeing.js: (l,add,E) => add("m" for the mind or "h" for health,key,points,what was measured,unit). MOVES: (l,q,n) n people go from home l to home q, asked before they are counted there
 const FEELS = [], MOVES = [];
+// What happens to people of a home, told just before it is counted: (what,home,{n: how many,of: out of how many,…}). Whoever follows somebody asks here whether it was them. Nobody who listens may use rand() or change the town
+const FATES = [], fate = (k,l,o) => { for(const f of FATES) f(k,l,o); };
 // What makes a town ask for more or less of homes, shops, works, offices: (kind,T) => [[key of the text w_key,people or jobs],…]
 const WANTS = [];
 // Prices of buildings that systems add, by name, and the service each belongs to

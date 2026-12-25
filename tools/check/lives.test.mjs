@@ -1,0 +1,31 @@
+// People and houses somebody keeps an eye on: they are among those who are counted, and nobody who looks on changes the town
+import test from "node:test"; import assert from "node:assert/strict"; import {rules} from "./play.mjs"; const G = await rules(), run = n => G(`for(let i=0;i<${n};i++) tick()`), DAY = G("DAY"), HOUR = G("HOUR"), J = c => JSON.parse(G(`JSON.stringify(${c})`));
+G(`newTown({map:"river",seed:1}); S.money = 9e8; S.grace = 1e9; S.opts.calm = true; lay_("avenue",[-32,20],[30,10],[90,8]); quarter(-20,16,3,76,30); lay_("street",[-20,-22],[70,-22]); zone_("low",[-20,-3],[10,-3],[40,-3],[70,-3]); zone_("flats",[-20,-41],[10,-41],[40,-41]); zone_("shops",[-14,10],[20,24]); zone_("works",[60,24],[80,0])`); run(DAY * 8 + HOUR * 3); G("globalThis.at = packed(); globalThis.back = () => unpack(JSON.parse(at))");
+const all = () => G(`{ const seen = []; for(const l of lived()) if(l.b.f) for(const g of AGES) if(seen.length<11&&freeOf(l,g)>0&&(seen.filter(q => q===g).length<4)){ const r = followOne(l.id,g); if(r.ok) seen.push(g); } seen.length }`);
+test("a followed person is one of those counted in the home, and never more than there are", () => {
+  G("back()"); assert.ok(all() > 6); for(const p of J("S.x.lives.folk")){ assert.ok(G(`lot(${p.h}).b.f.${p.g}`) > 0); if(p.w !== null) assert.ok(G(`lot(${p.h}).b.to.some(t => t[0]===${p.w})`)); if(p.g !== "a") assert.equal(p.w, null); }
+  const id = G("lived().find(l => l.b.f&&l.b.f.a>0).id"); for(let i = 0; i < 20; i++) G(`followOne(${id},"a")`); assert.ok(J("S.x.lives.folk").length <= 12); assert.ok(J("S.x.lives.folk").filter(p => p.h === id && p.g === "a").length <= G(`lot(${id}).b.f.a`)); assert.equal(G(`followOne(-5,"a").ok`), false); assert.equal(G(`followOne(${id},"x").ok`), false);
+});
+test("the town goes the same way whether somebody is followed or not", () => {
+  const strip = () => { const d = JSON.parse(G("packed()")); delete d.x.lives; return JSON.stringify(d); }; G("back()"); run(DAY * 15); const a = strip(); G("back()"); all(); G("for(const l of [...S.lots.values()].filter(l => l.b).slice(0,9)) watchHouse(l.id,true)"); run(DAY * 15); assert.equal(strip(), a);
+});
+test("saved and opened again, the same things happen to the same people", () => {
+  G("back()"); all(); run(DAY * 3 + 77); G("globalThis.mid = packed()"); run(DAY * 9); const a = G("packed()"); G("unpack(JSON.parse(mid))"); run(DAY * 9); assert.equal(G("packed()"), a);
+});
+test("over the years they move, work, learn and grow old, and stay among the counted", () => {
+  G("back()"); all(); const kinds = new Set(); for(let i = 0; i < 50; i++){ run(DAY); for(const p of J("S.x.lives.folk")){ for(const q of p.log) kinds.add(q[1]); if(p.end) continue; const l = J(`(l => l?.b&&{f:l.b.f,to:l.b.to})(lot(${p.h}))`); assert.ok(l && l.f[p.g] > 0, p.id + p.g); if(p.w !== null) assert.ok(l.to.some(t => t[0] === p.w), "works where nobody of the home works"); } }
+  assert.ok(kinds.size >= 5, [...kinds].join()); assert.ok(kinds.has("job")); const g = J("S.x.lives.folk"); assert.ok(g.every(p => p.log.length <= 24 && p.log[0][1] === "start"));
+});
+test("each thing that is told is told once, to the one it happened to", () => {
+  G(`back(); globalThis.L_ = lived().find(l => l.b.f&&l.b.f.y>0); globalThis.P_ = S.x.lives?.folk||[]; followOne(L_.id,"y"); globalThis.p_ = lives().folk.at(-1); fate("grown",L_,{g:"y",n:1,of:1,e:2})`); assert.deepEqual(J("[p_.g,p_.e,p_.w,p_.log.at(-1)[1],p_.log.length]"), ["a", 2, null, "grown", 2]);
+  G(`fate("hire",L_,{w:0,n:1,of:1})`); assert.deepEqual(J("[p_.w,p_.log.at(-1)[1]]"), [0, "job"]); G(`S.tick += 5; fate("quit",L_,{w:0,n:1,of:1})`); assert.equal(G("p_.w"), null); assert.equal(G("p_.log.at(-1)[1]"), "grown"); G(`fate("hire",L_,{w:0,n:1,of:1}); S.tick += DAY*2; fate("quit",L_,{w:0,n:1,of:1})`); assert.equal(G("p_.log.at(-1)[1]"), "lost");
+  G(`fate("hire",L_,{w:0,n:1,of:1})`); for(const m of [30, 32, 29]) G(`event("trip",{k:"work",from:L_.id,to:0,t:S.tick-${m}*12})`); assert.equal(G("p_.log.at(-1)[1]"), "job"); for(let i = 0; i < 8; i++) G(`event("trip",{k:"work",from:L_.id,to:0,t:S.tick-12*12})`); assert.equal(G("p_.log.filter(q => q[1]==='way').length>=1&&p_.log.at(-1)[2]>p_.log.at(-1)[3]"), true);
+  G(`globalThis.q_ = lived().find(l => l!==L_); fate("move",L_,{g:"a",n:1,of:1,q:q_,why:"rent"})`); assert.deepEqual(J("[p_.h===q_.id,p_.log.at(-1)[1],p_.log.at(-1)[3]]"), [true, "move", 1]); G(`fate("dead",q_,{g:"s",n:1,of:1})`); assert.equal(G("p_.end"), ""); G(`fate("torn",q_,{n:1,of:1}); fate("gone",q_,{g:"a",n:1,of:1})`); assert.equal(G("p_.end"), "torn"); assert.equal(G("p_.log.at(-1)[1]"), "torn");
+});
+test("favourite buildings: what was built, who came, what burnt; taking back an order does not take back a favourite", () => {
+  G(`back(); globalThis.h_ = [...S.lots.values()].find(l => up(l)&&isHome(l)&&l.b.r); watchHouse(h_.id,true)`); G(`{ const r = order(() => { lay_("street",[-60,60],[-30,60]); return {ok:true}; }); }`); const p = G(`(r => r.id)(followOne(h_.id,AGES.find(g => freeOf(h_,g)>0)))`); G("undo()"); assert.equal(G(`S.x.lives.folk.some(p => p.id===${p})&&S.x.lives.homes.length===1`), true);
+  G(`h_ = lot(h_.id); h_.b.v += 1; livesDay()`); assert.equal(G("S.x.lives.homes[0].log.at(-1)[1]"), "rebuilt"); G(`event("came",{k:"aid",lot:h_.id,t:S.tick-120})`); assert.deepEqual(J("S.x.lives.homes[0].log.at(-1).slice(1)"), ["aid", 10, 0]); G(`event("burnt",h_)`); assert.equal(G("S.x.lives.homes[0].log.at(-1)[1]"), "burnt"); G(`order(() => clearLot(h_.id)); livesDay()`); assert.equal(G("S.x.lives.homes[0].log.at(-1)[1]"), "torn"); assert.equal(G("S.x.lives.folk[0].end"), "torn"); G("undo()"); assert.equal(G("S.x.lives.folk[0].end"), "");
+});
+test("damaged state is put right or dropped", () => {
+  for(const bad of ["5", "{folk:3}", "{v:1,next:4,folk:[{id:1,h:9e9,g:'a',e:0,w:null,end:'',log:[]},{id:2,h:'x'},{id:3,h:1,g:'z',e:0,w:null,end:'',log:[]},null,{id:4,h:2,g:'k',e:0,w:null,end:'',new:-3,go:'x',log:[1,['a'],[5,'<img>',0,0],[5,'start',0,0]]}],homes:[{l:'x'},{l:3,k:'a',v:1,r:2,log:'x'}]}"]){ G(`globalThis.b_ = JSON.parse(at); b_.x.lives = ${bad}; { const r = verify(b_); if(!r.ok) throw Error("refused"); unpack(r.d); }`); run(DAY + HOUR); assert.ok(G("S.x.lives===undefined||S.x.lives.folk.every(p => Array.isArray(p.log)&&p.new>=0)")); }
+});
