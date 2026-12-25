@@ -1,15 +1,17 @@
 // ───────── Tools ─────────
 // A tool answers move(place,event), tap(place,event,touch), go() (confirm), cancel() (one step back, false if there is none), end(), hint(), options()
 // ── The road tool: start, bend if it is a curve, end
-const RT = {k:"street",curve:false,lift:0,snap:true,both:true,whole:false,change:false,hot:null,a:null,c:null,ready:null,plan:null};
+const RT = {k:"street",curve:false,lift:0,snap:true,both:true,whole:false,change:false,hot:null,a:null,c:null,ready:null,plan:null,to:{road:true,angle:true,beside:true,ahead:true}};   // to: what the end of a road is drawn to
 const GUIDE = PI/12;
 function aim(p,e){
-  const s = RT.lift?{x:p.x,z:p.z}:snap(p.x,p.z,reach(p,16),RT.k==="rail"); if(s.n!==undefined||s.e!==undefined||!RT.snap||e?.shiftKey) return s; if(!RT.a) return RT.k!=="rail"&&besides(p)||s;
+  const s = RT.lift?{x:p.x,z:p.z}:snap(p.x,p.z,RT.to.road?reach(p,16):1.4,RT.k==="rail"); if(s.n!==undefined||s.e!==undefined||!RT.snap||e?.shiftKey) return s; const side0 = RT.k!=="rail"&&RT.to.beside; if(!RT.a) return side0&&besides(p)||RT.to.ahead&&ahead(p)||s;
   // Help with angles: multiples of 15 degrees to a road at the start, or to the last leg of the curve
-  const A = anchor(RT.a,0), f = RT.c?{x:RT.c[0],z:RT.c[1]}:A; if(!A) return s; const l = hypot(p.x-f.x,p.z-f.z); if(l<4) return s; const base = baseAt(p), b0 = base?atan2(base[1],base[0]):0, g = atan2(p.z-f.z,p.x-f.x), q = b0+Math.round((g-b0)/GUIDE)*GUIDE, side_ = RT.k!=="rail"&&besides(p); if(abs(g-q)>.075) return side_||s; const dx = cos(q), dz = sin(q), L = l*cos(g-q), o = {x:f.x+dx*L,z:f.z+dz*L,guide:true}, far = side_&&abs(dx*side_.nn[1]-dz*side_.nn[0])<.95?side_:null;
+  const A = anchor(RT.a,0), f = RT.c?{x:RT.c[0],z:RT.c[1]}:A; if(!A) return s; const l = hypot(p.x-f.x,p.z-f.z); if(l<4) return s; if(!RT.to.angle) return side0&&besides(p)||RT.to.ahead&&ahead(p)||s; const base = baseAt(p), b0 = base?atan2(base[1],base[0]):0, g = atan2(p.z-f.z,p.x-f.x), q = b0+Math.round((g-b0)/GUIDE)*GUIDE, side_ = side0&&besides(p); if(abs(g-q)>.075) return side_||RT.to.ahead&&ahead(p)||s; const dx = cos(q), dz = sin(q), L = l*cos(g-q), o = {x:f.x+dx*L,z:f.z+dz*L,guide:true}, far = side_&&abs(dx*side_.nn[1]-dz*side_.nn[0])<.95?side_:null;
   // On both at once: where the line of the angle meets the distance to the road beside it
   if(far){ const t = ((far.x-f.x)*far.nn[0]+(far.z-f.z)*far.nn[1])/((dx*far.nn[0]+dz*far.nn[1])||1e-9); if(t>3&&abs(t-L)<4) return {x:f.x+dx*t,z:f.z+dz*t,guide:true,foot:far.foot}; } return o;
 }
+// On the line of a road that ends, or of one that runs straight up to a junction, prolonged
+function ahead(p){ let best = null; for(const n of nodesNear(p.x,p.z,70)) for(const id of arms(n.id)||[]){ const e = edge(id); if(!ROADS[e.k].lanes||e.lock) continue; const u = leaves(e,n.id), t = -(p.x-n.x)*u[0]-(p.z-n.z)*u[1], g = abs((p.x-n.x)*u[1]-(p.z-n.z)*u[0]); if(t<7||g>1.2||best&&g>=best.g) continue; best = {g,x:n.x-u[0]*t,z:n.z-u[1]*t,foot:[n.x,n.z],guide:true}; } return best; }
 // The road that angles are counted from: the one it starts at, or the nearest one around
 const baseAt = p => { if(RT.a.n!==undefined){ const id = arms(RT.a.n)?.[0]; if(id) return leaves(edge(id),RT.a.n); } else if(RT.a.e!==undefined){ const o = on(edge(RT.a.e),RT.a.s); return [o[2],o[3]]; } let d = 45, b = null; for(const id of D.roads.near(p.x,p.z,45)){ const e = edge(id), n = nearest(e,p.x,p.z); if(n.d<d){ d = n.d; const o = on(e,n.s); b = [o[2],o[3]]; } } return b; };
 // Beside another road, just far enough for two rows of plots back to back
@@ -27,7 +29,7 @@ const roadTool = {
   cancel(){ ask(false); if(RT.change){ RT.change = false; RT.hot = null; show("plan",null); mark(null); tip(""); bar(); return true; } if(RT.ready){ RT.ready = null; RT.plan = null; drawPlan(); return true; } if(RT.c){ RT.c = null; drawPlan(); return true; } if(RT.a){ RT.a = null; RT.plan = null; drawPlan(); return true; } return false; },
   end(){ RT.a = RT.c = RT.plan = RT.ready = RT.at = RT.hot = null; RT.change = false; },
   options(){ return [...["lane","street","oneway","avenue","path"].map(k => el("button",{textContent:say("k_"+k),"aria-pressed":RT.k===k,on:() => { RT.k = k; bar(); }})),el("button",{textContent:say("change_"),"aria-pressed":!!RT.change,on:() => { const on_ = !RT.change; this.cancel(); this.end(); RT.change = on_; drawPlan(); mark(null); bar(); }}),...(RT.change?[el("button",{textContent:say("wholeStreet"),"aria-pressed":!!RT.whole,on:() => { RT.whole = !RT.whole; bar(); }}),el("button",{textContent:say("bothSides"),"aria-pressed":RT.both,on:() => { RT.both = true; bar(); }}),el("button",{textContent:say("oneSide"),"aria-pressed":!RT.both,on:() => { RT.both = false; bar(); }})]:[]),el("button",{hidden:RT.change,textContent:say("straight"),"aria-pressed":!RT.curve,on:() => { RT.curve = false; RT.c = null; bar(); }}),el("button",{hidden:RT.change,textContent:say("curved"),"aria-pressed":RT.curve,on:() => { RT.curve = true; bar(); }}),
-    ...(RT.change?[]:[0,3,6]).map(h => el("button",{textContent:h?say("high",{m:h*METRES}):say("ground_"),"aria-pressed":RT.lift===h,on:() => { RT.lift = h; bar(); }})),el("button",{hidden:RT.change,textContent:say("guides"),"aria-pressed":RT.snap,on:() => { RT.snap = !RT.snap; bar(); }})]; }
+    ...(RT.change?[]:[0,3,6]).map(h => el("button",{textContent:h?say("high",{m:h*METRES}):say("ground_"),"aria-pressed":RT.lift===h,on:() => { RT.lift = h; bar(); }})),el("button",{hidden:RT.change,textContent:say("guides"),"aria-pressed":RT.snap,on:() => { RT.snap = !RT.snap; bar(); }}),...(RT.change||!RT.snap?[]:Object.keys(RT.to).map(k => el("button",{className:"tick",textContent:say("to_"+k),"aria-pressed":RT.to[k],on:() => { RT.to[k] = !RT.to[k]; bar(); }})))]; }
 };
 const ZT_ = {whole:false,brush:false,size:5,path:[],roads:new Set(),plots:new Set()};
 const dozeTool = { get paints(){ return ZT_.brush; }, hint:() => ZT_.brush?"tipSweepAll":"tipDoze",
