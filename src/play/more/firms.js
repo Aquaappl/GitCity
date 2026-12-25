@@ -62,6 +62,8 @@ EVENTS.push((what,c) => { if(c?.k!=="goods"||what!=="trip"&&what!=="none"&&what!
 // The rules from before sent lorries by the number of jobs. Now only what is ordered drives
 function firmsDay(){ if(free()) return; S.plan = S.plan.filter(p => p[4]!=="goods"||p[3]!==1||p.length>5); }
 const taxOf = of => clamp(S.tax.trade+(its("firms").tax[of]||0),0,30), LOADED = {shop:1,work:1,office:1};
+// What one kind of firm pays, in percent; kept as the difference to the common rate
+const setKindTax = (of,v) => { if(!["shop","work","office"].includes(of)||!Number.isFinite(v)) return no("gone"); its("firms").tax[of] = clamp(rint(v),0,20)-S.tax.trade; return {ok:true}; };
 // The tax is taken from what is left after wages, goods and rent, and only from that. Worked out from the last whole month
 const marginOf = m => m.in-m.buy-m.pay-m.rent;
 tradeTax = () => { const X = S.x?.firms; if(!X||X.base===undefined) return D.sum.trade*PROFIT*(.92+S.care.edu*.0025)*gain("profit")*S.tax.trade/100; return (X.base.shop*taxOf("shop")+X.base.work*taxOf("work")+X.base.office*taxOf("office"))*TAKE; };
@@ -76,7 +78,7 @@ function firmsMonth(){
 }
 // Higher taxes for a trade make fewer dare to begin
 const daring = of => clamp(1.3-taxOf(of)*.034,.35,1.25);
-system({k:"firms",talk:["goods"],fresh:() => ({v:1,tax:{shop:0,work:0,office:0},flow:newFlow(),was:null,hist:[],lost:0}),six:firmsSix,month:firmsMonth,day:firmsDay,
+system({k:"firms",own:["tax"],talk:["goods"],fresh:() => ({v:1,tax:{shop:0,work:0,office:0},flow:newFlow(),was:null,hist:[],lost:0}),six:firmsSix,month:firmsMonth,day:firmsDay,
   sum(o){ const X = S.x?.firms; if(free()||!X?.base) return; o.earn = X.base.shop+X.base.work+X.base.office; },
   mend(d){ const X = d.x.firms, ok = (v,a=-1e9,b=1e9) => typeof v==="number"&&Number.isFinite(v)&&v>=a&&v<=b, all = (o,K,a,b) => o&&K.every(k => ok(o[k],a,b)), M = ["in","buy","pay","rent","sold","made"], mon = m => m&&all(m,M)&&Array.isArray(m.miss)&&m.miss.length===3&&m.miss.every(v => ok(v)); for(const l of d.lots) if(l.b){ const b = l.b.biz; if(b!==undefined&&!(b&&Array.isArray(b.s)&&b.s.length===2&&b.s.every(v => ok(v,-1,1e7))&&ok(b.r,-1,1e7)&&Array.isArray(b.q)&&b.q.length===3&&b.q.every(v => ok(v,0,1e3))&&(b.way===undefined||ok(b.way,0,1e3))&&(b.ok===undefined||ok(b.ok,0,1))&&ok(b.c)&&mon(b.m)&&(b.was===null||mon(b.was)&&ok(b.was.net)&&ok(b.was.tax))&&ok(b.bad,0,1e5)&&ok(b.good,0,1e5))) delete l.b.biz; if(l.b.void!==undefined&&!(Number.isSafeInteger(l.b.void)&&l.b.void>0)) delete l.b.void; }
     if(X===undefined) return; const K = ["made","home","ex","im","raw","rawIm","spilt"]; if(!X||!all(X.tax,["shop","work","office"],-30,30)||!all(X.flow,K,0)||!Array.isArray(X.hist)||X.base!==undefined&&!all(X.base,["shop","work","office"],0)) return void delete d.x.firms; if(!all(X.was,K,0)) X.was = null; X.hist = X.hist.filter(h => all(h,[...K,"t","closed","opened","e_shop","e_work","e_office"])).slice(-24); if(!ok(X.lost,0)) X.lost = 0; }});
