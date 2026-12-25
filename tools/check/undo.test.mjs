@@ -50,10 +50,12 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   dropLine:["dropLine([...S.lines.keys()][0])", {before:"uLine()"}],
   buildStation:["buildStation(S.start[0]+15,S.start[1]-100,'Town station')", {before:"uTrack()", pays:"build"}],
   buildRegion:["buildRegion(S.start[0]+268,S.start[1]-107)", {before:"uTrack()", pays:"build"}],
+  layGrid:["layGrid({a:uAt(90,-90),b:uAt(150,-90),c:{x:S.start[0]+150,z:S.start[1]-30},k:'street',u:30,v:30})", {pays:"build"}],
+  layTwin:["layTwin({a:uAt(90,-90),b:uAt(140,-90),c:null,k:'street',lift:[0,0],gap:15.7,sides:[1]})", {pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
-const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
+const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "gridNow", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
 for(const [name, [call, {before = "0", final = false, pays = null} = {}]] of Object.entries(CASES)){
   test(`${name}: seen by What if; taken back at once, the town is the same to the last number`, () => { G(`uBack(); ${before}`); const a = G("uText()"), r = J(`order(() => ${call})`); assert.ok(r.ok, r.err); assert.notEqual(G("uText()"), a); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false, "What if has to see it"); assert.ok(J("undo()").ok); assert.equal(G("uText()"), a); assert.equal(G("sameTown(uWas)"), true); assert.equal(J("undo()").ok, false); });
   test(`${name}: ${final ? "a fact as soon as the clock has moved: no money back, nothing half undone, no older order in its place" : "taken back later, exactly what it did goes back"}`, () => {
