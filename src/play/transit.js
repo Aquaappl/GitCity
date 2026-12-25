@@ -21,6 +21,7 @@ function makeLine(stops,loop,tram){ if(stops.length<2) return no("fewstops"); co
 const maxTrains = l => max(1,new Set(l.stops).size*2-2);
 const broken = l => l.rail?l.stops.findIndex((s,i) => { const a = S.stops.get(s), b = S.stops.get(l.stops[(i+1)%l.stops.length]); return !a?.rail||!b?.rail||!railLeg(a,b); }): l.stops.findIndex((s,i) => { const a = stopPlace(s), b = stopPlace(l.stops[(i+1)%l.stops.length]); return !a||!b||!legRoute(l,a,b); });
 const setLine = (id,o) => { const l = S.lines.get(id); if(!l) return no("gone"); S.lines.set(id,{...l,...o}); D.ride = null; return {ok:true}; };
+const dropLine = id => { if(!S.lines.delete(id)) return no("gone"); D.ride = null; return {ok:true}; };
 // Stops look for their road again after the roads have changed
 function fixStops(){ D.plat = null; for(const s of [...S.stops.values()]){ if(s.rail){ const n = fixStation(s); if(!n){ s.lot = 0; dropStop(s.id); } else if(JSON.stringify(n)!==JSON.stringify(s)) S.stops.set(s.id,n); continue; } let best = null; for(const id of D.roads.near(s.x,s.z,3)){ const e = edge(id); if(!ROADS[e.k].lanes||e.lock) continue; const n = nearest(e,s.x,s.z); if(n.d<e.hw+ROADS[e.k].side+1.2&&(!best||n.d<best.d)) best = {d:n.d,e,s:n.s}; } if(!best){ dropStop(s.id); continue; } const o = on(best.e,best.s), q = (s.x-o[0])*-o[3]+(s.z-o[1])*o[2]>0?1:-1; if(best.e.id!==s.e||abs(best.s-s.s)>.02||q!==s.q) S.stops.set(s.id,{...s,e:best.e.id,s:best.s,q}); } D.ride = null; }
 
