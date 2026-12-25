@@ -302,6 +302,10 @@ test("every text of the game is there once", () => {
   const words = ["src/play/text.js", ...more(".words.js")].map(f => readFileSync(f, "utf8")).join("\n"), keys = [...words.matchAll(/(?:^|[ ,{\n])([A-Za-z_][A-Za-z_0-9]*):\["/g)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); const used = new Set(), heads = new Set();
   for(const f of [...readdirSync("src/play").filter(f => f.endsWith(".js") && f !== "text.js").map(f => "src/play/" + f), ...more(".js").filter(f => !f.endsWith(".words.js"))]) for(const m of readFileSync(f, "utf8").matchAll(/say\("([A-Za-z_0-9]+)"(\+)?/g)) (m[2] ? heads : used).add(m[1]); assert.deepEqual([...used].filter(k => !keys.includes(k)), []); assert.deepEqual([...heads].filter(h => !keys.some(k => k.startsWith(h))), []);
 });
+test("a town saved between two hours goes on exactly as if it had never been closed, for two days", () => {
+  G("grid9()"); run(DAY * 2 + 1007); const a = G("packed()"), same = `JSON.stringify([D.sum,S.money,S.rng,S.bat,S.queue.length,[...S.lots.values()].map(l => l.b&&[l.b.k,l.b.r,l.b.n,l.b.to])])`; run(DAY * 2); const b = G(same); G(`unpack(verify(${a}).d)`); run(DAY * 2); assert.equal(G(same), b);
+  assert.ok(G(`(d => { d.last.sum.pop = "x"; const r = verify(d); return r.ok&&r.d.last===undefined; })(${a})`));
+});
 test("a system of its own keeps its state in the town, begins anew where there is none, and never makes a town unreadable", () => {
   G(`newTown({seed:5}); system({k:"zz",fresh:() => ({v:1,n:0}),hour(){ its("zz").n++; },month(){ its("zz").m = S.tick; },mend(d){ if(d.x.zz&&!Number.isSafeInteger(d.x.zz.n)) throw Error("no"); },sum(o){ o.zz = its("zz").n; }})`);
   G("for(let i=0;i<DAY;i++) tick()"); assert.equal(G("its('zz').n"), 24); assert.ok(G("its('zz').m") > 0); const d = G("packed()"); assert.equal(G(`(r => { unpack(r.d); return its("zz").n; })(verify(${d}))`), 24); assert.equal(G("outcome().zz"), 24);
