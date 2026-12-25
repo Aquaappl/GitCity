@@ -119,7 +119,7 @@ function driveCars(){
     const last_ = c.i===c.r.length-1, to = target_(c)&&(c.k!=="bus"||last_)&&target_(c); let stop = 1e9; if(to&&to.e===e.id) stop = (r>0?to.s:e.len-to.s); else if(last_) stop = c.to||c.stop?e.len*.5:e.len-1; let lim = stop-c.s, line = 1e9; if(f) lim = min(lim,f.s-long(f)/2-half-GAP-c.s);
     if(!last_&&!(to&&to.e===e.id)){ line = lineAt(r)-half-c.s; if(!c.go&&(!f||f.go)&&line<LOOK&&ask_(c)){     // the next one follows as soon as the first has its way
        c.go = 1; hold(c,1); const id = endOf(r); let I = D.inside.get(id); if(!I) D.inside.set(id,I = new Set()); I.add(c); } if(!c.go) lim = min(lim,max(line,0)); } lim = min(lim,barrier(r,c.s+half,long(c),f?f.s-long(f)/2:c.go?1e9:lineAt(r),f?f.v<.06:!c.go));
-    const top = topSpeed(e)*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.016,lim<=0?0:Math.sqrt(2*.016*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
+    const top = (c.k==="plough"?freeSpeed(e):topSpeed(e))*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.016,lim<=0?0:Math.sqrt(2*.016*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
     if(stop-c.s<.12){ if(c.k==="bus"&&c.stop){ passed(c); c.at = S.tick; c.v = 0; atStop(c); c.dw = 34+min(40,c.load.length*2); } else if(!c.to) { D.lanes.get(laneKey(r,c.l)).splice(k,1); finish(c); } else { c.p = -PULL; c.v = 0; } continue; }
     if(c.go&&c.s>=e.len-backOf(e,endOf(r))){ c.u = c.s-(e.len-backOf(e,endOf(r))); L.splice(k,1); continue; }
     if(c.w>=200&&c.w%200===0) reroute(c); }
