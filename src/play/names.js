@@ -31,6 +31,7 @@ const NAMES_JA = {
 };
 // The buildings of today, in the order zh-Hans zh-Hant ko es fr de pt. Those of other times and places keep their English names there
 const NAMES_MORE = {
+  "Town water tower":["城市水塔","城市水塔","급수탑","Torre de agua","Château d’eau","Wasserturm der Stadt","Caixa-d’água da cidade"],"Advanced sewage works":["高级污水处理厂","高級汙水處理廠","고도 하수 처리장","Depuradora avanzada","Station d’épuration avancée","Moderne Kläranlage","Estação avançada de esgoto"],"Transformer station":["变电所","變電所","변전소","Estación transformadora","Poste de transformation","Umspannwerk","Subestação transformadora"],
   "Road depot":["道路养护站","道路養護站","도로 관리소","Parque de obras viales","Centre d’entretien des routes","Straßenmeisterei","Depósito de conservação viária"],
   "Goods yard":["货运站","貨運站","화물역","Estación de mercancías","Gare de marchandises","Güterbahnhof","Terminal de cargas"],"Cargo harbour":["货运港","貨運港","화물항","Puerto de carga","Port de fret","Frachthafen","Porto de cargas"],
   "Taxi office":["出租车公司","計程車行","택시 회사","Central de taxis","Station de taxis","Taxizentrale","Central de táxis"],
