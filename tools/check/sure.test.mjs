@@ -25,6 +25,9 @@ test("a grid through a hospital: red plates and its name first, built at the sec
   start(); const n = roads(); lay(); assert.ok(G("SEEN.red") > 0, "red before any press"); assert.match(G("SEEN.tip"), /hospital/); G("U.roadTool.go()"); assert.ok(stands()); assert.equal(roads(), n); assert.match(G("SEEN.toast.at(-1)"), /su_twice.*hospital/); assert.ok(G("SEEN.red") > 0); assert.equal(G("past.length"), 0);
   later(100); G("U.roadTool.go()"); assert.ok(stands(), "a double click is no answer"); later(900); G("U.roadTool.go()"); assert.ok(!stands()); assert.ok(roads() > n); assert.equal(G("past.length"), 1); assert.ok(G("undo().ok")); assert.ok(stands()); assert.equal(roads(), n);
 });
+test("a pointer at rest is told what goes, though every picture asks the tool again", () => {
+  start(); G("BLK = U.BL; BLK.how = 'block'; BLK.u = 36; BLK.v = 34; BLK.a = {x:X-18,z:Z}; BLK.b = {x:X+18,z:Z}; for(let i=0;i<30;i++){ U.roadTool.move({x:X,z:Z+34}); U.roadTool.rest(); NOW += 16; } 0"); assert.ok(G("SEEN.red") > 0); assert.match(G("SEEN.tip"), /hospital/);
+});
 test("stepping back or a changed plan asks again, and so does a press long after", () => {
   start(); lay(); G("U.roadTool.go()"); later(); G("askAnew(); U.roadTool.cancel()"); lay(); G("U.roadTool.go()"); assert.ok(stands(), "after a cancel"); later(); G("U.roadTool.move({x:X,z:Z+42}); U.roadTool.go()"); assert.ok(stands(), "a deeper grid"); later(); G("BLK.u = 16; U.roadTool.go()"); assert.ok(stands(), "smaller blocks"); later(); G("U.RT.k = 'avenue'; U.roadTool.go()"); assert.ok(stands(), "another kind of road"); later(20000); G("U.roadTool.go()"); assert.ok(stands(), "long after"); later(); G("U.roadTool.go()"); assert.ok(!stands());
 });
