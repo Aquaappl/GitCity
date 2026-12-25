@@ -5,7 +5,7 @@ const G = await rules(), J = c => JSON.parse(G(`JSON.stringify(${c})`)), run = n
 G(`globalThis.start_ = () => { newTown({map:"river",seed:1}); S.money = 2e8; S.month = freshMonth(); const [x,z] = S.start, R = (a,b,c,d,k="street") => { const r = buildRoad({a:snap(x+a,z+b,3),b:snap(x+c,z+d,3),c:null,k}); if(!r.ok) throw Error(r.err); }, Z = (a,b,use) => { const s = snap(x+a,z+b,4); zone([1,-1].map(q => ({e:s.e,q,s0:0,s1:1e3})),use); };
   R(0,0,90,0,"avenue"); for(const i of [30,60,90,0]) R(i,0,i,-90); for(const j of [-30,-60,-90]) R(0,j,90,j); for(const j of [-30,-60]) for(const i of [15,45,75]) Z(i,j,i===45?"shops":"low"); };
 globalThis.at_ = (x,z,r=3) => snap(S.start[0]+x,S.start[1]+z,r); globalThis.house_ = (use="low") => [...S.lots.values()].find(l => l.b&&l.use===use&&!l.pin); globalThis.empty__ = () => [...S.lots.values()].find(l => !l.b);
-globalThis.own_ = () => Object.fromEntries(ownNow()); globalThis.picture = () => JSON.stringify([...KEEP.map(k => [...S[k]||[]].map(([id,o]) => [id,Object.entries(bare[k](o)).sort((a,b) => a[0]<b[0]?-1:1)]).sort((a,b) => a[0]-b[0])),Object.entries(own_()).sort(),[...S.felled].sort((a,b) => a-b),S.land&&[...S.land].some(v => v)&&[...S.land]]);
+globalThis.own_ = () => Object.fromEntries(ownNow()); globalThis.picture = () => JSON.stringify([...KEEP.map(k => [...S[k]||[]].map(([id,o]) => [id,Object.entries(bare[k](o)).sort((a,b) => a[0]<b[0]?-1:1)]).sort((a,b) => a[0]-b[0])),Object.entries(own_()).sort(),[...S.felled].sort((a,b) => a-b),S.land&&[...S.land].some(v => v)?[...S.land]:null]);
 globalThis.ledger = () => Object.fromEntries(Object.entries(S.month).filter(([k,v]) => v)); globalThis.text_ = () => JSON.stringify(pack());`);
 G("start_()"); run(2880 * 2 + 1261); G("globalThis.town_ = text_(); globalThis.back = () => { unpack(JSON.parse(town_)); past = []; }");
 // name: [what is done, {before: what has to be there first, final: a fact as soon as the clock has moved, pays: the heading it is booked under}]
@@ -24,6 +24,10 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   placeThings:["placeThings([['oak',S.start[0]-40,S.start[1]-40,0,1],['oak',S.start[0]-46,S.start[1]-40,0,1]])", {pays:"build"}],
   layArea:["layArea('lawn',[[-60,-60],[-40,-60],[-40,-40],[-60,-40]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]))", {pays:"build"}],
   clearThings:["({ok:clearThings(S.start[0]-40,S.start[1]-40,4)>0})", {before:"placeThings([['oak',S.start[0]-40,S.start[1]-40,0,1]])"}],
+  shapeLand:["(() => { const i = rint((S.start[0]-60+HALF)/STEP)+rint((S.start[1]-60+HALF)/STEP)*N1; return shapeLand([i,(S.land?S.land[i]:0)+90]); })()", {pays:"build"}],
+  changeRoad:["changeRoad([[at_(45,-90).e,1]],'oneway',0)", {pays:"build"}],
+  flipRoad:["flipRoad([[at_(45,-90).e,1]])", {before:"changeRoad([[at_(45,-90).e,1]],'oneway',0)"}],
+  clean:["clean([at_(45,-90).e],[house_().id])", {pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
