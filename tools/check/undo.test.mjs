@@ -7,6 +7,7 @@ G(`globalThis.uStart = () => { newTown({map:"river",seed:1}); S.money = 2e8; S.m
 globalThis.uAt = (x,z,r=3) => snap(S.start[0]+x,S.start[1]+z,r); globalThis.uHouse = (use="low") => [...S.lots.values()].find(l => l.b&&l.use===use&&!l.pin); globalThis.uEmpty = () => [...S.lots.values()].find(l => !l.b);
 globalThis.uStops = () => [...S.stops.keys()].filter((id,i) => i%2===0); globalThis.uLine = () => { for(const [x,z] of [[15,-30],[45,-30],[75,-30]]) putStop(S.start[0]+x,S.start[1]+z,true); const r = makeLine(uStops(),false); if(!r.ok) throw Error(r.err); };
 globalThis.uTrack = () => { const r = buildRoad({a:snap(S.start[0]-25,S.start[1]-107,3,true),b:snap(S.start[0]+268,S.start[1]-107,3,true),c:null,k:"rail"}); if(!r.ok) throw Error(r.err); };
+globalThis.uPut = (k,w=13,d=9.2) => { const z = S.start[1]; if(!snap(S.start[0]+150,z,3).e) for(const r of [buildRoad({a:snap(S.start[0]+90,z,3),b:snap(S.start[0]+180,z,3),c:null,k:"street"})]) if(!r.ok) throw Error(r.err); for(const q of [1,-1]) for(let s=8;s<86;s+=2){ const p = snap(S.start[0]+90+s,z,3); if(!p.e) continue; const r = placeLot({use:"civic",k,v:2,look:1,size:"L",w,d,on:{e:p.e,q,s:nearest(edge(p.e),S.start[0]+90+s,z).s}}); if(r.ok&&lot(r.id).e){ lot(r.id).b.done = S.tick-1; hourly(); return r.id; } } throw Error("no room for "+k); };
 globalThis.uOwn = () => Object.fromEntries(ownNow()); globalThis.uPicture = () => JSON.stringify([...KEEP.map(k => [...S[k]||[]].map(([id,o]) => [id,Object.entries(bare[k](o)).sort((a,b) => a[0]<b[0]?-1:1)]).sort((a,b) => a[0]-b[0])),Object.entries(uOwn()).sort(),[...S.felled].sort((a,b) => a-b),S.land&&[...S.land].some(v => v)?[...S.land]:null]);
 globalThis.uLedger = () => Object.fromEntries(Object.entries(S.month).filter(([k,v]) => v)); globalThis.uText = () => JSON.stringify(pack());`);
 G("uStart()"); run(2880 * 2 + 1261); G("globalThis.uTown = uText(); globalThis.uBack = () => { unpack(JSON.parse(uTown)); past = []; }");
@@ -52,6 +53,9 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   buildRegion:["buildRegion(S.start[0]+268,S.start[1]-107)", {before:"uTrack()", pays:"build"}],
   setAid:["setAid(uHouse().id,true)"],
   setKindTax:["setKindTax('shop',14)"],
+  setFund:["setFund('aid',55)"],
+  setDuty:["setDuty(uW,uD)", {before:"globalThis.uW = uPut('hospital'); globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
+  addAnnex:["addAnnex(uW,'Ambulance garage')", {before:"globalThis.uW = uPut('hospital')", pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
