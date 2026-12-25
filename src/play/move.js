@@ -110,9 +110,17 @@ function ask_(c){                           // whether the first car at a line m
   if(J.list.length>2&&first!==c) for(const a of J.list){ const q = a.e*(edge(a.e).b===id?1:-1); if(q===r&&lanesOf(edge(a.e))<2) continue; for(let l=0;l<lanesOf(edge(a.e));l++){ const o = D.lanes.get(laneKey(q,l))?.[0]; if(!o||o===c||o.go||o.i+1>=o.r.length||o.p||lineAt(q)-o.s>LOOK*.8) continue; if(kind==="light"&&!greenFor(id,a.e)) continue; const w = pickLane(o,o.i+1,lanesOf(edge(abs(o.r[o.i+1])))), m = turnOf(q,l,o.r[o.i+1],w); if(meet(m,t)<0||rankOf(o,m,kind)<=rankOf(c,t,kind)) continue; if(roomOn(o.r[o.i+1],w)<long(o)+GAP) continue; return false; } }
   c.out = out; return true;
 }
+// Roads that are full and wait for each other in a ring would stand for ever: nobody in it can move before the next one does. If all of them drive on at once each finds the place the next one leaves.
+// So whoever has stood at the line for long looks along the ring, and if it closes all of it gets its way in the same moment
+const RING_ = 600;
+function openRings(){
+  const L = []; for(const l of D.lanes.values()){ const c = l[0]; if(waits(c)&&c.w>=RING_) L.push(c); } L.sort((a,b) => b.w-a.w||a.id-b.id); for(const c0 of L){ if(c0.go) continue; const way = [], seen = new Map(); let c = c0; while(c&&!seen.has(c.id)&&way.length<60){ seen.set(c.id,way.length); const r2 = c.r[c.i+1], n = lanesOf(edge(abs(r2))), want = pickLane(c,c.i+1,n); let on_ = null; for(const l of n>1?[want,1-want]:[0]){ if(roomOn(r2,l)>=long(c)+GAP) break; const f = D.lanes.get(laneKey(r2,l))?.[0]; if(f&&waits(f)){ on_ = [f,l]; break; } } way.push([c,on_?.[1]]); c = on_?.[0]; }
+    if(!c||!seen.has(c.id)) continue; const ring = way.slice(seen.get(c.id)); if(ring.some(([c]) => D.inside.get(endOf(c.r[c.i]))?.size)) continue; for(const [c,l] of ring){ c.out = l; c.go = 1; hold(c,1); const id = endOf(c.r[c.i]); let I = D.inside.get(id); if(!I) D.inside.set(id,I = new Set()); I.add(c); } D.rings = (D.rings||0)+1; }
+}
+const waits = c => c&&!c.go&&!c.p&&!(c.dw>0)&&c.i+1<c.r.length&&c.w>60&&lineAt(c.r[c.i])-long(c)/2-c.s<.6;
 const rankOf = (c,t,kind) => (kind==="light"?0:node(t.n).main?isMain(node(t.n),abs(c.r[c.i]))?300:0:(ROADS[edge(abs(c.r[c.i])).k].rank??(isBig(edge(abs(c.r[c.i])).k)?260:edge(abs(c.r[c.i])).k==="lane"?0:60)))+(t.side===0?90:t.side>0?45:0)+min(c.w,900)*(kind==="light"?.7:1)+(c.id%7)*.1+(siren(c)?2000:0)-(kind==="light"&&!greenFor(t.n,abs(c.r[c.i]))?900:0);
 function driveCars(){
-  if(!S.cars.size) return; const now = S.move.now; for(const c of S.cars.values()){
+  if(!S.cars.size) return; if(S.tick%30===7) openRings(); const now = S.move.now; for(const c of S.cars.values()){
     if(c.u>=0){ const t = turnOf(c.r[c.i],c.l,c.r[c.i+1],c.out), r2 = c.r[c.i+1], L = D.lanes.get(laneKey(r2,c.out)), b = L?.at(-1), s0 = backOf(edge(abs(r2)),startOf(r2)); let lim = b?b.s-long(b)/2-long(c)/2-GAP*.6-s0+t.len-c.u:1e9; for(const o of D.inside.get(t.n)) if(o!==c&&o.u>c.u&&o.r[o.i]===c.r[c.i]&&o.r[o.i+1]===r2&&o.l===c.l) lim = min(lim,o.u-long(o)/2-long(c)/2-GAP*.6-c.u);
       const v = min(topSpeed(edge(abs(r2)))*1,t.v*(1),c.v+.016,max(0,lim*.5)); c.v = max(0,v); c.u += c.v; now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
       if(c.u>=t.len){ hold(c,-1); D.inside.get(t.n).delete(c); passed(c); c.i++; c.s = s0+c.u-t.len; c.l = c.out; c.u = -1; c.go = 0; c.w = 0; c.at = S.tick; if(!L) D.lanes.set(laneKey(r2,c.l),[c]); else L.push(c); } continue; }
