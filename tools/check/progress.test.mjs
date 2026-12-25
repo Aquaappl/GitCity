@@ -33,3 +33,28 @@ test("continuing from a save is the same as playing on; an old save has all its 
   G("globalThis.old = JSON.parse(at); delete old.x.growth; unpack(verify(old).d)"); assert.ok(G("PERMIT.of(-230,-230)")); run(HOUR);
   for(const bad of ["5", "null", "{tiles:'x'}", "{tiles:[99],got:[],points:1,skills:{},streak:{}}", "{tiles:null,got:[['constructor',3],['people1',5]],points:1e9,skills:{constructor:1,nurses:7,repair:1},streak:{x:1}}"]){ G(`globalThis.b_ = JSON.parse(at); b_.x.growth = ${bad}; { const r = verify(b_); if(!r.ok) throw Error("refused"); unpack(r.d); }`); run(HOUR); assert.ok(G("growth().points <= 60")); assert.ok(J("growth().got").every(q => q[0] !== "constructor")); assert.ok(!("constructor" in Object.fromEntries(Object.entries(J("growth().skills"))) && Object.hasOwn(J("growth().skills"), "constructor"))); }
 });
+// The case of the review: a square bought, the clock moves on, the order is taken back
+const town = () => { G("newTown({seed:1}); past = []; growth().tiles = firstTiles()"); const t = G("[...Array(25).keys()].find(t => !growth().tiles.includes(t)&&nextTo(t,growth().tiles))"); return {t, own:J("growth().tiles"), cost:G("landPrice()")}; }, owns = t => G(`PERMIT.of((${t}%5+.5)*96-SIZE,(floor(${t}/5)+.5)*96-SIZE)`);
+test("a square taken back later is sold: money, heading and ground go together", () => {
+  const {t, own, cost} = town(), m = G("S.money"); assert.ok(J(`order(() => buyLand(${t}))`).ok); G("tick()"); assert.ok(owns(t)); assert.equal(G("S.money"), m - cost * 100); assert.equal(G("S.month.land"), -cost * 100); assert.ok(J("undo()").ok);
+  assert.equal(G("S.money"), m); assert.deepEqual(J("growth().tiles"), own); assert.ok(!owns(t)); assert.equal(G("S.month.land||0"), 0); assert.equal(G("S.month.build||0"), 0); assert.equal(G("landPrice()"), cost); assert.equal(J(`(([x,z]) => buildRoad({a:snap(x-20,z,3),b:snap(x+20,z,3),c:null,k:"street"}))([(${t}%5+.5)*96-SIZE,(floor(${t}/5)+.5)*96-SIZE])`).ok, false, "no building there any more");
+});
+test("what stands on a new square goes first, then the square", () => {
+  G("base()"); const own = J("growth().tiles"), m = G("S.money"), near = J("[...Array(25).keys()].filter(t => !growth().tiles.includes(t)&&nextTo(t,growth().tiles))")[0]; assert.ok(J(`order(() => buyLand(${near}))`).ok); G("tick()");
+  const r = J(`(() => { const x = (${near}%5+.5)*96-SIZE, z = (floor(${near}/5)+.5)*96-SIZE; for(let a=-40;a<40;a+=8) for(let b=-40;b<40;b+=8){ const r = order(() => placeThings([["oak",x+a,z+b,0,1]])); if(r.ok) return r; } return {err:"none"}; })()`); assert.ok(r.ok, r.err); G("tick()"); const n = G("S.things.size");
+  assert.ok(J("undo()").ok); assert.equal(G("S.things.size"), n - 1); assert.ok(owns(near)); assert.ok(J("undo()").ok); assert.deepEqual(J("growth().tiles"), own); assert.equal(G("S.money"), m);
+});
+test("the last square opens the whole map; taken back later it closes again", () => {
+  G("newTown({seed:1}); past = []; S.money = 9e9; growth().tiles = [...Array(24).keys()]"); const m = G("S.money"); assert.ok(J("order(() => buyLand(24))").ok); assert.equal(G("growth().tiles"), null); G("tick()"); assert.ok(J("undo()").ok); assert.equal(G("growth().tiles.length"), 24); assert.ok(!owns(24)); assert.equal(G("S.money"), m);
+});
+test("over the end of a month, and through a save", () => {
+  const {t, own, cost} = town(); run(DAY - G("S.tick%DAY") - 1); const m = G("S.money"); G(`order(() => buyLand(${t}))`); run(3); assert.equal(G("S.books.at(-1).land"), -cost * 100); const b = J("S.books"), m1 = G("S.money"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.books"), b); assert.equal(G("S.money") - m1, cost * 100); assert.equal(G("S.month.land"), cost * 100); assert.deepEqual(J("growth().tiles"), own);
+  G(`order(() => buyLand(${t})); tick(); unpack(verify(JSON.parse(packed())).d); past = []`); const a = G("packed()"); assert.equal(J("undo()").ok, false); assert.equal(G("packed()"), a); assert.ok(owns(t), "bought is bought once the town was opened anew");
+  G(`order(() => buyLand([...Array(25).keys()].find(t => !growth().tiles.includes(t)&&nextTo(t,growth().tiles)))); tick(); undo(); unpack(verify(JSON.parse(packed())).d)`); assert.deepEqual(J("growth().tiles"), J(`${JSON.stringify([...own, t])}`));
+});
+test("points: what was spent comes back, what was won since stays", () => {
+  G("base(); past = []; growth().points = 3; order(() => learn('nurses')); tick(); growth().points += 1"); assert.deepEqual(J("[growth().points,growth().skills]"), [3, {nurses:1}]); assert.ok(J("undo()").ok); assert.deepEqual(J("[growth().points,growth().skills]"), [4, {}]);
+});
+test("money lent, given or paid back is no income: no milestone for it", () => {
+  G("base(); S.books.push({open:0,close:5e6,loan:4e6,build:9e5,home:1e5})"); assert.equal(G("mileState('purse1').v"), 1000); G("S.books.push({open:0,close:1e5,repay:-2e5,home:4e5,build:-1e5})"); assert.equal(G("mileState('purse1').v"), 3000);
+});

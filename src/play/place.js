@@ -29,3 +29,4 @@ function planRow(q,strokes){
 function placeRow(q,strokes){ const l = planRow(q,strokes), cost = sum(l,r => r.p.cost); if(!l.length) return no("noplot"); if(!canPay(cost)) return no("money",{cost}); return {ok:true,ids:l.map(r => placeLot(r.q)).filter(r => r.ok).map(r => r.id),cost}; }
 const setPin = (id,on_) => { const l = lot(id); if(!l) return no("gone"); on_?l.pin = true:delete l.pin; return {ok:true}; };
 const setLook = (id,n) => { const l = lot(id); if(!l?.b) return no("gone"); l.look = n; touch("s",l.x,l.z,1); return {ok:true}; };
+const setName = (kind,id,s) => { s = String(s).trim().slice(0,40); if(kind==="road") for(const [k] of chainOf(id)){ const e = edge(k); s?e.name = s:delete e.name; } else { const l = lot(id); s?l.name = s:delete l.name; } return {ok:true}; };
