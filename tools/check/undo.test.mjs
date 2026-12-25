@@ -76,6 +76,9 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   startHazard:["startHazard('storm',.75,false)", {final:true}],
   planEvent:["planEvent('market')", {before:"globalThis.uW = uPut('hospital'); lot(uW).b.k = 'Festival ground'; hourly()", final:true, pays:"event"}],
   setGate:["setGate(uW,5)", {before:"globalThis.uW = uPut('hospital'); lot(uW).b.k = 'Airfield'; hourly()"}],
+  buyLand:["buyLand([...Array(25).keys()].find(t => !growth().tiles.includes(t)&&nextTo(t,growth().tiles)))", {before:"growth().tiles = firstTiles()", pays:"land"}],
+  allLand:["allLand()", {before:"growth().tiles = firstTiles()"}],
+  learn:["learn('nurses')", {before:"growth().points = 3"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
