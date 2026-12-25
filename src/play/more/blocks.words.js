@@ -1,0 +1,22 @@
+words({
+  bl_block:["Block","街区","街区","街區","블록","Manzanas","Îlots","Häuserblock","Quarteirões"],
+  bl_twin:["Twin road","平行な2本","双线道路","雙線道路","나란한 두 길","Vía doble","Double voie","Doppelstraße","Via dupla"],
+  bl_len:["Length","長さ","长度","長度","길이","Largo","Longueur","Länge","Comprimento"],
+  bl_dep:["Depth","奥行き","进深","進深","깊이","Fondo","Profondeur","Tiefe","Profundidade"],
+  bl_gap:["Distance","間隔","间距","間距","간격","Separación","Écart","Abstand","Distância"],
+  bl_inner:["Inside","内側","内部","內部","안쪽","Interior","Intérieur","Innen","Interior"],
+  bl_right:["On the right","右側に","在右侧","在右側","오른쪽에","A la derecha","À droite","Rechts","À direita"],
+  bl_leftside:["On the left","左側に","在左侧","在左側","왼쪽에","A la izquierda","À gauche","Links","À esquerda"],
+  bl_both:["On both sides","両側に","在两侧","在兩側","양쪽에","A ambos lados","Des deux côtés","Beidseitig","Dos dois lados"],
+  bl_tip1:["Choose a corner","街区の角を選んでください","选择街区的一角","選擇街區的一角","블록의 모서리를 고르세요","Elige una esquina","Choisissez un angle","Wähle eine Ecke","Escolha um canto"],
+  bl_tip2:["Choose where the first side ends","1辺目の終点を選んでください","选择第一条边的终点","選擇第一條邊的終點","첫 변의 끝을 고르세요","Elige dónde acaba el primer lado","Choisissez la fin du premier côté","Wähle das Ende der ersten Seite","Escolha onde termina o primeiro lado"],
+  bl_tip3:["Choose how far it reaches","どこまで広げるか選んでください","选择延伸到哪里","選擇延伸到哪裡","어디까지 뻗을지 고르세요","Elige hasta dónde llega","Choisissez jusqu’où aller","Wähle, wie weit es reicht","Escolha até onde vai"],
+  bl_roads:["{n} roads","道路 {n} 本","{n} 条道路","{n} 條道路","도로 {n}개","{n} vías","{n} voies","{n} Straßen","{n} vias"],
+  bl_size:["Blocks of {a} × {b} m","1街区 {a} × {b} m","每个街区 {a} × {b} 米","每個街區 {a} × {b} 米","블록 하나 {a} × {b} m","Manzanas de {a} × {b} m","Îlots de {a} × {b} m","Blöcke von {a} × {b} m","Quarteirões de {a} × {b} m"],
+  bl_kept:["{n} kept as they are","既存の {n} 本を利用","沿用现有 {n} 条","沿用現有 {n} 條","기존 {n}개 사용","{n} se conservan","{n} conservées","{n} bleiben bestehen","{n} mantidas"],
+  bl_left:["{n} cannot be built","{n} 本は造れません","{n} 条无法建造","{n} 條無法建造","{n}개는 지을 수 없음","{n} no se pueden construir","{n} impossibles à construire","{n} lassen sich nicht bauen","{n} não podem ser construídas"],
+  to_road:["To roads","道路に","对齐道路","對齊道路","도로에","A vías","Aux voies","An Straßen","Às vias"],
+  to_angle:["Angles","角度","角度","角度","각도","Ángulos","Angles","Winkel","Ângulos"],
+  to_beside:["Distances","間隔","间距","間距","간격","Distancias","Écarts","Abstände","Distâncias"],
+  to_ahead:["In line","延長線","延长线","延長線","연장선","En línea","Alignement","In Flucht","Em linha"]
+});
