@@ -106,15 +106,14 @@ function order(f,as){
 }
 // What a step changed has to be drawn again. AGAIN: the same for what systems know better, by the place in KEEP or in MINE
 const AGAIN = {};
-const touchAll = (k,o) => { AGAIN[k]?.(o); if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
+const touchAll = (k,o) => { AGAIN[k]?.(o); if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)),touch("s",...middle(o.p)); };
 // Some orders are facts as soon as the clock has moved. The list of what can be taken back ends there: an earlier road must not go because somebody meant the later order. Money from and to the bank is of that kind
 const settled = () => past.length>0&&!!past.at(-1).final&&past.at(-1).tick!==S.tick;
 const UNDONE = [];                         // (the town before it was taken back): what is no order and must not go with one
 // A plot as it was before the order. keys: what the order changed there
 function lotBack(o,keys){
   const l = S.lots.get(o.id), empty_ = b => b&&{...b,to:[],n:0}; if(!l) return void S.lots.set(o.id,{...o,b:empty_(o.b)});
-  const mine = keys.filter(k => k.startsWith("b.")&&MINE_B.includes(k.slice(2))).map(k => k.slice(2)),touch("s",...middle(o.p)); };
-// Money that went to or came from the bank can be taken back in the same moment only, rest = keys.filter(k => !k.startsWith("b.")||!mine.includes(k.slice(2)));
+  const mine = keys.filter(k => k.startsWith("b.")&&MINE_B.includes(k.slice(2))).map(k => k.slice(2)), rest = keys.filter(k => !k.startsWith("b.")||!mine.includes(k.slice(2)));
   if(rest.every(k => SOFT.has(k))) for(const k of rest) k in o?l[k] = o[k]:delete l[k];
   else { const b = l.b; if(b&&(!o.b||o.b.k!==b.k)) empty(l); const nb = o.b&&b&&o.b.k===b.k?b:empty_(o.b); for(const k of rest) if(!(k in o)&&!k.startsWith("b.")) delete l[k]; Object.assign(l,o,{b:nb}); }
   if(l.b&&o.b&&l.b.k===o.b.k) for(const k of mine) o.b[k]===undefined?delete l.b[k]:l.b[k] = o.b[k];
