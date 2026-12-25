@@ -37,7 +37,7 @@ function homesMonth(){
 }
 // Shares of those who leave school with a trade and with a degree. Services may know more: see SCHOOLING
 const SCHOOLING = []; const schoolingOf = l => { let q = [l.b.sc?.72:.38,l.b.sc?.16:.05]; for(const f of SCHOOLING) q = f(l,q); return q; };
-function cheaper(l){ const now = rentOf(l); let best = null, k = 0; const L = D.homes ||= [...S.lots.values()].filter(q => up(q)&&isHome(q)).map(q => q.id), at = floor(rand()*L.length); for(let i=0;i<L.length&&k<30;i++){ const q = lot(L[(at+i)%L.length]); if(!q?.b||q===l||room(q)<=q.b.r||q.b.bad.road||shut(q)||!q.e) continue; k++; const r = rentOf(q); if(r<now*.84&&(!best||r<best.r)) best = {r,q}; } return best?.q; }
+function cheaper(l){ const now = rentOf(l); let best = null, k = 0; const L = homeIds(), at = floor(rand()*L.length); for(let i=0;i<L.length&&k<30;i++){ const q = lot(L[(at+i)%L.length]); if(!q?.b||q===l||room(q)<=q.b.r||q.b.bad.road||shut(q)||!q.e) continue; k++; const r = rentOf(q); if(r<now*.84&&(!best||r<best.r)) best = {r,q}; } return best?.q; }
 // ── How this meets the other rules
 onGain("wages",() => { const X = S.x?.homes; return X?.wage?clamp(X.wage/100,.7,1.5):1; });
 FEELS.push((l,add) => { if(free()||!l.b.f) return; const q = purse(l); add("m","rent",-15*ramp(q.share,.3,.6)+(q.share<.2?2:0),q.share*100,"%"); add("m","money",q.in<=0?-6:-8*ramp(-q.head,0,14)+4*ramp(q.head,4,22),q.head,"cash"); });

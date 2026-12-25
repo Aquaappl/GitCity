@@ -59,8 +59,10 @@ function quit(l,i,n){ const t = l.b.to[i], q = min(n,t[1]); t[1] -= q; const w =
 // Everybody leaves a building: its people, and those who work there
 function empty(l){ while(l.b.to.length) quit(l,0,1e9); l.b.r = 0; if(l.b.n) for(const h of S.lots.values()) if(h.b) for(let i=h.b.to.length;i--;) if(h.b.to[i][0]===l.id) h.b.to.splice(i,1); l.b.n = 0; }
 // ── Looking for work: a few homes at a time, one after the other. The way counts, and a little luck
+// Homes that stand, worked out anew at every tick that asks: houses are finished between two hours, and a list from before would not know them
+const homeIds = () => { const key = S.tick+"."+D.count+"."+S.lots.size; if(!D.homes||D.homesKey!==key){ D.homesKey = key; D.homes = [...S.lots.values()].filter(l => up(l)&&isHome(l)).map(l => l.id); } return D.homes; };
 function hunt(k){
-  const homes = D.homes ||= [...S.lots.values()].filter(l => up(l)&&isHome(l)).map(l => l.id); if(!homes.length) return; for(let i=0;i<k;i++){ S.turn = (S.turn+1)%homes.length; const l = lot(homes[S.turn]); if(!l?.b) continue; const O = reachFrom(l); let out = false; for(const n of S.nodes.values()) if(n.ext&&O.has(n.id)) out = O.get(n.id).c;
+  const homes = homeIds(); if(!homes.length) return; for(let i=0;i<k;i++){ S.turn = (S.turn+1)%homes.length; const l = lot(homes[S.turn]); if(!l?.b) continue; const O = reachFrom(l); let out = false; for(const n of S.nodes.values()) if(n.ext&&O.has(n.id)) out = O.get(n.id).c;
     for(let j=l.b.to.length;j--;){ const w = l.b.to[j][0]; if(w?!lot(w)?.b||costTo(O,lot(w))>=1e9:!out) quit(l,j,1e9); }
     let idle = able(l)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<outJobs()){ const v = min(out+90,byRail(l)); if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }

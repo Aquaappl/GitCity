@@ -22,7 +22,7 @@ function planChange(chain,k,shift=0){
 }
 function changeRoad(chain,k,shift){
   const p = planChange(chain,k,shift); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const id of p.hit) dropLot(id); for(const [n,m] of p.moved) Object.assign(node(n),m);
-  for(const {e,k:q,c,h} of p.lines.values()){ const was = e.k; e.k = q; e.c = c; if(h) e.h = h; delete e.vm; if(was!==q){ delete e.tr; if(!ROADS[q].dir) delete e.flip; } shape(e); fellRoad(e); } for(const [id] of p.chain) turnBack(edge(id)); for(const l of S.lots.values()) if(p.lines.has(l.e)) findRoad(l); relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost};
+  for(const {e,k:q,c,h} of p.lines.values()){ const was = e.k; e.k = q; e.c = c; if(h) e.h = h; delete e.vm; if(was!==q){ delete e.tr; delete e.wr; if(!ROADS[q].dir) delete e.flip; } shape(e); fellRoad(e); } for(const [id] of p.chain) turnBack(edge(id)); for(const l of S.lots.values()) if(p.lines.has(l.e)) findRoad(l); relink(); pay(p.cost,"build"); return {ok:true,cost:p.cost};
 }
 // Cars that would now drive against a one-way street turn round
 function turnBack(e){ for(const c of S.cars.values()){ const r = c.r[c.i]; if(abs(r)!==e.id||may(e,sign_(r))) continue; if(c.u>=0||c.go){ c.u = -1; c.go = 0; } c.r = [-r]; c.i = 0; c.s = clamp(e.len-c.s,0,e.len); c.v = 0; } }

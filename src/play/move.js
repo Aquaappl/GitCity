@@ -11,7 +11,8 @@ const lanesOf = e => ROADS[e.k].lanes, laneKey = (r,l) => r*4+l;
 const endOf = r => { const e = edge(abs(r)); return r>0?e.b:e.a; }, startOf = r => { const e = edge(abs(r)); return r>0?e.a:e.b; };
 const crowded = id => { const J = joint(id); return J.list.length>2; };
 const lineAt = r => { const e = edge(abs(r)), n = endOf(r); return e.len-backOf(e,n)-(crowded(n)?1.95:.1); };  // where cars wait
-const topSpeed = e => { if(e.vm===undefined){ let r = 1e9; if(e.c) r = tightest({p:e.p}); e.vm = min(ROADS[e.k].v,Math.sqrt(r*.026)); } return e.vm; };
+// D.slowed: factors of the speed on single roads that systems set, by road, SLOW.now() works them out in a town just opened: a surface full of holes, an accident, a site
+const SLOW = {now:() => new Map()}; const topSpeed = e => { const q = (D.slowed ||= SLOW.now()).get(e.id); return q?freeSpeed(e)*q:freeSpeed(e); }, freeSpeed = e => { if(e.vm===undefined){ let r = 1e9; if(e.c) r = tightest({p:e.p}); e.vm = min(ROADS[e.k].v,Math.sqrt(r*.026)); } return e.vm; };
 
 // Place and direction on lane l of a route piece, s from its start
 function laneAt(r,l,s,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); if(!f){ o[2] = -o[2]; o[3] = -o[3]; } const q = laneSide(e.k,l)*S.side; o[0] -= o[3]*q; o[1] += o[2]*q; return o; }
@@ -72,11 +73,13 @@ function planDay(){
 }
 const weekend_ = day => day%4===0;            // a day on the screen stands for a month: every fourth one is quiet
 const fresh_ = () => ({made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0});
-const byWay = (a,l) => { let best = null; for(const w of l){ const v = hypot(w.x-a.x,w.z-a.z)*(.6+.8*rand()); if(!best||v<best.v) best = {v,w}; } return best?.w; };
+// Plots by what they are for. The list does not ask whether a house stands yet: byWay() does, at the moment of choosing
+const plotsFor = (k,f) => { const key = D.count+"."+S.lots.size; if(D[k+"Key"]!==key||!D[k]){ D[k+"Key"] = key; D[k] = [...S.lots.values()].filter(f); } return D[k]; };
+const byWay = (a,l) => { let best = null; for(const w of l){ if(w.use&&!(up(w)&&(w.e||w.use!=="green"&&w.use!=="mark"))) continue; const v = hypot(w.x-a.x,w.z-a.z)*(.6+.8*rand()); if(!best||v<best.v) best = {v,w}; } return best?.w; };
 const waiting = [];                         // cars that found no gap yet are in S.queue
 function setOut([,a,b,n,k]){
-  const A = a?lot(a):0; let B = b>0?lot(b):0; if(a&&!A?.b||b>0&&!B?.b) return void event("none",{from:a,to:b,k,n}); if(b===-1){ B = byWay(A,D.shops ||= [...S.lots.values()].filter(l => up(l)&&USES[l.use]?.of==="shop"||up(l)&&l.use==="mixed")); if(!B||B===A) return void event("none",{from:a,k,n}); }
-  if(b===-2){ B = byWay(A,[...[...spotsNow().values()].filter(p => hypot(p.x-A.x,p.z-A.z)<FAR*1.3),...(D.greens ||= [...S.lots.values()].filter(l => up(l)&&l.e&&(l.use==="green"||l.use==="mark")))]); if(!B||hypot(B.x-A.x,B.z-A.z)>FAR*1.6) return void event("none",{from:a,k,n}); if(B.id<0){ const f = footRoute(A,B); return f?setWalk(A,B,n,k,f):0; } }
+  const A = a?lot(a):0; let B = b>0?lot(b):0; if(a&&!A?.b||b>0&&!B?.b) return void event("none",{from:a,to:b,k,n}); if(b===-1){ B = byWay(A,plotsFor("shops",l => USES[l.use]?.of==="shop"||l.use==="mixed")); if(!B||B===A) return void event("none",{from:a,k,n}); }
+  if(b===-2){ B = byWay(A,[...[...spotsNow().values()].filter(p => hypot(p.x-A.x,p.z-A.z)<FAR*1.3),...plotsFor("greens",l => l.use==="green"||l.use==="mark")]); if(!B||hypot(B.x-A.x,B.z-A.z)>FAR*1.6) return void event("none",{from:a,k,n}); if(B.id<0){ const f = footRoute(A,B); return f?setWalk(A,B,n,k,f):0; } }
   // To and from the world outside: who takes the train in the morning also comes back by it
   if(k!=="goods"&&(!A||!B)&&S.lines.size){ const X = A||B, bus = byBus(A,B); if(bus){ const r = route(A,B,0), t = r?.length?sum(r,q => slow(edge(abs(q)),q))+620:1e6, w = isHome(X)&&!ownsCar(X)?500:0; if(hash(X.id,87)<1/(1+Math.exp((bus.c-t-w)/170))&&setBus(A,B,n,k,bus)) return; } }
   if(k!=="goods"&&PARK.ride?.(A,B,n,k)) return; let r = route(A,B,S.tick%997,k==="goods"); const extra = k!=="goods"&&PARK.cost?PARK.cost(B||A):0; if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?extra+sum(r,q => slow(edge(abs(q)),q)):1e6,n); const by_ = r?extra+sum(r,q => slow(edge(abs(q)),q)):1e6; if(f) return setWalk(A,B,n,k,f); for(const w of WHEELS) if(w.soon&&w.go(A,B,n,k,by_)) return; const bus = byBus(A,B); if(bus){ const t = r?.length?sum(r,q => slow(edge(abs(q)),q))+190+arms_(B)*14+extra:1e6, walk = hypot(A.x-B.x,A.z-B.z)*1.25/PACE; if((ownsCar(isHome(A)?A:B)?walk>bus.c*1.1&&hash(A.id*3+B.id+S.tick%7,80)<1/(1+Math.exp((bus.c-t-330)/190)):bus.c<walk*1.25+150&&(A.x-B.x)**2+(A.z-B.z)**2>3600)&&setBus(A,B,n,k,bus)) return; } } if(k!=="goods"&&A&&B) for(const w of WHEELS) if(!w.soon&&w.go(A,B,n,k,r?.length?sum(r,q => slow(edge(abs(q)),q)):1e6)) return; if(!r?.length){ S.move.now.none++; return void event("none",{from:a,to:B?B.id:0,k,n}); } let from = A, to = B; const more = {}; if(k!=="goods"&&PARK.spot){ const P = B&&PARK.spot(A,B,k), Q = A&&PARK.spot(null,A,"from"); if(Q&&Q!==B){ from = Q; more.src = a; } if(P&&P!==from){ to = P; more.goal = B.id; } if(from!==A||to!==B){ const r1 = route(from,to,S.tick%997); if(r1?.length) r = r1; else{ from = A; to = B; delete more.src; delete more.goal; } } }
