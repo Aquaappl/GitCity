@@ -72,7 +72,7 @@ let tradeTax = null;                     // systems that know what firms earn sa
 const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.02:STATIONS[l.b.k]?STATIONS[l.b.k].price*.02:PRICE_[l.b.k]?PRICE_[l.b.k]*.045*gain("fund",CARE_OF[l.b.k]):CARE[l.b.k]?.price?CARE[l.b.k].price*.045*gain("fund",CARE[l.b.k].does):l.w*l.d*(l.use==="green"?.12*gain("fund","green"):l.use==="mark"?.5:.5+l.b.v*.35):0)+(S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01))*gain("fund","green");   // dollars a month for what the town itself looks after
 const upkeep = () => sum([...S.edges.values()],e => e.lock?0:ROADS[e.k].care*e.len);
 // Running a town: the larger it is, the more it costs for each resident
-const office_ = pop => pop*1.15*(max(pop,1)/1000)**.25;
+const office_ = pop => pop*1.6*(max(pop,1)/1000)**.25;
 const monthly = exact => { const T = D.sum; const o = {home:T.busy*WAGE*S.tax.home/100*(.72+S.worth/140)*gain("wages"),trade:tradeTax?tradeTax():T.trade*PROFIT*(.92+S.care.edu*.0025)*gain("profit")*S.tax.trade/100,roads:-upkeep()*100,buses:-sum([...S.lines.values()],lineCost),civic:-(keepUp()+office_(T.pop))*100,...(D.grid&&!free()?Object.fromEntries(GRID.map(k => [k,-D.grid[k].cost/(k==="power"&&!exact?DAYTIME[hourNow()]:1)])):{})}; for(const f of BILLS) f(o,exact); return o; };
 function settle(){ const m = monthly(true); for(const k in m) book(k,rint(m[k]/24)); if(S.care.bill){ book("waste",-rint(S.care.bill*38)); S.care.bill = 0; } }
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
