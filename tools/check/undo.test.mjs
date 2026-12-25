@@ -30,6 +30,7 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   clean:["clean([at_(45,-90).e],[house_().id])", {pays:"build"}],
   buildPlan:["buildPlan(p_,S.start[0]+160,S.start[1]-60,0)", {before:"globalThis.p_ = takePlan(S.start[0]+20,S.start[1]+8,S.start[0]+70,S.start[1]-68).plan", pays:"build"}],
   setName:["setName('road',at_(45,-90).e,'Mill Lane')"],
+  setOff:["setOff(w_,true)", {before:"globalThis.w_ = placeLot({use:'civic',k:'electricity substation',v:1,look:1,size:'S',w:7,d:5.2,on:{e:at_(30,-75).e,q:1,s:15}}).id"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
@@ -63,6 +64,6 @@ test("no command of the page is missing in the table above", () => {
   const root = new URL("../../src/play/", import.meta.url), more = (() => { try{ return readdirSync(new URL("more/", root)).map(f => "more/" + f); }catch(e){ return []; } })(), missing = new Set();
   const all = [...readdirSync(root), ...more].filter(f => f.endsWith(".js")).map(f => readFileSync(new URL(f, root), "utf8")).join("\n");
   for(const f of [...readdirSync(root), ...more].filter(f => f.endsWith(".js"))){ const s = readFileSync(new URL(f, root), "utf8"); for(const m of s.matchAll(/(?<![\w.])order\((?!f\b)/g)){ let i = m.index + m[0].length, d = 1; const from = i; while(d && i < s.length){ if("([{".includes(s[i])) d++; if(")]}".includes(s[i])) d--; i++; } const inside = s.slice(from, i - 1);
-      const names = [...inside.matchAll(/(?<![\w.$])([a-zA-Z_]\w*)\(/g)].map(q => q[1]); if(/^\w+$/.test(inside)) names.push(inside); for(const n of names) if(!(n in CASES) && !HELPERS.has(n) && !["if", "for", "return", "say"].includes(n) && new RegExp(`(function ${n}\\(|[ ,;]${n} = (\\(|\\w+ =>|\\{?[a-z,]*\\}? =>))`).test(all)) missing.add(`${f}: ${n}`); } }
+      if(/\bS\.\w+\.(set|delete)\(|\bdelete [\w.]+|\b(b|S)\.[\w.]+(\[[^\]]*\])?\s*[-+]?=(?![=>])/.test(inside)) missing.add(`${f}: written on the spot, make it a command: ${inside.slice(0,70)}`); const names = [...inside.matchAll(/(?<![\w.$])([a-zA-Z_]\w*)\(/g)].map(q => q[1]); if(/^\w+$/.test(inside)) names.push(inside); for(const n of names) if(!(n in CASES) && !HELPERS.has(n) && !["if", "for", "return", "say"].includes(n) && new RegExp(`(function ${n}\\(|[ ,;]${n} = (\\(|\\w+ =>|\\{?[a-z,]*\\}? =>))`).test(all)) missing.add(`${f}: ${n}`); } }
   assert.deepEqual([...missing], []);
 });
