@@ -24,6 +24,7 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   placeThings:["placeThings([['oak',S.start[0]-40,S.start[1]-40,0,1],['oak',S.start[0]-46,S.start[1]-40,0,1]])", {pays:"build"}],
   layArea:["layArea('lawn',[[-60,-60],[-40,-60],[-40,-40],[-60,-40]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]))", {pays:"build"}],
   clearThings:["({ok:clearThings(S.start[0]-40,S.start[1]-40,4)>0})", {before:"placeThings([['oak',S.start[0]-40,S.start[1]-40,0,1]])"}],
+  shapeLand:["(() => { const i = rint((S.start[0]-60+HALF)/STEP)+rint((S.start[1]-60+HALF)/STEP)*N1; return shapeLand([i,(S.land?S.land[i]:0)+90]); })()", {pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
