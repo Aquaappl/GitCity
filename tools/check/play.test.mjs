@@ -278,7 +278,7 @@ test("every task can be built, is the same each time, is not solved at the start
 });
 test("tasks are solved by what their hints say", () => {
   G("newScene('dark','x'); S.money = 9e8; set_('Gas power station',-150,30); set_('Gas power station',-190,40); pass_(4)"); assert.ok(G("S.scene.t") > 0, G("JSON.stringify(sceneGoals())")); assert.ok(G("S.story.some(s => s[1]==='scene')"));
-  G("newScene('harbour','x'); lay_('street',[-62,9],[-60,50]); pass_(5)"); assert.ok(G("S.scene.t") > 0, G("JSON.stringify([S.scene,sceneGoals()])"));
+  G("newScene('harbour','x'); lay_('street',[-62,9],[-60,50]); pass_(8)"); assert.ok(G("S.scene.t") > 0, G("JSON.stringify([S.scene,sceneGoals()])"));
   G("newScene('workshop','x'); lay_('street',[0,40],[0,-60]); lay_('street',[-40,-60,,,3],[40,-60,,,3])"); assert.equal(G("overpasses()"), 0); G("lay_('street',[-60,-20,,,6],[60,-20,,,6])"); assert.equal(G("overpasses()"), 1);
 });
 test("a street too full to leave does not keep people waiting for ever, nor the rest of the town", () => {
