@@ -14,3 +14,5 @@ const BILLS = [];
 const FEELS = [], MOVES = [];
 // What makes a town ask for more or less of homes, shops, works, offices: (kind,T) => [[key of the text w_key,people or jobs],…]
 const WANTS = [];
+// Prices of buildings that systems add, by name, and the service each belongs to
+const PRICE_ = {}, CARE_OF = {};
