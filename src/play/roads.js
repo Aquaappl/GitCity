@@ -125,7 +125,7 @@ function buildRoad(q){
 // A junction in the middle of a road. The first half keeps its number
 function splitEdge(id,s){
   const e = edge(id), o = on(e,s), n = addNode(o[0],o[1],o[4]), a = xz(node(e.a)), b = xz(node(e.b)), m = e.L.length-1, u = s/e.len*m, i = min(m-1,floor(u)), t = lerp(e.t[i],e.t[i+1],u-i), l = part(a,e.c,b,0,t), r = part(a,e.c,b,t,1), H = e.h, f = s/e.len, cut = (f0,f1) => { const k = max(1,Math.round((H.length-1)*(f1-f0))); return Array.from({length:k+1},(_,j) => valueAt(H,lerp(f0,f1,j/k))); };
-  const len = e.len, e2 = {...pickEdge(e),tr:undefined,id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); shape(e); shape(e2); delete e.vm; delete e.vt; delete e2.vt; carsSplit(id,s,e2.id,len); trainsSplit(id,s,e2.id,len); for(const l of S.lots.values()) if(l.e===id&&l.s>s){ l.e = e2.id; l.s -= s; } return n;
+  const len = e.len, e2 = {...pickEdge(e),tr:undefined,id:newId(),a:n.id,b:e.b,c:r.c,h:cut(f,1)}, to = e.b; D.arms.set(to,arms(to).filter(x => x!==id)); Object.assign(e,{b:n.id,c:l.c,h:cut(0,f)}); S.edges.set(e2.id,e2); { const n2 = node(to); if(n2.main) n2.main = n2.main.map(x => x===id?e2.id:x); if(n2.ban) n2.ban = n2.ban.map(q => q.map(x => x===id?e2.id:x)); } shape(e); shape(e2); delete e.vm; delete e.vt; delete e2.vt; carsSplit(id,s,e2.id,len); trainsSplit(id,s,e2.id,len); for(const l of S.lots.values()) if(l.e===id&&l.s>s){ l.e = e2.id; l.s -= s; } return n;
 }
 const pickEdge = ({id,a,b,c,k,h,tr,flip,lock,name,wr}) => ({id,a,b,c,k,h,...(wr&&{wr}),...(tr&&{tr}),...(flip&&{flip}),...(lock&&{lock}),...(name&&{name})});
 

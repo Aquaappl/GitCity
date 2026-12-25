@@ -1,6 +1,6 @@
 // ───────── Junctions as the player sets them ─────────
 // Saved at a node: ctl: yield, stop or light (left out: by the type of the roads), green: longest green in ticks, main: roads that go first
-const pickCtl = n => ({...(n.ctl&&{ctl:n.ctl}),...(n.green&&{green:n.green}),...(n.main&&{main:n.main})});
+const pickCtl = n => ({...(n.ctl&&{ctl:n.ctl}),...(n.green&&{green:n.green}),...(n.main&&{main:n.main}),...(n.ban&&{ban:n.ban})});
 const CTL = ["auto","yield","stop","light"];
 const isMain = (n,e) => n.main?n.main.includes(e):false;
 function setCtl(id,k){ const n = node(id); if(!n||joint(id).list.length<3) return no("few"); k==="auto"?delete n.ctl:n.ctl = k; delete n.lit; D.lights = null; D.phase.delete(id); touch("r",n.x,n.z,4); return {ok:true}; }
