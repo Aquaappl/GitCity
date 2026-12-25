@@ -6,6 +6,7 @@ G(`globalThis.start_ = () => { newTown({map:"river",seed:1}); S.money = 2e8; S.m
   R(0,0,90,0,"avenue"); for(const i of [30,60,90,0]) R(i,0,i,-90); for(const j of [-30,-60,-90]) R(0,j,90,j); for(const j of [-30,-60]) for(const i of [15,45,75]) Z(i,j,i===45?"shops":"low"); };
 globalThis.at_ = (x,z,r=3) => snap(S.start[0]+x,S.start[1]+z,r); globalThis.house_ = (use="low") => [...S.lots.values()].find(l => l.b&&l.use===use&&!l.pin); globalThis.empty__ = () => [...S.lots.values()].find(l => !l.b);
 globalThis.stops_ = () => [...S.stops.keys()].filter((id,i) => i%2===0); globalThis.line_ = () => { for(const [x,z] of [[15,-30],[45,-30],[75,-30]]) putStop(S.start[0]+x,S.start[1]+z,true); const r = makeLine(stops_(),false); if(!r.ok) throw Error(r.err); };
+globalThis.track_ = () => { const r = buildRoad({a:snap(S.start[0]-25,S.start[1]-107,3,true),b:snap(S.start[0]+268,S.start[1]-107,3,true),c:null,k:"rail"}); if(!r.ok) throw Error(r.err); };
 globalThis.own_ = () => Object.fromEntries(ownNow()); globalThis.picture = () => JSON.stringify([...KEEP.map(k => [...S[k]||[]].map(([id,o]) => [id,Object.entries(bare[k](o)).sort((a,b) => a[0]<b[0]?-1:1)]).sort((a,b) => a[0]-b[0])),Object.entries(own_()).sort(),[...S.felled].sort((a,b) => a-b),S.land&&[...S.land].some(v => v)?[...S.land]:null]);
 globalThis.ledger = () => Object.fromEntries(Object.entries(S.month).filter(([k,v]) => v)); globalThis.text_ = () => JSON.stringify(pack());`);
 G("start_()"); run(2880 * 2 + 1261); G("globalThis.town_ = text_(); globalThis.back = () => { unpack(JSON.parse(town_)); past = []; }");
@@ -47,10 +48,12 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   makeLine:["makeLine(stops_(),false)", {before:"line_(); dropLine([...S.lines.keys()][0])"}],
   setLine:["setLine([...S.lines.keys()][0],{n:4})", {before:"line_()"}],
   dropLine:["dropLine([...S.lines.keys()][0])", {before:"line_()"}],
+  buildStation:["buildStation(S.start[0]+15,S.start[1]-100,'Town station')", {before:"track_()", pays:"build"}],
+  buildRegion:["buildRegion(S.start[0]+268,S.start[1]-107)", {before:"track_()", pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
-const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
+const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
 for(const [name, [call, {before = "0", final = false, pays = null} = {}]] of Object.entries(CASES)){
   test(`${name}: seen by What if; taken back at once, the town is the same to the last number`, () => { G(`back(); ${before}`); const a = G("text_()"), r = J(`order(() => ${call})`); assert.ok(r.ok, r.err); assert.notEqual(G("text_()"), a); G(`globalThis.was_ = ${JSON.stringify(a)}`); assert.equal(G("sameTown(was_)"), false, "What if has to see it"); assert.ok(J("undo()").ok); assert.equal(G("text_()"), a); assert.equal(G("sameTown(was_)"), true); assert.equal(J("undo()").ok, false); });
   test(`${name}: ${final ? "a fact as soon as the clock has moved: no money back, nothing half undone, no older order in its place" : "taken back later, exactly what it did goes back"}`, () => {
