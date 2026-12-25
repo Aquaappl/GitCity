@@ -12,9 +12,11 @@ const allLand = () => { growth().tiles = null; return {ok:true}; };
 function landHas(t){ const x0 = (t%TN)*TILE-SIZE, z0 = floor(t/TN)*TILE-SIZE, o = {water:0,woods:0,fertile:0,steep:0}; let n = 0; for(let i=0;i<8;i++) for(let j=0;j<8;j++){ const x = x0+(i+.5)*TILE/8, z = z0+(j+.5)*TILE/8; n++; if(isWet(x,z)) o.water++; else { o.woods += thick(x,z)>.35?1:0; o.fertile += fertile(x,z)>.55?1:0; if(hypot(height(x+3,z)-height(x-3,z),height(x,z+3)-height(x,z-3))/6>.09) o.steep++; } } for(const k in o) o[k] = rint(o[k]/n*100); return o; }
 // ── Milestones: each is worth a point and money. n months in a row where the state must last
 const shareFeet = () => { const j = S.move.last; return j&&j.made+j.foot>80?(j.foot+(j.bus||0))/(j.made+j.foot):0; };
+// What the town has earned in the last month: not what was lent, given, or paid back for something bought earlier
+const earned_ = () => { const b = S.books.at(-1); return b?rint((b.close-b.open-(b.loan||0)-(b.repay||0)-(b.gifts||0)-max(0,b.build||0)-max(0,b.land||0))/100):0; };
 const MILES = {
   people1:[() => D.sum.pop,300,3000], people2:[() => D.sum.pop,1000,8000], people3:[() => D.sum.pop,3000,20000], people4:[() => D.sum.pop,8000,45000], people5:[() => D.sum.pop,20000,90000],
-  purse1:[() => rint((S.books.at(-1)?.close-S.books.at(-1)?.open||0)/100),1500,2000,3], purse2:[() => rint((S.books.at(-1)?.close-S.books.at(-1)?.open||0)/100),8000,8000,3],
+  purse1:[earned_,1500,2000,3], purse2:[earned_,8000,8000,3],
   health:[() => D.sum.pop>400&&S.x?.well?rint(mood().h):0,78,6000,3], happy:[() => D.sum.pop>400&&S.x?.well?rint(mood().m):0,72,6000,3], ways:[() => rint(shareFeet()*100),58,6000,2],
   learning:[() => D.sum.pop>400&&D.pupils?.want?rint(D.pupils.got/D.pupils.want*100):0,97,5000,3], green:[() => D.sum.pop>400&&D.env?rint(meanOf(l => l.b.r?greenAt(l.x,l.z):null)*100):0,46,5000,2], guests:[() => S.x?.guests?.was?.n||0,120,7000,2]
 };
@@ -36,5 +38,5 @@ onGain("come",() => upOne("Town hall")?1.12:1); onGain("skill",() => upOne("Cent
 FEELS.push((l,add) => { if(!l.b.r) return; const b = upOne("Botanic house"), c = upOne("Concert hall"), t = upOne("Town hall"); let v = 0; if(b) v += 2.2*(1-ramp(hypot(b.x-l.x,b.z-l.z),60,220)); if(c) v += 1.6; if(t) v += .8; if(v>.3) add("m","proud",v,0,"yes"); });
 WORTHS.push(l => { let v = 0; for(const k in ONLY){ const q = upOne(k); if(q) v += 7*(1-ramp(hypot(q.x-l.x,q.z-l.z),20,110)); } return v>1?["v_only",min(12,v)]:null; });
 BOOKS.push("land");
-system({k:"growth",talk:["proud"],fresh:() => ({v:1,tiles:null,got:[],points:0,skills:{},streak:{}}),month:milesMonth,
+system({k:"growth",own:["tiles","skills","+points"],talk:["proud"],fresh:() => ({v:1,tiles:null,got:[],points:0,skills:{},streak:{}}),month:milesMonth,
   mend(d){ const X = d.x.growth; if(X===undefined) return; const ok = v => typeof v==="number"&&Number.isFinite(v)&&v>=0; if(!X||X.tiles!==null&&!(Array.isArray(X.tiles)&&X.tiles.length&&X.tiles.every(t => Number.isInteger(t)&&t>=0&&t<TN*TN))||!Array.isArray(X.got)||!ok(X.points)||!X.skills||typeof X.skills!=="object"){ d.x.growth = {v:1,tiles:null,got:[],points:0,skills:{},streak:{}}; return; } if(X.tiles) X.tiles = [...new Set(X.tiles)]; X.got = X.got.filter(q => Array.isArray(q)&&Object.hasOwn(MILES,q[0])&&ok(q[1])); X.points = min(60,rint(X.points)); X.skills = Object.fromEntries(Object.entries(X.skills).filter(([k,v]) => Object.hasOwn(SKILLS,k)&&(v===1||v===2))); X.streak = X.streak&&typeof X.streak==="object"?Object.fromEntries(Object.entries(X.streak).filter(([k,v]) => Object.hasOwn(MILES,k)&&ok(v))):{}; }});
