@@ -9,6 +9,8 @@ const workers = r => floor(r*.55), gone = l => sum(l.b.to,t => t[1]);
 
 const BOOKS = ["home","trade","build","roads","civic","power","water"];       // the headings of the accounts
 const book = (k,c) => { if(free()) return; S.money += c; S.month[k] = (S.month[k]||0)+c; };
+// Percent the town takes, by heading
+const setTax = (k,v) => { if(!Object.hasOwn(TAX0,k)||!Number.isFinite(v)) return no("gone"); S.tax[k] = clamp(rint(v),0,20); return {ok:true}; };
 const freshMonth = () => ({open:S.money});
 
 // ── Roads as people use them: cost in ticks from a plot to every junction
