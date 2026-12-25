@@ -4,7 +4,8 @@ const WAGE = 11800, PROFIT = 10200, TAX0 = {home:9,trade:9};             // cent
 const OUTSIDE = {jobs:60};                                             // work beyond the edge of the map
 const up = l => l.b&&S.tick>=l.b.done, isHome = l => USES[l.use]?.of==="home";
 const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)?jobsIn(l.use,l.size,l.b.v):0;
-const workers = r => floor(r*.55), gone = l => sum(l.b.to,t => t[1]);
+// How many of a home are able to work and want to. Systems that know who lives there say it better (more/homes.js)
+let ableOf = null; const able = l => ableOf?ableOf(l):floor(l.b.r*.55), gone = l => sum(l.b.to,t => t[1]);
 
 const BOOKS = ["home","trade","build","roads","civic","power","water","sewage","waste","loan","interest","repay","gifts","fares","buses"];       // the headings of the accounts
 const book = (k,c) => { if(free()) return; S.money += c; S.month[k] = (S.month[k]||0)+c; };
@@ -24,7 +25,7 @@ const costTo = (O,l) => { const e = edge(l.e); if(!e) return 1e9; const f = l.s/
 // ── Counting. Worked out again every hour and after every order
 function count(){
   const T = {pop:0,homes:0,work:0,jobs:0,taken:0,shop:0,office:0,works:0,site:0,civic:0,mark:0,trade:0,empty:{home:0,shop:0,office:0,work:0},soon:{home:0,shop:0,office:0,work:0,civic:0,mark:0,green:0},out:0,built:0}; for(const l of S.lots.values()){ const of = USES[l.use]?.of; if(!l.b){ if(of&&l.e&&D.link.has(edge(l.e)?.a)) T.empty[of]++; continue; }
-    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += workers(l.b.r); const j = jobs(l); T.jobs += j; T.taken += l.b.n; if(of!=="civic"&&of!=="mark"&&!shut(l)) T.trade += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
+    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += able(l); const j = jobs(l); T.jobs += j; T.taken += l.b.n; if(of!=="civic"&&of!=="mark"&&!shut(l)) T.trade += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
   T.busy ||= 0; T.idle = T.work-T.busy; T.open = T.jobs-T.taken+max(0,outJobs()-T.out); D.sum = T; D.want = wants(T); return T;
 }
 // What the town asks for, in people or jobs, with the reasons
@@ -50,10 +51,10 @@ const sqrt_ = v => Math.sqrt(max(0,v));
 // ── Moving in, and out where life has become impossible
 function moving(){
   const T = D.sum; let n = min(T.homes-T.pop,max(0,(T.open-T.idle)*1.8+(S.waiting||0)*.3+(T.pop<20?14:0)))*.16*gain("come"); if(free()) n = max(n,(T.homes-T.pop)*.12); n = floor(n)+(rand()<n%1?1:0); if(n>0){ const list = [...S.lots.values()].filter(l => up(l)&&isHome(l)&&l.b.r<room(l)&&!l.b.bad.road&&!shut(l)); while(n>0&&list.length){ const l = list[floor(rand()*list.length)], k = min(n,room(l)-l.b.r,1+floor(rand()*4)); l.b.r += k; n -= k; if(l.b.r>=room(l)) list.splice(list.indexOf(l),1); } }
-  for(const l of S.lots.values()) if(up(l)){ trouble(l,"road",!l.e||!D.link.has(edge(l.e).a)); const b = l.b; if(b.r&&b.bad.road&&S.tick-b.bad.road>DAY*.75&&rand()<.2) leave_(l,1+floor(b.r*.2)); if(b.r&&workers(b.r)-gone(l)>=workers(b.r)*.7&&workers(b.r)>0) trouble(l,"job",true); else trouble(l,"job",false); for(const [k,t] of [["water",.4],["power",.7],["sewage",1.3]]) if(b.r&&b.bad[k]&&S.tick-b.bad[k]>DAY*t&&rand()<.16) leave_(l,1+floor(b.r*.12)); if(b.bad.job&&S.tick-b.bad.job>DAY*1.5&&rand()<.08) leave_(l,1); if(jobs(l)) trouble(l,"staff",b.n<jobs(l)*.35); }
+  for(const l of S.lots.values()) if(up(l)){ trouble(l,"road",!l.e||!D.link.has(edge(l.e).a)); const b = l.b; if(b.r&&b.bad.road&&S.tick-b.bad.road>DAY*.75&&rand()<.2) leave_(l,1+floor(b.r*.2)); if(b.r&&able(l)-gone(l)>=able(l)*.7&&able(l)>0) trouble(l,"job",true); else trouble(l,"job",false); for(const [k,t] of [["water",.4],["power",.7],["sewage",1.3]]) if(b.r&&b.bad[k]&&S.tick-b.bad[k]>DAY*t&&rand()<.16) leave_(l,1+floor(b.r*.12)); if(b.bad.job&&S.tick-b.bad.job>DAY*1.5&&rand()<.08) leave_(l,1); if(jobs(l)) trouble(l,"staff",b.n<jobs(l)*.35); }
 }
 const trouble = (l,k,is) => { if(!is) delete l.b.bad[k]; else l.b.bad[k] ??= S.tick; };
-function leave_(l,n){ const b = l.b; b.r = max(0,b.r-n); while(gone(l)>workers(b.r)) quit(l,b.to.length-1,1); }
+function leave_(l,n){ const b = l.b; b.r = max(0,b.r-n); while(gone(l)>able(l)) quit(l,b.to.length-1,1); }
 function quit(l,i,n){ const t = l.b.to[i], q = min(n,t[1]); t[1] -= q; const w = t[0]&&lot(t[0]); if(w?.b) w.b.n -= q; if(!t[1]) l.b.to.splice(i,1); }
 // Everybody leaves a building: its people, and those who work there
 function empty(l){ while(l.b.to.length) quit(l,0,1e9); l.b.r = 0; if(l.b.n) for(const h of S.lots.values()) if(h.b) for(let i=h.b.to.length;i--;) if(h.b.to[i][0]===l.id) h.b.to.splice(i,1); l.b.n = 0; }
@@ -61,7 +62,7 @@ function empty(l){ while(l.b.to.length) quit(l,0,1e9); l.b.r = 0; if(l.b.n) for(
 function hunt(k){
   const homes = D.homes ||= [...S.lots.values()].filter(l => up(l)&&isHome(l)).map(l => l.id); if(!homes.length) return; for(let i=0;i<k;i++){ S.turn = (S.turn+1)%homes.length; const l = lot(homes[S.turn]); if(!l?.b) continue; const O = reachFrom(l); let out = false; for(const n of S.nodes.values()) if(n.ext&&O.has(n.id)) out = O.get(n.id).c;
     for(let j=l.b.to.length;j--;){ const w = l.b.to[j][0]; if(w?!lot(w)?.b||costTo(O,lot(w))>=1e9:!out) quit(l,j,1e9); }
-    let idle = workers(l.b.r)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<outJobs()){ const v = min(out+90,byRail(l)); if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
+    let idle = able(l)-gone(l); while(idle>0){ let best = null; for(const w of S.lots.values()) if(up(w)&&w.b.n<jobs(w)&&w!==l){ const c = costTo(O,w); if(c>=1e9) continue; const v = c+rand()*70; if(!best||v<best.v) best = {v,w}; } if(out!==false){ let n = 0; for(const h of S.lots.values()) if(h.b) for(const t of h.b.to) if(!t[0]) n += t[1]; if(n<outJobs()){ const v = min(out+90,byRail(l)); if(!best||v<best.v) best = {v,w:null}; } } if(!best) break; const to = best.w?best.w.id:0, n = min(idle,3,best.w?jobs(best.w)-best.w.b.n:3), t = l.b.to.find(t => t[0]===to); t?t[1] += n:l.b.to.push([to,n]); if(best.w) best.w.b.n += n; idle -= n; } }
 }
 // ── Money: every hour its share of the month
 const keepUp = () => sum([...S.lots.values()],l => up(l)&&USES[l.use].hand&&l.use!=="old"&&!l.b.off?GEAR[l.b.k]?GEAR[l.b.k].price*.02:STATIONS[l.b.k]?STATIONS[l.b.k].price*.02:CARE[l.b.k]?.price?CARE[l.b.k].price*.045:l.w*l.d*(l.use==="green"?.12:l.use==="mark"?.5:.5+l.b.v*.35):0)+S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01);   // dollars a month for what the town itself looks after
