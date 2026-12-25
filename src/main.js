@@ -31,7 +31,7 @@ const post = (() => {
     render(){ renderer.setRenderTarget(rt); renderer.render(scene,camera); const sh = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
       aoM.uniforms.D.value = rt.depthTexture; aoM.uniforms.ip.value = camera.projectionMatrixInverse; aoM.uniforms.px.value.set(1/ao.width,1/ao.height); aoM.uniforms.sc.value = .5/Math.tan(camera.fov*PI/360); pass(aoM,ao);
       let a = rt; for(const d of ds){ dn.uniforms.A.value = a.texture; px.value.set(1/a.width,1/a.height); pass(dn,d); a = d; }
-      const u = out.uniforms; u.A.value = rt.texture; u.D.value = rt.depthTexture; u.O.value = ao.texture; ds.forEach((d,i) => u["B"+i].value = d.texture); u.opx.value.set(1/ao.width,1/ao.height); u.foc.value = camera.position.distanceTo(ctl.target); u.ivp.value.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).invert(); u.bl.value = .35+lampU.value*.75; u.dof.value = clamp(.5-u.foc.value/70,0,.4); pass(out,null); renderer.shadowMap.needsUpdate = sh; }};
+      const u = out.uniforms; u.A.value = rt.texture; u.D.value = rt.depthTexture; u.O.value = ao.texture; ds.forEach((d,i) => u["B"+i].value = d.texture); u.opx.value.set(1/ao.width,1/ao.height); u.foc.value = camera.position.distanceTo(ctl.target); u.ivp.value.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).invert(); u.nr.value = camera.near; u.bl.value = .35+lampU.value*.75; u.dof.value = clamp(.5-u.foc.value/70,0,.4); pass(out,null); renderer.shadowMap.needsUpdate = sh; }};
 })();
 
 // ───────── Commits → growth ─────────
