@@ -95,6 +95,7 @@ const step1Back = () => { if(!tool.cancel()&&P.now!=="view") take("view"); };
 const place = (x,y) => { P.tip.style.left = clamp(x,0,innerWidth-min(300,innerWidth*.8))+"px"; const low = y>innerHeight-P.bar.offsetHeight-150; P.tip.style.top = clamp(low?y-120:y,0,innerHeight-90)+"px"; };   // near the bars it stands above the pointer
 const F = new THREE.Vector3(), Q3 = new THREE.Vector3();
 function moveCamera(dt){
+  if(SHOOT.lead) return camera.lookAt(ctl.target);
   if([..."wasdqe"].some(k => keys.has(k))){ const d = camera.position.distanceTo(ctl.target)*dt*.9; F.subVectors(ctl.target,camera.position).setY(0).normalize(); Q3.set(-F.z,0,F.x); const v = new THREE.Vector3(); if(keys.has("w")) v.add(F); if(keys.has("s")) v.sub(F); if(keys.has("d")) v.add(Q3); if(keys.has("a")) v.sub(Q3); v.multiplyScalar(d); camera.position.add(v); ctl.target.add(v); const r = (keys.has("q")?1:0)-(keys.has("e")?1:0); if(r) camera.position.sub(ctl.target).applyAxisAngle(camera.up,r*dt*1.5).add(ctl.target); fly = null; }
   if(fly){ fly.t += dt/1.1; const k = smooth(0,1,fly.t); camera.position.lerpVectors(fly.a,fly.b,k); ctl.target.lerpVectors(fly.c,fly.d,k); if(fly.t>=1) fly = null; }
   const y = max(height(ctl.target.x,ctl.target.z),0); camera.position.y += (y-ctl.target.y)*min(1,dt*5); ctl.target.y += (y-ctl.target.y)*min(1,dt*5); ctl.target.x = clamp(ctl.target.x,-SIZE-20,SIZE+20); ctl.target.z = clamp(ctl.target.z,-SIZE-20,SIZE+20); ctl.update(dt); const g = max(floorAt(camera.position.x,camera.position.z),WATER)+1.4; if(camera.position.y<g) camera.position.y = g;
@@ -119,11 +120,11 @@ async function leave(){
 }
 // A town that asks too much of the computer runs slower than the button says. Then the real speed stands beside the buttons
 let ran_ = 0, asked_ = 0, since_ = 0; function paceShown(raw,go){ asked_ += min(raw,1)*TPS*go; since_ += raw; if(since_<2) return; const slow = go&&asked_>20&&ran_<asked_*.85, v = nf(ran_/asked_*go,1); P.pace.hidden = !slow; if(slow){ P.pace.textContent = "×"+v; P.pace.title = say("realSpeed",{n:v}); } ran_ = asked_ = since_ = 0; }
-const sky = force => { const h = S.opts.hour??S.tick%DAY/HOUR; if(force||abs(h-hour)>.04){ hour = h; dirty = true; } };
+const sky = force => { const h = SHOOT.hour??S.opts.hour??S.tick%DAY/HOUR; if(force||abs(h-hour)>.04){ hour = h; dirty = true; } };
 function frame(raw){
   if(!S) return step(min(raw,.1),min(raw,1.5)); autosave();
   const dt = min(raw,.1); T += dt; U.uTime.value = T; renderer.info.reset(); const go = P.menu.hidden&&P.veil.hidden?SPEEDS[speed]:0; acc = min(acc+dt*TPS*go,TPS*go*.25+1); const t0 = performance.now(); while(acc>=1){ acc--; ran_++; tick(); if(performance.now()-t0>14){ acc = min(acc,2); break; } } paceShown(raw,go); sky(); albumStep();
-  goAlong(dt); moveCamera(dt); moveAim(dt); if(last&&!press&&!stroke&&P.menu.hidden){ const q = pointAt(last.x,last.y); if(q){ place(last.x,last.y); tool.move(q,last.e); } } if(stroke) tool.still?.(); flushView(); drawShots();
+  goAlong(dt); for(const f of EYES) f(dt); moveCamera(dt); moveAim(dt); if(last&&!press&&!stroke&&P.menu.hidden){ const q = pointAt(last.x,last.y); if(q){ place(last.x,last.y); tool.move(q,last.e); } } if(stroke) tool.still?.(); flushView(); drawShots();
   shadowFit(); if(hypot(ctl.target.x-sx0,ctl.target.z-sz0)>sun.shadow.camera.right*.12){ sx0 = ctl.target.x; sz0 = ctl.target.z; dirty = true; } drawSeason(); weatherStep(T,dt); if(dirty){ dirty = false; applyLight(); } refreshEnv(!scene.environment);
   drawLife(speed?clamp(acc,0,1):0); drawZones(); drawMap(); panels(); drawLabels(); camera.updateMatrixWorld(); dome.position.copy(camera.position); if(quality) post.render(); else { renderer.setRenderTarget(null); renderer.render(scene,camera); } hud();
 }
