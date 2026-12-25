@@ -58,6 +58,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   addAnnex:["addAnnex(uW,'Ambulance garage')", {before:"globalThis.uW = uPut('hospital')", pays:"build"}],
   layGrid:["layGrid({a:uAt(90,-90),b:uAt(150,-90),c:{x:S.start[0]+150,z:S.start[1]-30},k:'street',u:30,v:30})", {pays:"build"}],
   layTwin:["layTwin({a:uAt(90,-90),b:uAt(140,-90),c:null,k:'street',lift:[0,0],gap:15.7,sides:[1]})", {pays:"build"}],
+  setFee:["setFee('bay',2.5)"],
+  setRide:["setRide(uW,false)", {before:"globalThis.uW = uPut('Parking lot')"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
