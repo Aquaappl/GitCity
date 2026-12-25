@@ -80,10 +80,12 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   allLand:["allLand()", {before:"growth().tiles = firstTiles()"}],
   learn:["learn('nurses')", {before:"growth().points = 3"}],
   setEarly:["setEarly(uW,true)", {before:"globalThis.uW = uPut('hospital'); lot(uW).use = 'shops'; lot(uW).b.k = 'cinema'; hourly()"}],
+  keepView:["keepView({n:'Mill',e:[1,2,3,4,5,6],f:40,h:null,s:''})"],
+  dropView:["dropView(0)", {before:"keepView({n:'Mill',e:[1,2,3,4,5,6],f:40,h:null,s:''})"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
-const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "gridNow", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
+const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "gridNow", "viewNow", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
 for(const [name, [call, {before = "0", final = false, pays = null} = {}]] of Object.entries(CASES)){
   test(`${name}: seen by What if; taken back at once, the town is the same to the last number`, () => { G(`uBack(); ${before}`); const a = G("uText()"), r = J(`order(() => ${call})`); assert.ok(r.ok, r.err); assert.notEqual(G("uText()"), a); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false, "What if has to see it"); assert.ok(J("undo()").ok); assert.equal(G("uText()"), a); assert.equal(G("sameTown(uWas)"), true); assert.equal(J("undo()").ok, false); });
   test(`${name}: ${final ? "a fact as soon as the clock has moved: no money back, nothing half undone, no older order in its place" : "taken back later, exactly what it did goes back"}`, () => {
