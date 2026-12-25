@@ -77,10 +77,16 @@ test("an order that changes something nobody knows of can only be taken back in 
 test("the name of the town, its light and its weather are no orders: taking a road back leaves them alone", () => {
   G("uBack(); order(() => setPin(uHouse().id,true)); S.name = 'New name'; S.opts.hour = 18"); assert.ok(J("undo()").ok); assert.equal(G("S.name"), "New name"); assert.equal(G("S.opts.hour"), 18); assert.equal(G("uHouse().pin"), undefined);
 });
+test("people whose house was cleared wait for a home; when it stands again they do not wait as well", () => {
+  G("uBack(); globalThis.uPop = () => sum([...S.lots.values()],l => l.b&&isHome(l)?l.b.r:0)"); const n = G("uPop()"), w = G("S.waiting||0"), line = "[...S.edges.values()].filter(e => ROADS[e.k].lanes&&!e.lock).flatMap(e => [1,-1].map(q => ({e:e.id,q,s0:0,s1:1e3})))"; assert.ok(J(`order(() => zone(${line},'flats',true))`).ok); assert.ok(G("S.waiting") > w); run(3); assert.ok(J("undo()").ok); assert.equal(G("uPop()"), n); assert.equal(G("S.waiting||0"), w);
+});
 test("a system says what the player owns of it: that goes back, a sum by its difference, what the system did itself stays", () => {
   G("if(!SYS.some(q => q.k==='trial_')) system({k:'trial_',own:['rate','set','+points'],fresh:() => ({v:1,rate:100,set:{a:1},points:3,day:0})}); uBack()"); const a = G("uText()"); assert.equal(G("S.x?.trial_"), undefined);
   G("order(() => { const X = its('trial_'); X.rate = 55; X.set.b = 2; X.points -= 2; return {ok:true}; }); tick(); its('trial_').points += 4; its('trial_').day = 9; its('trial_').set.a = 7"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.x.trial_"), {v:1,rate:100,set:{a:7},points:7,day:9});
   G("uBack(); order(() => { its('trial_').rate = 55; return {ok:true}; })"); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false); G("undo()"); assert.equal(G("uText()"), a); G("its('trial_')"); assert.equal(G("sameTown(uWas)"), true, "being asked for is no change");
+});
+test("a house cleared by itself: its people come back once, and are not counted as driven out", () => {
+  G("uBack(); its('well'); globalThis.uW = [...S.lots.values()].find(l => up(l)&&isHome(l)&&l.b.r>0).id"); const n = G("lot(uW).b.r"), w = G("S.waiting||0"), t = G("S.x.well.torn"); assert.ok(J("order(() => clearLot(uW))").ok); assert.equal(G("S.waiting"), w + n); assert.equal(G("S.x.well.torn"), t + n); run(3); assert.ok(J("undo()").ok); assert.equal(G("lot(uW).b.r"), n); assert.equal(G("S.waiting||0"), w); assert.equal(G("S.x.well.torn"), t);
 });
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);
