@@ -11,10 +11,14 @@ const TRUCK = ["#d8d6cf","#4d6f8b","#8d4a36","#5d6d52","#b98f3c","#2f3f4c"].map(
 function flash(k,x,y,z,r,q,lights){ const L = vanLight[k]; if(!L) return; const on_ = U.uTime.value*2.6%1<.5; for(const s of [-1,1]){ const w = q(.22*s,L[0]); lights.put(w[0],y+L[1],w[1],r,.17,.08,.11,(s>0)===on_?[.4,1.1,4.5]:[.05,.08,.3]); } }
 // The speck is a car far away
 function openLife(){ const g = V.moving = new THREE.Group(); V.root.add(g); V.cars = Object.fromEntries(Object.keys(FLEET).map(k => [k,new Inst(g,fleetGeo(k).clone(),V.wheelMat ||= wheelMat(),/^lorry|^bus/.test(k)?500:/waste|fire|aid/.test(k)?90:900)])); V.cars.speck = new Inst(g,carGeo(false),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4}),2600); V.bits = new Inst(g,unitBox(),wallMat,9000,true); V.beams = new Inst(g,quad(),poolMat,3000,false,false); V.folk = new Folk(g,3600); V.train = new Inst(g,unitBox(),wallMat,600,true); V.lamps_ = new Inst(g,unitBox(),new THREE.MeshBasicMaterial(),900,false,false); }
+// What systems draw among the moving things: (part of a tick,box)
+const LIVELY = [];
+// Vehicles that systems draw themselves, by kind: (c,pose,height,lamps)
+const MOVES_OF = {};
 function drawLife(f){
   const {cars,bits,beams,lamps_,folk} = V, night = U.uLit.value>.05; folk.clear(); for(const k in cars) cars[k].n = 0; bits.n = beams.n = lamps_.n = 0; const o = POSE, box = (x,y,z,r,a,h,b,c) => bits.put(x,y,z,r,a,h,b,c,.3,0);
   for(const c of S.cars.values()){ carPose(c,f,o); const [x,z,dx,dz,y0] = o, r = atan2(dx,dz), y = y0+TOP+.02, q = (l,d) => [x+dz*l+dx*d,z-dx*l+dz*d];
-    const one = [1,1,1], put = (k,col) => cars[k].put(x,y,z,r,1,1,1,col); if(c.k==="goods") put("lorry"+floor(hash(c.id,81)*3)%3,TRUCK[floor(hash(c.id,83)*TRUCK.length)]); else if(c.k==="bus") put("bus",lin(S.lines.get(c.line)?.color||"#8a8f94")); else if(isVan(c)){ put(c.k,one); flash(c.k,x,y,z,r,q,lamps_); } else put(hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)>100?"speck":kindOf(c.id),paintOf(c.id));
+    const one = [1,1,1], put = (k,col) => cars[k].put(x,y,z,r,1,1,1,col); if(c.k==="goods") put("lorry"+floor(hash(c.id,81)*3)%3,TRUCK[floor(hash(c.id,83)*TRUCK.length)]); else if(c.tram) MOVES_OF.tram?.(c,o,y,lamps_); else if(c.k==="bus") put("bus",lin(S.lines.get(c.line)?.color||"#8a8f94")); else if(isVan(c)){ put(c.k,one); flash(c.k,x,y,z,r,q,lamps_); } else put(hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)>100?"speck":kindOf(c.id),paintOf(c.id));
     if(night){ const L = long(c)/2, a = q(0,L+1.6), b = q(0,-L-.1); beams.put(a[0],y+.1,a[1],r,2,1,4,[.9,.82,.6]); beams.put(b[0],y+.35,b[1],r,.9,1,.9,c.v<.05?[1.6,.1,.05]:[.8,.05,.03]); } }
   const cx = camera.position.x, cz = camera.position.z, far = camera.position.y>130?0:150; for(const c of S.walks.values()){ walkPose(c,f,o); const [x,z,dx,dz,y] = o; if(hypot(x-cx,z-cz)>far) continue; const r = atan2(dx,dz), g = T*7+c.id, go = !(c.w||c.st&&c.st[5]>0), i = c.id;
     for(let m=0;m<min(c.n,3);m++){ const ox = m?dz*(m%2?.3:-.3)-dx*.12*m:0, oz = m?-dx*(m%2?.3:-.3)-dz*.12*m:0; V.folk.put(x+ox,y,z+oz,r,i*7+m*31,go?.55*sin(g+m*1.7):0); } }
@@ -25,7 +29,7 @@ function drawLife(f){
   // Traffic lights: a post on the kerb before every line, for the cars; a small one for people beside it
   for(const id of D.lights||[]){ const n = node(id); if(hypot(n.x-cx,n.z-cz)>240) continue; for(const a of joint(id).list){ const e = edge(a.e), r = e.b===id?a.e:-a.e; if(e.k==="oneway"&&!may(e,sign_(r))) continue; laneAt(r,0,lineAt(r)+.3,o); on(e,r>0?lineAt(r)+.3:e.len-lineAt(r)-.3,o); if(r<0){ o[2] = -o[2]; o[3] = -o[3]; } const w = (e.hw+.22)*S.side, x = o[0]-o[3]*w, z = o[1]+o[2]*w, y = o[4]+KERB, t = atan2(-o[2],-o[3]), [i,since] = n.lit||[0,0], mine = phases(id).get(a.e)===i%phases(id).n, go = mine&&S.tick-since>=AMBER;
     box(x,y,z,t,.08,2.3,.08,lin("#3f474b")); box(x-o[2]*.02,y+1.62,z-o[3]*.02,t,.26,.72,.2,lin("#20262a")); const k = go?0:2; lamps_.put(x-o[2]*.13,y+1.68+k*.21,z-o[3]*.13,t,.15,.15,.04,go?[.1,1.9,1.2]:[2.4,.18,.1]); } }
-  drawTrains(f,box,lamps_,beams,night);
+  drawTrains(f,box,lamps_,beams,night); for(const d of LIVELY) d(f,box);
   for(const l of [...Object.values(cars),bits,beams,lamps_,folk]) l.done();
 }
 // ── Street furniture of a block: lamps, trees, lines where cars wait

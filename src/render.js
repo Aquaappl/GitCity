@@ -40,6 +40,8 @@ roadMat.onBeforeCompile = s => {
     else if(kd==2.){if(ax<.3)rc=vec3(.42);mk=max(ln(ax-5.05,.07),max(ln(ax-.55,.06),ln(ax-2.85,.06)*step(.55,fract(v/6.))));rc*=1.-.12*max(ln(ax-1.7,.3),ln(ax-4.,.3));}
     else if(kd==3.)mk=ln(ax-1.15,.055);
     else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
+    else if(kd==18.)rc=vec3(.3,.29,.275)*(.8+.35*nz)*(1.-.22*step(.95,fract(v/2.6)));
+    else if(kd==19.)rc=vec3(.27,.275,.285);
     else if(kd==4.)rc=vec3(.44,.435,.42)*(.72+.4*nz);
     else if(kd==5.){rc=mix(vec3(.2,.19,.18),vec3(.32,.3,.28),step(.45,fract(v*1.6)))*(.8+.3*nz);mk=ln(ax-.46,.05)*.8;}
     else if(kd==12.){float sl=mix(step(.52,fract(v*2.1)),.48,clamp(fwidth(v)*3.4,0.,1.))*step(abs(ax-.82),.43);rc=mix(vec3(.245,.228,.205)*(.45+.95*nn(vQ*11.)+.25*nz),vec3(.4,.385,.355)*(.78+.3*nz),sl);}

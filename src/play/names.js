@@ -31,6 +31,7 @@ const NAMES_JA = {
 };
 // The buildings of today, in the order zh-Hans zh-Hant ko es fr de pt. Those of other times and places keep their English names there
 const NAMES_MORE = {
+  "Bus depot":["公交车库","公車車庫","버스 차고지","Cochera de autobuses","Dépôt de bus","Busbetriebshof","Garagem de ônibus"],"Tram depot":["电车车库","電車車庫","노면전차 차고","Cochera de tranvías","Dépôt de tramway","Straßenbahndepot","Garagem de bondes"],
   "Farm yard":["农场","農場","농장","Granja","Ferme","Bauernhof","Fazenda"],"Forestry yard":["林场","林場","임업장","Explotación forestal","Exploitation forestière","Forstbetrieb","Madeireira"],
   "Ambulance garage":["救护车库","救護車庫","구급차 차고","Garaje de ambulancias","Garage des ambulances","Rettungswagenhalle","Garagem de ambulâncias"],"Ward block":["住院楼","住院大樓","병동","Pabellón de camas","Bâtiment d’hospitalisation","Bettenhaus","Ala de internação"],"Health centre":["体检中心","健檢中心","건강검진 센터","Centro de prevención","Centre de prévention","Vorsorgezentrum","Centro de prevenção"],
   "Engine bay":["消防车库","消防車庫","소방차 차고","Cochera de bomberos","Remise des pompiers","Fahrzeughalle der Feuerwehr","Garagem dos bombeiros"],"Drill yard":["消防训练塔","消防訓練塔","소방 훈련탑","Torre de prácticas","Tour d’exercice","Übungsturm","Torre de treinamento"],"Classroom wing":["教学楼","教室大樓","교실동","Ala de aulas","Aile de classes","Klassentrakt","Ala de salas de aula"],
