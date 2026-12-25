@@ -13,7 +13,7 @@ const sound = text => { let r; try{ r = verify(JSON.parse(text)); }catch(e){ ret
 async function store(j){
   if(!sound(j.text)) throw Object.assign(Error("unsound"),{code:"unsound"});
   const D_ = await openDb(), at = j.as?null:j.era===era?slot:j.slot, t = D_.transaction(["towns","data"],"readwrite"), T_ = t.objectStore("towns"), A = t.objectStore("data"); let bad = null; const end = done(t); end.catch(() => {});
-  try{ const old = at&&await ask1(T_.get(at.id)); if(at&&(!old||old.rev!==at.rev)){ bad = old?"conflict":"gone"; t.abort(); } else { const id = at?at.id:`${Date.now().toString(36)}${floor(Math.random()*1e6).toString(36)}`, rev = (old?.rev||0)+1, gens = [...(old?.gens||[]),rev]; A.put(j.text,[id,rev]); while(gens.length>3) A.delete([id,gens.shift()]); T_.put({...j.card,id,rev,gens,size:j.text.length}); await end; const to = at||{id,rev}; to.rev = rev; if(j.era===era){ if(j.as||!slot) slot = to; if(slot===to) savedTick = j.card.tick; dropped = killed = false; } return to; } }catch(e){ if(!bad) throw e; }
+  try{ const old = at&&await ask1(T_.get(at.id)); if(at&&(!old||old.rev!==at.rev)){ bad = old?"conflict":"gone"; t.abort(); } else { const id = at?at.id:`${Date.now().toString(36)}${floor(Math.random()*1e6).toString(36)}`, rev = (old?.rev||0)+1, gens = [...(old?.gens||[]),rev]; A.put(j.text,[id,rev]); while(gens.length>3) A.delete([id,gens.shift()]); T_.put({...j.card,id,rev,gens,size:j.text.length}); await end; const to = at||{id,rev}; to.rev = rev; if(j.era===era){ if(j.as||!slot) slot = to; if(slot===to){ savedTick = j.card.tick; asWritten(j.text); } dropped = killed = false; } return to; } }catch(e){ if(!bad) throw e; }
   await end.catch(() => {}); throw Object.assign(Error(bad),{code:bad});
 }
 // Save now, or tell plainly that it did not work. One after the other, each with the town as it was when it was asked for. why: "now" and "copy" speak, without it only the note does
@@ -26,6 +26,10 @@ function save_(why){
   if(why==="copy"){ copying = r; r.finally(() => { copying = null; }); } return r;
 }
 const nextName = n => `${n.replace(/ \(\d+\)$/,"").slice(0,34)} (${+(/ \((\d+)\)$/.exec(n)?.[1]||1)+1})`;
+// A last look before a town is given up. Every edit says changed(), but one that forgot to must not cost anything: the town itself is held against what was written last
+const keyOf = text => { let a = 0x811c9dc5, b = 5381; for(let i=0;i<text.length;i++){ const c = text.charCodeAt(i); a = Math.imul(a^c,0x01000193); b = Math.imul(b,33)+c|0; } return text.length+"."+(a>>>0)+"."+(b>>>0); };
+let written = {era:-1,key:""}; const asWritten = text => { written = {era,key:keyOf(text)}; };
+const strayed = () => !!S&&!!slot&&written.era===era&&keyOf(JSON.stringify(pack()))!==written.key;
 const unsaved = () => !!S&&(!slot||!!dirtyAt||S.tick!==savedTick);
 // The newest copy that is whole
 async function fetchTown(id){ const D_ = await openDb(), t = D_.transaction(["towns","data"]), card = await ask1(t.objectStore("towns").get(id)); if(!card) return no("gone"); let err = "damaged"; for(const rev of [...card.gens].reverse()){ const s = await ask1(D_.transaction("data").objectStore("data").get([id,rev])); if(!s) continue; let r; try{ r = verify(JSON.parse(s)); }catch(e){ continue; } if(r.ok) return {ok:true,d:r.d,card,lost:r.lost,older:rev!==card.rev}; err = r.err; } return no(err); }

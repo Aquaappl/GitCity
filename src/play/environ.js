@@ -20,6 +20,7 @@ const valueOf = l => worth(l).v;
 const RULES = ["low","keep","quiet","green"];      // nothing higher than now allowed for houses, nothing is rebuilt, no lorries passing through, more care for streets and plants
 const partOf = (x,z) => { for(const a of S.parts.values()) if(within(x,z,a.p)) return a; return null; };
 function setPart(p,name){ if(S.parts.size>=40) return no("few"); const r = planArea("lawn",p.map(q => q)); if(r.err==="crossed"||r.err==="few"||r.err==="small"||r.err==="edge") return r; const id = newId(); S.parts.set(id,{id,name:name.slice(0,40),p:p.map(q => q.map(r2)),rules:{}}); D.quiet = null; return {ok:true,id}; }
+const namePart = (id,name) => { const a = S.parts.get(id); if(!a) return no("gone"); S.parts.set(id,{...a,name:name.slice(0,40)}); return {ok:true}; }, dropPart = id => { if(!S.parts.delete(id)) return no("gone"); D.quiet = null; return {ok:true}; };
 const setRule = (id,k,v) => { const a = S.parts.get(id); if(!a) return no("gone"); S.parts.set(id,{...a,rules:{...a.rules,[k]:v||undefined}}); D.quiet = null; return {ok:true}; };
 // Roads lorries keep off unless they have business there
 const quietRoads = () => { if(D.quiet&&D.quietAt===D.ver) return D.quiet; D.quietAt = D.ver; D.quiet = new Set(); const L = [...S.parts.values()].filter(a => a.rules.quiet); if(L.length) for(const e of S.edges.values()){ const o = on(e,e.len/2); if(L.some(a => within(o[0],o[1],a.p))) D.quiet.add(e.id); } return D.quiet; };
@@ -35,9 +36,9 @@ function renew(){
 const LOANS = [{sum:12000,n:24,rate:6},{sum:35000,n:36,rate:7},{sum:90000,n:60,rate:8}], RESCUE = {sum:20000,n:60,rate:9};
 const partPay = L => { const i = L.rate/1200, c = L.sum*100; return ceil(c*i/(1-(1+i)**-L.n)); };   // cents a month
 const mayRescue = () => S.money<0&&!S.loans.some(l => l.rescue);
-function takeLoan(k){ const L = k==="rescue"?RESCUE:LOANS[k]; if(!L||free()) return no("gone"); if(k==="rescue"?!mayRescue():S.loans.filter(l => !l.rescue).length>=3) return no("loans"); S.loans.push({left:L.sum*100,pay:partPay(L),rate:L.rate,n:L.n,...(k==="rescue"&&{rescue:true})}); book("loan",L.sum*100); return {ok:true,bank:true}; }
+function takeLoan(k){ const L = k==="rescue"?RESCUE:LOANS[k]; if(!L||free()) return no("gone"); if(k==="rescue"?!mayRescue():S.loans.filter(l => !l.rescue).length>=3) return no("loans"); S.loans.push({left:L.sum*100,pay:partPay(L),rate:L.rate,n:L.n,...(k==="rescue"&&{rescue:true})}); book("loan",L.sum*100); return {ok:true,final:true}; }
 function payLoans(){ for(const l of S.loans){ const i = rint(l.left*l.rate/1200), a = min(l.pay-i,l.left); book("interest",-i); book("repay",-a); l.left -= a; l.n--; } S.loans = S.loans.filter(l => l.left>0); }
-function endLoan(i){ const l = S.loans[i]; if(!l) return no("gone"); if(S.money<l.left) return no("money",{cost:l.left/100}); book("repay",-l.left); S.loans.splice(i,1); return {ok:true,bank:true}; }
+function endLoan(i){ const l = S.loans[i]; if(!l) return no("gone"); if(S.money<l.left) return no("money",{cost:l.left/100}); book("repay",-l.left); S.loans.splice(i,1); return {ok:true,final:true}; }
 
 // ── The chronicle: what happened when. Goals of different kinds, each with a gift from the region. S.story: [[tick,key,number]]
 const blackMonths = () => { let n = 0; for(let i=S.books.length;i--;){ const b = S.books[i]; if(b.close-b.open+(b.build?-b.build:0)-(b.loan||0)>0) n++; else break; } return n; };
