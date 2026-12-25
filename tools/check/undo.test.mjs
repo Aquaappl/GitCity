@@ -67,6 +67,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   startGoods:["startGoods(uW)", {before:"uTrack(); buildRegion(S.start[0]+268,S.start[1]-107); globalThis.uW = buildStation(S.start[0]+15,S.start[1]-100,'Goods yard').lot; D.count++; hourly(); dropLine([...S.lines.keys()][0])"}],
   buildOut:["buildOut(236,S.start[1]-60)", {before:"buildRoad({a:uAt(90,-60),b:snap(236,S.start[1]-60,2),c:null,k:'street'})", pays:"build"}],
   closeOut:["closeOut(236,S.start[1]-60)", {before:"buildRoad({a:uAt(90,-60),b:snap(236,S.start[1]-60,2),c:null,k:'street'}); buildOut(236,S.start[1]-60)"}],
+  setSell:["setSell('power',true)"],
+  cleanSoil:["cleanSoil(uHouse().id)", {before:"its('earth').soil = Array(EN*EN).fill(500)", final:true, pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
