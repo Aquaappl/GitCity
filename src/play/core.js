@@ -88,7 +88,10 @@ const unlike = (a,b) => [...new Set([...Object.keys(a),...Object.keys(b)])].filt
 // All or nothing: an order that fails half way leaves the town as it was, down to the numbers of its things and the state of chance
 function rolledBack(before,r){ if(JSON.stringify(pack())===before) return r; const seen_ = [...D.dirty]; unpack(JSON.parse(before)); for(const t of seen_) D.dirty.add(t); return r; }
 // What an order would do, to the cent, without doing it
-function dry(f){ const before = JSON.stringify(pack()), r = f(); rolledBack(before,r); return r; }
+// hit: the plots whose building would be gone afterwards, over everything the order does, each once
+function dry(f){
+  const before = JSON.stringify(pack()), had = [...S.lots.values()].filter(l => l.b).map(l => [l.id,l.b.k,l.b.r]), r = f(); if(r.ok){ const gone = had.filter(([id,k]) => S.lots.get(id)?.b?.k!==k); r.hit = gone.map(q => q[0]); r.homes = gone.length; r.people = sum(gone,q => q[2]); } rolledBack(before,r); return r;
+}
 // No order may make a town that could not be opened again
 const overfull = was => { for(const k in ROOM) if(S[k]?.size>max(ROOM[k],was[k]||0)) return no("room",{n:ROOM[k]}); return null; };
 // as: a name for orders that follow each other while one thing is being set, like the steps of a slider. They are one step for undo
