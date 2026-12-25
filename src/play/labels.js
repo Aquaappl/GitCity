@@ -22,7 +22,6 @@ function drawLabels(){
   while(P.labels.children.length<out.length) P.labels.append(el("span")); [...P.labels.children].forEach((s,i) => { const o = out[i]; s.hidden = !o; if(o){ if(s.textContent!==o[0]) s.textContent = o[0]; s.className = o[3]; s.style.transform = `translate(${rint(o[1])}px,${rint(o[2])}px) translate(-50%,-50%)`; } });
 }
 const LABELS_ = [];
-const setName = (kind,id,s) => { s = String(s).trim().slice(0,40); if(kind==="road") for(const [k] of chainOf(id)){ const e = edge(k); s?e.name = s:delete e.name; } else { const l = lot(id); s?l.name = s:delete l.name; } return {ok:true}; };
 // Light and weather to look at; the clock of the rules goes on
 const SKIES = {auto:null,clear:{},clouds:{cover:.6},rain:{cover:1,rain:.8},storm:{cover:1,rain:1,storm:1},snow:{cover:.8,snow:1}};
 const HOURS_ = [null,6.2,9,12.5,16.5,18,20,0];
