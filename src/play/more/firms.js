@@ -34,7 +34,7 @@ function firmsSix(){
     if(of==="shop"||l.use==="mixed"){ const n = l.use==="mixed"?l.b.n||0:l.b.n, want = W_.get(l.id)||0, can = canSell(l); let left = min(want,can), got_ = 0; if(want>can+1) m.miss[1] += want-can; else if(can>want+1) m.miss[2] += can-want; for(const i of [0,1]){ const q = left*NEED_[i]/(NEED_[0]+NEED_[1]), got = min(q,b.s[i]); b.s[i] = r2(b.s[i]-got); m.in += got*PRICE.sale; m.buy += got*b.q[i]; m.sold += got; m.miss[0] += q-got; F_.home += got; got_ += got; } b.ok = want>1?r2(min(1,got_/want)):1; }
     else if(rawYard(l)){ const Y = rawYard(l), n = MAKES*1.1*l.b.n/4*groundOf(l)*(l.b.e||100)/100*(Y.raw===GRAIN?[.3,.35,.6,1,1.2,1.35,1.5,1.7,1.7,1.4,.7,.35][month()%12]:1), go = min(n,hold_(l)*2-b.r); b.r = r2(b.r+go); m.made += go; m.in += go*PRICE.exRaw; F_.raw += go; }
     else if(l.use==="works"){ const k = makesOf(l), n = MAKES*jobs(l)/4*st, room_ = hold_(l)-b.s[k-1], go = max(0,min(n,b.r,room_)); if(n>b.r+.5) m.miss[0] += n-b.r; b.r = r2(b.r-go); b.s[k-1] = r2(b.s[k-1]+go); m.buy += go*b.q[2]; m.in += go*PRICE.exGoods; m.made += go; F_.made += go; }
-    else if(of==="office"){ const f = D.sum, skill = clamp(.6+(S.care.edu||0)*.006,.6,1.15), ask = clamp((f.pop*.09+f.trade*.35+20)/max(20,f.office),.35,1.15); m.in += l.b.n*(l.b.e||100)/100*WAGE/100*2.55*skill*ask/4; if(ask<.8) m.miss[2] += (1-ask)*l.b.n*10; } }
+    else if(of==="office"){ const f = D.sum, skill = clamp(.6+(S.care.edu||0)*.006,.6,1.15)*gain("skill",l), ask = clamp((f.pop*.09+f.trade*.35+20)/max(20,f.office),.35,1.15); m.in += l.b.n*(l.b.e||100)/100*WAGE/100*2.55*skill*ask/4; if(ask<.8) m.miss[2] += (1-ask)*l.b.n*10; } }
   orders();
 }
 // What is on the way to somebody already
