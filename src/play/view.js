@@ -146,6 +146,8 @@ function makeYards(i,j){
 }
 // Pieces of ground of a block, drawn as two meshes however many they are
 function grounds_(){ const at = seenFloor(), P = new Paving(), pos = [], col = [], ix = []; let n = 0; const up = () => .02+.004*(n++%7); return {at,y(x,z){ const a = floor(x/STEP)*STEP, b = floor(z/STEP)*STEP, u = (x-a)/STEP, v = (z-b)/STEP, B = at(a+STEP,b), C_ = at(a,b+STEP); if(u+v<=1){ const A = at(a,b); return A+(B-A)*u+(C_-A)*v; } const E_ = at(a+STEP,b+STEP); return E_+(C_-E_)*(1-u)+(B-E_)*(1-v); },turf(p,c){ const k = pos.length; drape(p,at,up(),null,0,pos,ix); for(let i=k;i<pos.length;i+=3) for(let j=0;j<3;j++) col.push(c[j]*(.86+.28*vnoise(pos[i]*.6,pos[i+2]*.6))); },hard(p,kind,more=.03){ drape(p,at,up()+more,P,kind,pos,ix); },
+  // Level between two lines of points, from the pavement to a wall
+  level(a,b,kind){ P.strip(a,b,kind,0,1); },
   done(g){ P.mesh(g); if(!ix.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); geo.setIndex(ix); geo.computeVertexNormals(); const m = new THREE.Mesh(geo,V.land); m.receiveShadow = true; g.add(m); }}; }
 // What was put down for a plot since the lists had these lengths, as [x,y,z,turn,width,height,depth]
 function piecesOf(l,got,was){ const o = []; for(const k in got){ const q = got[k][1], tree = k.endsWith("lotTrees"), auto = k.startsWith("auto_"); if(k.endsWith("roofs")||k.endsWith("hips")||k.endsWith("east")||k.endsWith("squares")) continue; for(let i=was[k]||0;i<q.length;i++) o.push(tree?[q[i][0],l.y,q[i][2],0,.36,1,.36]:auto?[q[i][0],l.y,q[i][2],q[i][3],.95,.7,1.9]:q[i]); } return o; }

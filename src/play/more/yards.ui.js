@@ -42,5 +42,7 @@ AROUND.push((l,F,N,lie) => {
   // Shops, offices, houses with shops: a court with deliveries and cars, trees at its end
   court(of==="office"&&m(9)<.4?0:7,of==="office"?.7:.5); if(m(10)<.6) line(...back(),m(10)<.35?0:2,.6); for(let i=0;i<max(1,floor(w/3.4));i++){ const u = -w/2+(i+.5)*w/max(1,floor(w/3.4)), v = z0-deep(u)+.42; if(clear(u,v,.3,.3)) tree(u,v,.6+.25*hash(look+i,769)); } const b = find(1.6,.7,0,90); if(b) for(let i=0;i<3;i++){ box(N,b[0]-.5+i*.5,0,b[1],.42,.52,.5,["#39463c","#2f4f68","#6a5a34"][i]); box(N,b[0]-.5+i*.5,.52,b[1],.44,.04,.52,"#2a302d"); } if(of==="shop"){ const p = find(1,1,0,91); if(p) for(let j=0;j<4;j++) box(N,p[0],j*.1,p[1],.7,.06,.7,"#8a7253"); }
 });
+// In front of shops, offices, workshops and blocks of flats the pavement goes on to the wall: no strip of grass in between
+AROUND.push((l,F,N,lie) => { const e = l.e&&edge(l.e); if(!e||l.b.era||l.use==="low"||l.use==="rows"||l.use==="green"||!ROADS[e.k].lanes) return; const c = cos(l.rot), s = sin(l.rot), w = e.hw+ROADS[e.k].side, n = max(1,ceil(l.w/1.5)), A = [], B = []; for(let i=0;i<=n;i++){ const u = (i/n-.5)*(l.w+.12), v = l.d/2, x = l.x+c*u+s*v, z = l.z-s*u+c*v, k = nearest(e,x,z), o = on(e,k.s), d = hypot(x-o[0],z-o[1])||1; if(d>w+1.4||d<w-.05) return; A.push([o[0]+(x-o[0])/d*(w-.01),o[4]+KERB,o[1]+(z-o[1])/d*(w-.01)]); B.push([x,o[4]+KERB,z]); } lie.level(A,B,0); });
 // Boards are written in the language of the page (src/signs.js)
 DRAWN.push(() => writeSigns(lang));
