@@ -113,7 +113,7 @@ function lotBack(o,keys){
 function undo(){
   if(settled()) past = []; const p = past.pop(); if(!p) return no("late"); if(p.land){ let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for(let i=0;i<p.land.length;i+=2){ const x = p.land[i]%N1*STEP-HALF, z = floor(p.land[i]/N1)*STEP-HALF; a = min(a,x); b = min(b,z); c = max(c,x); d = max(d,z); } p.box = [(a+c)/2,(b+d)/2,max(c-a,d-b)/2+4]; }
   const marks = [], note_ = (k,o) => o&&marks.push([k,o]); for(const k of KEEP){ for(const id of p.made[k]||[]) note_(k,S[k].get(id)); for(const o of p.was[k]||[]) note_(k,S[k].get(o.id)); }
-  if(p.tick===S.tick){ const {name} = S; unpack(JSON.parse(p.s)); S.name = name; } else {
+  if(p.tick===S.tick){ const {name,opts} = S; unpack(JSON.parse(p.s)); Object.assign(S,{name,opts}); } else {
     for(const id of p.made.lots||[]) if(S.lots.get(id)?.b) empty(S.lots.get(id)); for(const o of p.was.lots||[]) lotBack(o,p.keys.lots.get(o.id)||[]);
     for(const o of p.was.edges||[]){ const e = S.edges.get(o.id); if(e&&e.b!==o.b) for(const id of p.made.edges||[]){ const q = S.edges.get(id); if(q&&q.a===e.b&&q.b===o.b) joinWays(e,q); } }
     for(const k of KEEP){ if(k==="lots") continue; for(const id of p.made[k]||[]) S[k].delete(id); for(const o of p.was[k]||[]){ const q = S[k].get(o.id); if(!q){ S[k].set(o.id,{...o}); continue; } const n = k==="edges"?pickEdge(q):{...q}; for(const j of p.keys[k].get(o.id)||[]) j in o?n[j] = o[j]:delete n[j]; S[k].set(o.id,n); } } for(const id of p.made.lots||[]) S.lots.delete(id);

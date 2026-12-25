@@ -28,6 +28,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   changeRoad:["changeRoad([[at_(45,-90).e,1]],'oneway',0)", {pays:"build"}],
   flipRoad:["flipRoad([[at_(45,-90).e,1]])", {before:"changeRoad([[at_(45,-90).e,1]],'oneway',0)"}],
   clean:["clean([at_(45,-90).e],[house_().id])", {pays:"build"}],
+  buildPlan:["buildPlan(p_,S.start[0]+160,S.start[1]-60,0)", {before:"globalThis.p_ = takePlan(S.start[0]+20,S.start[1]+8,S.start[0]+70,S.start[1]-68).plan", pays:"build"}],
+  setName:["setName('road',at_(45,-90).e,'Mill Lane')"],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
@@ -51,12 +53,16 @@ test("an order that changes something nobody knows of can only be taken back in 
   G("back(); order(() => setPin(house_().id,true)); order(() => { S.secret = 5; return {ok:true}; }); tick()"); const a = G("text_()"); assert.equal(J("undo()").ok, false); assert.equal(G("text_()"), a); assert.equal(G("past.length"), 0);
   G("back(); order(() => { S.secret = 5; return {ok:true}; })"); assert.ok(J("undo()").ok); assert.equal(G("S.secret"), undefined); G("order(() => ({ok:true}))"); assert.equal(G("past.length"), 0, "nothing done, nothing to take back");
 });
+test("the name of the town, its light and its weather are no orders: taking a road back leaves them alone", () => {
+  G("back(); order(() => setPin(house_().id,true)); S.name = 'New name'; S.opts.hour = 18"); assert.ok(J("undo()").ok); assert.equal(G("S.name"), "New name"); assert.equal(G("S.opts.hour"), 18); assert.equal(G("house_().pin"), undefined);
+});
 test("money that goes out under several headings comes back under the same ones", () => {
   G("back()"); const l = J("ledger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("ledger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);
 });
 test("no command of the page is missing in the table above", () => {
   const root = new URL("../../src/play/", import.meta.url), more = (() => { try{ return readdirSync(new URL("more/", root)).map(f => "more/" + f); }catch(e){ return []; } })(), missing = new Set();
+  const all = [...readdirSync(root), ...more].filter(f => f.endsWith(".js")).map(f => readFileSync(new URL(f, root), "utf8")).join("\n");
   for(const f of [...readdirSync(root), ...more].filter(f => f.endsWith(".js"))){ const s = readFileSync(new URL(f, root), "utf8"); for(const m of s.matchAll(/(?<![\w.])order\((?!f\b)/g)){ let i = m.index + m[0].length, d = 1; const from = i; while(d && i < s.length){ if("([{".includes(s[i])) d++; if(")]}".includes(s[i])) d--; i++; } const inside = s.slice(from, i - 1);
-      const names = [...inside.matchAll(/(?<![\w.$])([a-zA-Z_]\w*)\(/g)].map(q => q[1]); if(/^\w+$/.test(inside)) names.push(inside); for(const n of names) if(!(n in CASES) && !HELPERS.has(n) && !["if", "for", "return", "say"].includes(n) && G(`typeof ${n}==="undefined"?"":typeof ${n}`) === "function") missing.add(`${f}: ${n}`); } }
+      const names = [...inside.matchAll(/(?<![\w.$])([a-zA-Z_]\w*)\(/g)].map(q => q[1]); if(/^\w+$/.test(inside)) names.push(inside); for(const n of names) if(!(n in CASES) && !HELPERS.has(n) && !["if", "for", "return", "say"].includes(n) && new RegExp(`(function ${n}\\(|[ ,;]${n} = (\\(|\\w+ =>|\\{?[a-z,]*\\}? =>))`).test(all)) missing.add(`${f}: ${n}`); } }
   assert.deepEqual([...missing], []);
 });
