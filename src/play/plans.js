@@ -3,7 +3,7 @@
 const r2 = v => rint(v*100)/100;
 function takePlan(x0,z0,x1,z1){
   const [a,c] = [min(x0,x1),max(x0,x1)], [b,d] = [min(z0,z1),max(z0,z1)], ox = (a+c)/2, oz = (b+d)/2, In = (x,z) => x>=a&&x<=c&&z>=b&&z<=d, P = {name:"",w:r2(c-a),d:r2(d-b),nodes:[],edges:[],lots:[],things:[],grounds:[]}, N = new Map(), at = id => { if(!N.has(id)){ N.set(id,P.nodes.length); const n = node(id); P.nodes.push([r2(n.x-ox),r2(n.z-oz)]); } return N.get(id); };
-  for(const e of S.edges.values()) if(!e.lock&&!isRail(e)&&e.p.every(p => In(...p))) P.edges.push([at(e.a),at(e.b),e.c&&[r2(e.c[0]-ox),r2(e.c[1]-oz)],e.k,e.flip?1:0]); for(const l of S.lots.values()) if(In(l.x,l.z)&&!STATIONS[l.b?.k]) P.lots.push({use:l.use,x:r2(l.x-ox),z:r2(l.z-oz),rot:l.rot,w:l.w,d:l.d,size:l.size,...(l.b&&{k:l.b.k,...(l.b.era&&{era:l.b.era}),v:l.b.v,look:l.look??l.id})});
+  for(const e of S.edges.values()) if(!e.lock&&!isRail(e)&&e.p.every(p => In(...p))) P.edges.push([at(e.a),at(e.b),e.c&&[r2(e.c[0]-ox),r2(e.c[1]-oz)],e.k,e.flip?1:0]); for(const l of S.lots.values()) if(In(l.x,l.z)&&!STATIONS[l.b?.k]&&!l.of) P.lots.push({use:l.use,x:r2(l.x-ox),z:r2(l.z-oz),rot:l.rot,w:l.w,d:l.d,size:l.size,...(l.b&&{k:l.b.k,...(l.b.era&&{era:l.b.era}),v:l.b.v,look:l.look??l.id})});
   for(const t of S.things.values()) if(In(t.x,t.z)) P.things.push([t.k,r2(t.x-ox),r2(t.z-oz),t.r,t.s]); for(const g of S.areas.values()) if(g.p.every(p => In(...p))) P.grounds.push([g.k,g.p.map(([x,z]) => [r2(x-ox),r2(z-oz)])]); return P.edges.length+P.lots.length+P.things.length+P.grounds.length?{ok:true,plan:P}:no("nothing");
 }
 // Is this a plan? Same care as for a town

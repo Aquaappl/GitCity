@@ -69,7 +69,7 @@ function zone(strokes,use,redo){
 }
 // Take the use away: empty plots vanish, buildings stay as they are and nothing new follows them
 function unzone(strokes){ let n = 0; for(const t of strokes) for(const l of [...S.lots.values()]) if(l.e===t.e&&l.q===t.q&&!l.b&&!l.pin&&l.s>=t.s0-l.w/2&&l.s<=t.s1+l.w/2){ dropLot(l.id); n++; } return n?{ok:true,n}:no("noplot"); }
-function dropLot(id){ const l = lot(id); if(!l) return; if(l.b) empty(l); const st = S.stops.size&&stationAt(id); S.lots.delete(id); D.lots.delete(id); if(st) dropStop(st.id); D.count++; touch("l",l.x,l.z,l.w+4); }
+function dropLot(id){ const l = lot(id); if(!l) return; if(!l.of) for(const q of [...S.lots.values()]) if(q.of===id) dropLot(q.id); if(l.b) empty(l); const st = S.stops.size&&stationAt(id); S.lots.delete(id); D.lots.delete(id); if(st) dropStop(st.id); D.count++; touch("l",l.x,l.z,l.w+4); }
 // Buildings and plots on the ground of a planned road
 function lotsUnder(l,w,ys){ const o = new Set(), P = l.p.flatMap((p,i) => i?[mix2(l.p[i-1],p,.33),mix2(l.p[i-1],p,.67),p]:[p]); P.forEach(([x,z],j) => { const i = ceil(j/3); for(const id of D.lots.near(x,z,w+1)){ if(o.has(id)) continue; const t = lot(id); if(ys&&ys(i)-t.y>6) continue; const c = cos(t.rot), s = sin(t.rot), a = x-t.x, b = z-t.z, u = max(0,abs(c*a-s*b)-t.w/2), v = max(0,abs(s*a+c*b)-t.d/2); if(hypot(u,v)<w) o.add(id); } }); return [...o]; }
 // After a road has changed: every plot looks for its road again. One that finds none keeps its building, but nobody gets there
