@@ -31,7 +31,7 @@ function partSums(a){ const o = {pop:0,jobs:0,empty:0,built:0,value:0,tax:0,nois
 // ── Once a month: good places are built up, bad ones that stand empty come down. Both need several months in a row, at limits that lie apart, so that nothing swings
 function renew(){
   if(free()&&S.opts.grow===false) return; const W_ = D.want, able = []; let gone_ = false; for(const l of S.lots.values()){ const b = l.b; if(!up(l)||l.hand||l.pin||!USES[l.use].lv) continue; const q = partOf(l.x,l.z), v = valueOf(l), lv = USES[l.use].lv, of = USES[l.use].of, top = min(q?.rules.low?2:10,lv[0]+rint((lv[1]-lv[0])*clamp((v-28)/40,0,1))); const full_ = isHome(l)?b.r>=room(l)*.9:b.n>=jobs(l)*.6;
-    if(v>=48-clamp(W_[of]?.n/(D.sum.pop+20)*40,0,12)&&b.v<top&&full_&&W_[of]?.n>2&&!shut(l)&&!q?.rules.keep) b.up = (b.up||0)+1; else delete b.up; if(b.up>=3) able.push(l); if(!b.r&&!b.n&&(v<26||b.bad.road)&&!q?.rules.keep) b.down = (b.down||0)+1; else delete b.down; if(b.down>=5){ empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; gone_ = true; } }
+    if(v>=48-clamp(W_[of]?.n/(D.sum.pop+20)*40,0,12)&&b.v<top&&full_&&(!b.biz||b.biz.good>=2)&&W_[of]?.n>2&&!shut(l)&&!q?.rules.keep) b.up = (b.up||0)+1; else delete b.up; if(b.up>=3) able.push(l); if(!b.r&&!b.n&&(v<26||b.bad.road)&&!q?.rules.keep) b.down = (b.down||0)+1; else delete b.down; if(b.down>=5){ empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; gone_ = true; } }
   let n = 1+floor(D.sum.built*.025); while(n-->0&&able.length){ const l = able.splice(floor(rand()*able.length),1)[0], v = l.b.v, moved = l.b.r; empty(l); S.waiting = (S.waiting||0)+moved; start(l,v+1+(rand()<.4?1:0)); D.homes = D.shops = null; gone_ = true; } if(gone_) startTraffic(true);
 }
 // ── Loans. Paid back in equal parts every month

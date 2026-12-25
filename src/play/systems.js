@@ -12,3 +12,5 @@ const GAINS = {}, onGain = (name,f) => (GAINS[name] ||= []).push(f), gain = (nam
 const BILLS = [];
 // What people feel, see more/wellbeing.js: (l,add,E) => add("m" for the mind or "h" for health,key,points,what was measured,unit). MOVES: (l,q,n) n people go from home l to home q, asked before they are counted there
 const FEELS = [], MOVES = [];
+// What makes a town ask for more or less of homes, shops, works, offices: (kind,T) => [[key of the text w_key,people or jobs],…]
+const WANTS = [];

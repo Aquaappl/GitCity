@@ -31,6 +31,7 @@ const NAMES_JA = {
 };
 // The buildings of today, in the order zh-Hans zh-Hant ko es fr de pt. Those of other times and places keep their English names there
 const NAMES_MORE = {
+  "Farm yard":["农场","農場","농장","Granja","Ferme","Bauernhof","Fazenda"],"Forestry yard":["林场","林場","임업장","Explotación forestal","Exploitation forestière","Forstbetrieb","Madeireira"],
   "house with a street gable": ["临街山墙住宅","臨街山牆住宅","박공지붕 단독주택","casa con hastial a la calle","maison à pignon sur rue","Haus mit Straßengiebel","casa com empena para a rua"],
   "L-shaped house": ["L 形住宅","L 形住宅","ㄱ자 주택","casa en L","maison en L","Winkelhaus","casa em L"],
   "bungalow with a veranda": ["带走廊的平房","帶走廊的平房","베란다가 있는 단층집","bungaló con porche","bungalow à véranda","Bungalow mit Veranda","bangalô com varanda"],

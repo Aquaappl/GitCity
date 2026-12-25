@@ -6,7 +6,7 @@ function inspect(o){ if(!o||o.mover!==shown_?.mover) chase = 0; if(!o?.mover) dr
 // What systems add: rows for the panel of a building (l) => [elements], something that is drawn again two times a second, buttons for the menu [text key, f]
 const INFO = [], DRAWN = [], ENTRIES = [];
 // The page: icons, style sheets, panels at the side (P.name), elements for the bar at the top, what to forget when a town is closed
-const ICONS = {}, LOOKS = [], SIDES = [], TOPS = [], CLOSED = [];
+const ICONS = {}, LOOKS = [], SIDES = [], TOPS = [], CLOSED = [], BOOK_PARTS = [];
 // Further parts of the panel about the residents: (m) => [elements], m from mood()
 const FOLK_PARTS = [], REMEDY = {}, SEEN_AS = {};   // REMEDY[cause]: the map or tool that helps, SEEN_AS[unit]: (v) => text
 // What is wrong with a building, and the tool that helps
@@ -28,6 +28,6 @@ function drawWhy(){ const w = D.want[asked], u = asked==="home"?"nPeople":"nJobs
 // The accounts: this month so far, the last one, and what a month brings as things are
 function drawBooks(){ const m = monthly(), last_ = S.books.at(-1), C = c => (c>=0?"+":"")+cash(c/100), H = (...a) => el("tr",{},...a.map((x,i) => el(i?"td":"th",{textContent:x}))); const keys = BOOKS.filter(k => m[k]||S.month[k]||last_?.[k]);
   P.books.replaceChildren(el("button",{className:"x",html:svg("no"),"aria-label":say("close"),on:() => { P.books.hidden = true; }}),el("h2",{textContent:say("accounts")}),el("table",{},H("",say("soFar"),say("lastMonth"),say("expected")),...keys.map(k => H(say("c_"+k),C(S.month[k]||0),last_?C(last_[k]||0):"–",m[k]!==undefined?C(m[k]):"–")),H(say("total"),C(S.money-S.month.open),last_?C(last_.close-last_.open):"–",C(sum(Object.values(m),x => x)))),row_(say("balance"),cash(S.money/100)),
-    ...["home","trade"].map(k => el("label",{className:"line"},el("span",{textContent:say("tax_"+k)}),el("input",{type:"range",min:0,max:20,value:S.tax[k],"aria-label":say("tax_"+k),oninput:e => { S.tax[k] = +e.target.value; e.target.nextSibling.textContent = S.tax[k]+"%"; drawHud(); }}),el("b",{textContent:S.tax[k]+"%"}))),...loanRows()); }
+    ...["home","trade"].map(k => el("label",{className:"line"},el("span",{textContent:say("tax_"+k)}),el("input",{type:"range",min:0,max:20,value:S.tax[k],"aria-label":say("tax_"+k),oninput:e => { S.tax[k] = +e.target.value; e.target.nextSibling.textContent = S.tax[k]+"%"; drawHud(); }}),el("b",{textContent:S.tax[k]+"%"}))),...BOOK_PARTS.flatMap(f => f()),...loanRows()); }
 function drawHud(){ const t = free()?0:sum(Object.values(monthly()),x => x); P.net.replaceChildren(...free()?[]:[`${t>=0?"+":""}${cash(t/100)}`,el("small",{textContent:say("aMonth")})]); P.net.className = t<0?"minus":"plus"; P.pop.textContent = nf(D.sum.pop); }
 function panels(){ if(performance.now()-panelAt<400) return; panelAt = performance.now(); drawHud(); drawAsks(); drawGuide(); drawAlerts(); for(const f of DRAWN) f(); if(shown_) drawInfo(); if(!P.books.hidden&&!P.books.contains(document.activeElement)) drawBooks(); }

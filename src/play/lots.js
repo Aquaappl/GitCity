@@ -32,7 +32,7 @@ const FLOORS_ = [0,2,3,5,8,12,17,23,30,38,46];
 const BIG = {N:.7,S:1,L:2.4,M:8};       // M: the size of a landmark
 // People and jobs in a finished building
 const roomFor = (use,size,v) => use==="low"?(v<2?4:6)-(size==="N"?1:0):use==="flats"?rint(FLOORS_[v]*4.2*BIG[size]):use==="towers"?rint(FLOORS_[v]*4.6*BIG[size]):use==="mixed"?rint(FLOORS_[v]*2.6*BIG[size]):use==="old"?rint((1.5+v*2)*BIG[size]):0;
-const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:0;
+const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:JOBS_[use]?rint(JOBS_[use]*(.6+.4*v)):0, JOBS_ = {}, PRICE_ = {};   // jobs of uses, and prices of buildings, that systems add
 
 const lot = id => S.lots.get(id);
 const corners = (l,m=0) => { const c = cos(l.rot), s = sin(l.rot), a = l.w/2+m, b = l.d/2+m; return [[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v]) => [l.x+c*u+s*v,l.z-s*u+c*v]); };

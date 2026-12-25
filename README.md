@@ -36,6 +36,8 @@ The game speaks the nine languages of the page. Buildings of other times and pla
 
 **Tasks** in the start menu are towns with a problem: one bridge for everybody, a quarter that was cut off, lorries among homes, a station to build, a village in debt, a blackout. Solve them, or just go on building.
 
+**Business:** shops live from the people near by, works from what comes in. Fields around a farm and trees around a forestry yard feed the town's own works; what is missing comes from far away, in lorries, and costs more. *Business and goods* in the menu shows where the goods go, what troubles the firms, and the tax for each kind. A firm at a loss for months gives up.
+
 **The town that is on the page can come along.** *Look what comes along* in the start menu makes a copy of it: land, roads, houses and most landmarks. It says beforehand what is left out, such as freeways and the railway. The copy knows nothing of your GitHub name or history, and the original stays as it is. For its first year the region supplies power and water.
 
 **Railway:** lay track, put stations beside straight pieces near a road, choose the stations of a line in order. Track crosses roads on level crossings with gates, or above them. Lead the track to the edge of the land and *Link to the region*: commuters and visitors then come and go by train.
