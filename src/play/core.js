@@ -19,8 +19,10 @@ const ROADS = {
   street:{hw:1.65,lanes:1,v:.4,r:4.5,cost:14,care:.2,side:.75,noise:1, kind:1,grade:.13},
   oneway:{hw:1.65,lanes:2,v:.45,r:4.5,cost:15,care:.22,side:.75,noise:1.1,kind:1,grade:.13,dir:1},
   rail:  {hw:1.75,lanes:0,v:0,  r:17, cost:30,care:.26,side:.3,noise:0, kind:4,grade:.045,rail:1},
-  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.5, side:.95,noise:2, kind:8,grade:.11}
+  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.5, side:.95,noise:2, kind:8,grade:.11,big:1}
 };
+// big: a main road, with lights at its junctions, zebra crossings and two rows of trees. More types stand in more/ways.js. Further marks: at: middle of each lane, rank: who gives way, bus: the lane at the kerb is for buses, bays: cars stand along both kerbs, trees: a row on both sides, median: trees in the middle
+const isBig = k => !!ROADS[k].big;
 const CLEAR = 2.7;                        // height between a road and the one it passes over
 
 const rint = v => Math.round(v), sum = (l,f) => l.reduce((n,x) => n+f(x),0);

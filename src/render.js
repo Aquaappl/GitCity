@@ -31,6 +31,10 @@ roadMat.onBeforeCompile = s => {
     if(kd==0.){rc=vec3(.31,.3,.285)*(.75+.35*nz);vec2 g=abs(fract(vQ*.9)-.5);rc*=1.-.14*smoothstep(.44,.5,max(g.x,g.y))*(1.-min(1.,fwidth(vQ.x)*4.));}
     else if(kd==1.){mk=ln(x,.035)*step(.5,fract(v/3.4))*in_;mk=max(mk,zb*step(.5,fract(x*1.35+.25))*step(ax,1.35)*.8);rc*=1.-.13*ln(ax-.8,.25);}
     else if(kd==8.){mk=max(ln(ax-.09,.045)*in_,ln(ax-1.55,.05)*step(.5,fract(v/3.4))*in_);mk=max(mk,zb*step(.5,fract(x*1.2+.25))*step(ax,2.9));rc*=1.-.12*max(ln(ax-.8,.22),ln(ax-2.3,.22));}
+    else if(kd==14.){mk=max(ln(x,.035)*step(.5,fract(v/3.4))*in_,ln(ax-1.62,.03)*step(3.2,e));rc=mix(rc,rc*vec3(1.12,1.1,1.08)*.94,step(1.64,ax)*step(3.2,e));mk=max(mk,step(1.64,ax)*step(3.2,e)*(1.-smoothstep(.012,.03+fwidth(v),abs(fract((v-3.4)/2.05+.5)-.5)*2.05))*.85);mk=max(mk,zb*step(.5,fract(x*1.35+.25))*step(ax,2.1)*.8);rc*=1.-.13*ln(ax-.8,.25);}
+    else if(kd==15.){rc=mix(vec3(.3,.265,.235),vec3(.36,.335,.3),nz);vec2 b=vec2(v*3.4+step(.5,fract(x*4.))*.5,x*8.);float f=1.-clamp(fwidth(b.y)*1.4-.2,0.,1.);rc*=1.+f*(.16*(nh(floor(b))-.5)-.22*max(step(fract(b.x),.07),step(fract(b.y),.1)));rc=mix(rc,vec3(.27,.27,.265)*(.9+.2*nz),step(abs(ax-1.15),.07));}
+    else if(kd==16.){float gr=1.-smoothstep(.6,.66,ax);mk=max(ln(ax-2.36,.05)*step(.5,fract(v/3.4))*in_,ln(ax-.82,.04)*in_);mk=max(mk,zb*step(.5,fract(x*1.2+.25))*step(ax,3.8));rc*=1.-.12*max(ln(ax-1.6,.22),ln(ax-3.1,.22));rc=mix(rc,mix(vec3(.33,.32,.3),uLand*(.75+.6*nz),1.-smoothstep(.5,.54,ax)),gr*in_);mk*=1.-gr;}
+    else if(kd==17.){mk=max(ln(ax-.09,.045)*in_,ln(ax-1.55,.06)*in_);mk=max(mk,zb*step(.5,fract(x*1.2+.25))*step(ax,2.9));rc=mix(rc,vec3(.23,.095,.075)*(.75+.5*nz),step(1.6,ax)*step(ax,2.95)*in_);rc*=1.-.12*max(ln(ax-.8,.22),ln(ax-2.3,.22));}
     else if(kd==2.){if(ax<.3)rc=vec3(.42);mk=max(ln(ax-5.05,.07),max(ln(ax-.55,.06),ln(ax-2.85,.06)*step(.55,fract(v/6.))));rc*=1.-.12*max(ln(ax-1.7,.3),ln(ax-4.,.3));}
     else if(kd==3.)mk=ln(ax-1.15,.055);
     else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
@@ -43,13 +47,13 @@ roadMat.onBeforeCompile = s => {
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);
     // Ploughed carriageways stay darker than verges, even at city scale.
     float snowCover=kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.);
-    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.){
-      float width_=kd==8.?3.15:kd==2.?5.5:kd==3.?1.35:kd==11.?2.75:1.65;
+    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.||kd==14.||kd==16.||kd==17.){
+      float width_=kd==8.||kd==17.?3.15:kd==14.?2.4:kd==16.?4.1:kd==2.?5.5:kd==3.?1.35:kd==11.?2.75:1.65;
       float verge=smoothstep(width_-.46,width_,ax);
       float cleared=kd==1.?.48:.22;
       snowCover=mix(cleared*snowCover,.72,verge);
       rc*=mix(vec3(1.),vec3(.63,.66,.69),verge);
-      if(kd==8.)mk=max(mk,ln(ax-2.88,.045)*in_);
+      if(kd==8.||kd==17.)mk=max(mk,ln(ax-2.88,.045)*in_);if(kd==16.)mk=max(mk,ln(ax-3.86,.045)*in_);
     }
     diffuseColor.rgb=mix(mix(rc*(1.-.42*uWet),lc,mk*(.45+.4*nn(vQ*5.))),vec3(.6,.64,.7),uSnow*snowCover);
     if(uNeon>.5&&kd!=4.&&kd!=6.){float edge=kd==0.?0.:kd==2.?ln(ax-5.1,.12):kd==8.?ln(ax-3.,.1):ln(ax-1.55,.08);neon=mix(vec3(.05,.75,1.),vec3(1.,.15,.6),step(kd,1.5)*.0+step(1.5,kd)*step(kd,2.5))*edge*(.25+uLit*1.8);}
