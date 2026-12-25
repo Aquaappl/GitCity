@@ -32,7 +32,7 @@ function leave1(c,l){ S.calls.splice(S.calls.indexOf(c),1); sendVan(c.k,l.id,c.b
 const note1 = (l,v) => { l.push(v); if(l.length>40) l.shift(); };
 // A van has arrived. Answers whether it was one
 function vanDone(c){
-  if(!isVan(c)) return false; if(c.home||!c.to){ if(c.load) event("fetched",c); return true; } const l = lot(c.to); if(!l?.b) return true; if(c.call){ const q = S.calls.find(q => q.id===c.call); if(q){ q.st = 2; q.at = S.tick; note1(S.care[q.k],rint((S.tick-q.t)/12)); event("came",q); } else sendVan(c.k,l.id,c.base,c.base,{home:1}); return true; }
+  if(!isVan(c)) return false; if(c.home||!c.to){ if(c.load) event("fetched",c); return true; } const l = lot(c.to); if(!l?.b) return true; if(!c.call&&c.k!=="waste"){ event("visit",c); return true; } if(c.call){ const q = S.calls.find(q => q.id===c.call); if(q){ q.st = 2; q.at = S.tick; note1(S.care[q.k],rint((S.tick-q.t)/12)); event("came",q); } else sendVan(c.k,l.id,c.base,c.base,{home:1}); return true; }
   const LOAD_1 = LOAD*gain("load",c); let load = c.load||0; for(const o of S.lots.values()) if(o.e===l.e&&up(o)&&o.b.g&&abs(o.s-l.s)<16){ const n = min(o.b.g,LOAD_1-load); o.b.g -= n; load += n; S.care.waste += n; if(!c.base) S.care.bill += n; if(o.b.g<filth(o)*2.4+4) delete o.b.bad.waste; if(load>=LOAD_1) break; } const next = load<LOAD_1*.92&&nextWaste(l.x,l.z,c.base&&lot(c.base)?.b?lot(c.base):null); if(next&&sendVan("waste",l.id,next.id,c.base,{load})) return true; sendVan("waste",l.id,c.base&&lot(c.base)?.b?c.base:0,c.base,{home:1,load}); return true;
 }
 // Once an hour: waste grows. Once a day: fires, illness, school places

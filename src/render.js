@@ -40,6 +40,8 @@ roadMat.onBeforeCompile = s => {
     else if(kd==2.){if(ax<.3)rc=vec3(.42);mk=max(ln(ax-5.05,.07),max(ln(ax-.55,.06),ln(ax-2.85,.06)*step(.55,fract(v/6.))));rc*=1.-.12*max(ln(ax-1.7,.3),ln(ax-4.,.3));}
     else if(kd==3.)mk=ln(ax-1.15,.055);
     else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
+    else if(kd==20.){mk=max(ln(x,.035)*step(.5,fract(v/3.4))*in_,ln(ax-1.62,.045)*step(.32,fract(v/1.7)));mk=max(mk,zb*step(.5,fract(x*1.35+.25))*step(ax,2.1)*.8);rc=mix(rc,vec3(.25,.105,.08)*(.75+.5*nz),step(1.66,ax)*step(ax,2.3)*in_);rc*=1.-.13*ln(ax-.8,.25);}
+    else if(kd==21.){rc=vec3(.25,.108,.082)*(.75+.5*nz);mk=ln(x,.02)*step(.5,fract(v/1.6))*.8;}
     else if(kd==18.)rc=vec3(.3,.29,.275)*(.8+.35*nz)*(1.-.22*step(.95,fract(v/2.6)));
     else if(kd==19.)rc=vec3(.27,.275,.285);
     else if(kd==4.)rc=vec3(.44,.435,.42)*(.72+.4*nz);
@@ -56,8 +58,8 @@ roadMat.onBeforeCompile = s => {
           vec2 dp=vec2(ax-hw+.1,(fract(v/7.5)-.5)*7.5);rc=mix(rc,vec3(.02)+.09*step(.5,fract(dp.y*24.)),nq*step(abs(dp.x),.07)*step(abs(dp.y),.13));rc*=1.-.2*nq*step(hw-.22,ax);}}}
     // Ploughed carriageways stay darker than verges, even at city scale.
     float snowCover=kd==0.||kd==10.?.9:clamp(.62-.5*max(ln(ax-.8,.42),ln(ax-2.3,.42)*step(1.5,kd))+.35*(nn(vec2(x*2.,v*.25))-.5),0.,1.);
-    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.||kd==14.||kd==16.||kd==17.){
-      float width_=kd==8.||kd==17.?3.15:kd==14.?2.4:kd==16.?4.1:kd==2.?5.5:kd==3.?1.35:kd==11.?2.75:1.65;
+    if(kd==1.||kd==8.||kd==2.||kd==3.||kd==7.||kd==11.||kd==14.||kd==16.||kd==17.||kd==20.){
+      float width_=kd==20.?2.3:kd==8.||kd==17.?3.15:kd==14.?2.4:kd==16.?4.1:kd==2.?5.5:kd==3.?1.35:kd==11.?2.75:1.65;
       float verge=smoothstep(width_-.46,width_,ax);
       float cleared=kd==1.?.48:.22;
       snowCover=mix(cleared*snowCover,.72,verge);

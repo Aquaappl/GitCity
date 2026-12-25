@@ -2,7 +2,7 @@
 // They keep to the pavements and footpaths, cross at junctions when it is safe, and cars give way to those who have waited.
 // Saved of a walker: {id,r: route of edges,i,s: place on it,q: side in the direction of walking,from,to,n,k,t,legs: the way round a junction [[x,z,x,z,arm or 0],...],j: which one,f: way done on it,w: ticks waited}
 const PACE = .088, FAR = 95;
-const paceOf = c => PACE*(.88+.24*hash(c.id,73));
+const paceOf = c => (c.bike?PACE*3.1:PACE)*(.88+.24*hash(c.id,73));
 const footSide = e => ROADS[e.k].lanes?e.hw+ROADS[e.k].side*.55:e.hw*.45;
 function footAt(r,s,q,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); if(!f){ o[2] = -o[2]; o[3] = -o[3]; } const w = footSide(e)*q; o[0] -= o[3]*w; o[1] += o[2]*w; o[4] += ROADS[e.k].lanes?KERB_:.12; return o; }
 const KERB_ = .17;
