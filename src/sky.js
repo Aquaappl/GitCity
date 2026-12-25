@@ -24,7 +24,7 @@ const skyMat = env => new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:f
   void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.62,y),.62));float s=max(dot(v,sunD),0.);
     c+=sunC*(pow(s,1800.)*18.*(1.-env)+(pow(s,60.)*.35+pow(s,7.)*.16)*air)*(1.-cover*.95)*step(-.08,sunD.y);
     c+=vec3(.8,.88,1.)*(smoothstep(.99965,.9998,dot(v,moonD))*1.6+pow(max(dot(v,moonD),0.),220.)*.12)*star*(1.-cover)*air;
-    vec2 g=v.xz/(abs(v.y)+.12)*60.;float sr=h(floor(g));c+=step(.9965,sr)*star*(1.-cover)*smoothstep(.03,.3,v.y)*(.4+.6*h(floor(g)+3.))*(1.-env);
+    vec3 g=floor(v*130.)+.5;vec2 gi=g.xy+g.z*vec2(37.,17.);float sr=h(gi+91.);c+=step(.991,sr)*smoothstep(.0019,.0005,distance(v,normalize(g)))*star*(1.-cover)*smoothstep(.03,.3,v.y)*(.35+1.1*h(gi+3.))*(1.-env);
     if(air>.5){vec2 p=v.xz/(y+.14)*1.15+uTime*vec2(.008,.004);float f=fb(p),k=smoothstep(.60-cover*.5,.80-cover*.38,f)*smoothstep(.0,.13,v.y);
       float lit=clamp((f-fb(p+normalize(sunD.xz+1e-3)*.12))*5.+.55,0.,1.);vec3 dk=mix(hor*.78+top*.12,hor*.34,cover*f),br=mix(hor*1.15,vec3(1.),.35*smoothstep(.06,.45,dot(hor,vec3(.33))))*(.55+dot(hor,vec3(.45)))+sunC*.22*(1.-cover);c=mix(c,mix(dk,br,lit*(1.-cover*.72)),k*(.82+.16*cover));c+=fl*vec3(.35,.4,.55)*(.4+k);}
     if(aur>.01){float a=0.;for(int i=0;i<3;i++){float fi=float(i);vec2 q=v.xz/(y+.25);float w=sin(q.x*2.+uTime*.12+fi*2.)*.5+n(q*1.5+uTime*.05+fi)*.9;a+=exp(-abs(q.y+w+fi*.5-1.)*5.)*(.6+.4*sin(q.x*30.+uTime*2.));}c+=aur*a*smoothstep(.05,.3,y)*mix(vec3(.1,.95,.45),vec3(.6,.2,.9),y);}
