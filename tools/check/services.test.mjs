@@ -31,3 +31,7 @@ test("saved and opened, extensions stay with their station; a file that lies abo
   G("base()"); const id = G("put('hospital')"); G(`addAnnex(${id},"Ward block"); addAnnex(${id},"Health centre"); setFund("fire",130)`); run(DAY); const t = G("packed()"); G(`unpack(verify(${t}).d)`); assert.equal(G("packed()"), t); assert.equal(G(`annexes(${id}).length`), 2);
   for(const [w, n] of [["d.lots.find(l => l.of).of = 999999", 1], ["d.lots.find(l => l.of).b.k = 'hospital'", 1], ["d.x.services.fund.aid = 'much'", 2], ["d.x.services = 3", 2], [`d.lots.find(l => l.id===${id}).b.part = {}`, 2]]){ assert.ok(G(`(() => { const d = ${t}; ${w}; const r = verify(d); if(!r.ok) return false; unpack(r.d); for(let i=0;i<400;i++) tick(); return true; })()`), w); assert.equal(G(`annexes(${id}).length`), n, w); }
 });
+test("a budget set, a moment passes, taken back: the budget is the old one, and nothing else moved", () => {
+  G("newTown({seed:1}); past = []"); assert.equal(G('fund("aid")'), 100); assert.ok(J('order(() => setFund("aid",55))').ok); run(1); assert.equal(G('fund("aid")'), 55); const m = G("S.money"); G('its("services").sold += 7'); assert.ok(J("undo()").ok); assert.equal(G('fund("aid")'), 100); assert.equal(G("S.money"), m); assert.equal(G("S.x.services.sold"), 7);
+  G('order(() => setFund("fire",120)); tick(); order(() => setFund("aid",80)); tick(); undo()'); assert.deepEqual(J('[fund("fire"),fund("aid")]'), [120, 100]); G("undo()"); assert.equal(G('fund("fire")'), 100); const t = J("verify(pack()).ok"); assert.equal(t, true);
+});
