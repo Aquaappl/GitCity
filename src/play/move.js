@@ -21,7 +21,7 @@ function laneAt(r,l,s,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); 
 function turnOf(r,l,r2,l2){
   const key = r+","+l+","+r2+","+l2; let t = D.turns.get(key); if(t) return t; const e = edge(abs(r)), n = endOf(r), a = laneAt(r,l,e.len-backOf(e,n),[]), b = laneAt(r2,l2,backOf(edge(abs(r2)),n),[]), back = r===-r2, d = hypot(b[0]-a[0],b[1]-a[1]), k = back?max(1.6,(joint(n).list.length<2?bulb(joint(n).list[0]):1.6)*1.25):d*.39, P = [];
   for(let i=0;i<=8;i++){ const t = i/8, u = 1-t, f = [u*u*u,3*u*u*t,3*u*t*t,t*t*t]; P.push([0,1].map(j => f[0]*a[j]+f[1]*(a[j]+a[j+2]*k)+f[2]*(b[j]-b[j+2]*k)+f[3]*b[j])); } const L = [0]; for(let i=1;i<9;i++) L.push(L[i-1]+hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-  const bend = angleOf([a[2],a[3]],[b[2],b[3]]); t = {key,n,p:P,L,len:max(L[8],.02),y0:a[4],y1:b[4],bend,v:bend<.35?1:bend<1.9?.3:.18,side:sign_((a[2]*b[3]-a[3]*b[2])*S.side),back}; D.turns.set(key,t); return t;   // side: 1 towards the kerb, -1 across the other lanes
+  const bend = angleOf([a[2],a[3]],[b[2],b[3]]); t = {key,n,p:P,L,len:max(L[8],.02),y0:a[4],y1:b[4],bend,v:bend<.35?1:bend<1.9?.4:.24,side:sign_((a[2]*b[3]-a[3]*b[2])*S.side),back}; D.turns.set(key,t); return t;   // side: 1 towards the kerb, -1 across the other lanes
 }
 const sign_ = v => v>.15?1:v<-.15?-1:0;
 // Whether two ways through a junction come too close, and how far along the first one that lasts
@@ -103,7 +103,9 @@ const eldest = (id,J) => { let o = null; for(const a of J.list){ const e = edge(
 function ask_(c){                           // whether the first car at a line may go
   const r = c.r[c.i], r2 = c.r[c.i+1], id = endOf(r), n = node(id), e = abs(r), kind = control(n), J = joint(id); if(J.list.length>2&&kind==="light"){ const g = greenFor(id,e)||siren(c)||c.w>25&&turnOf(r,c.l,r2,0).side>0&&!turnOf(r,c.l,r2,0).back; if(!g) return false; } if(J.list.length>2&&kind==="stop"&&!isMain(n,e)&&!siren(c)&&c.w<16) return false;   // round the kerb also at red, giving way to everybody
   const want = pickLane(c,c.i+1,lanesOf(edge(abs(r2)))); let out = -1; for(const l of lanesOf(edge(abs(r2)))>1?ROADS[edge(abs(r2)).k].bus&&c.k!=="bus"&&!siren(c)?[want]:[want,1-want]:[0]) if(roomOn(r2,l)>=long(c)+GAP){ out = l; break; } if(out<0) return false;
-  const t = turnOf(r,c.l,r2,out), inside = D.inside.get(id); if(D.walkers?.get(id)&&blockedByWalkers(id,e,abs(r2))) return false; if(inside) for(const o of inside){ if(o.r[o.i]===r&&o.l===c.l) continue; const m = turnOf(o.r[o.i],o.l,o.r[o.i+1],o.out), z = meet(m,t); if(z>=0&&(o.u<0||o.u-long(o)/2<z+.2)) return false; }
+  let t = turnOf(r,c.l,r2,out); const inside = D.inside.get(id), hit = t => { if(inside) for(const o of inside){ if(o.r[o.i]===r&&o.l===c.l) continue; const m = turnOf(o.r[o.i],o.l,o.r[o.i+1],o.out), z = meet(m,t); if(z>=0&&(o.u<0||o.u-long(o)/2<z+.2)) return true; } return false; }; if(D.walkers?.get(id)&&blockedByWalkers(id,e,abs(r2))) return false;
+  // Somebody is on the lane it would like: the other lane of the same road will do, rather than to hold up everybody behind
+  if(hit(t)){ if(lanesOf(edge(abs(r2)))<2||ROADS[edge(abs(r2)).k].bus||roomOn(r2,1-out)<long(c)+GAP) return false; t = turnOf(r,c.l,r2,1-out); if(hit(t)) return false; out = 1-out; }
   // Where a full road lets in one car at a time, those who come from the other sides would take every gap for ever. Whoever has waited longest here, and very long, gives way to nobody, and the gap is kept for it
   const first = J.list.length>2?eldest(id,J):null; if(first&&first!==c&&!siren(c)&&first.w>c.w+500&&first.r[first.i+1]===r2) return false;
   // Give way to those who rank higher and want the same ground: main road before side road, straight on before turning, then whoever has waited longer
@@ -122,14 +124,14 @@ const rankOf = (c,t,kind) => (kind==="light"?0:node(t.n).main?isMain(node(t.n),a
 function driveCars(){
   if(!S.cars.size) return; if(S.tick%30===7) openRings(); const now = S.move.now; for(const c of S.cars.values()){
     if(c.u>=0){ const t = turnOf(c.r[c.i],c.l,c.r[c.i+1],c.out), r2 = c.r[c.i+1], L = D.lanes.get(laneKey(r2,c.out)), b = L?.at(-1), s0 = backOf(edge(abs(r2)),startOf(r2)); let lim = b?b.s-long(b)/2-long(c)/2-GAP*.6-s0+t.len-c.u:1e9; for(const o of D.inside.get(t.n)) if(o!==c&&o.u>c.u&&o.r[o.i]===c.r[c.i]&&o.r[o.i+1]===r2&&o.l===c.l) lim = min(lim,o.u-long(o)/2-long(c)/2-GAP*.6-c.u);
-      const v = min(topSpeed(edge(abs(r2)))*1,t.v*(1),c.v+.016,max(0,lim*.5)); c.v = max(0,v); c.u += c.v; now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
+      const v = min(topSpeed(edge(abs(r2)))*1,t.v*(1),c.v+.024,max(0,lim*.5)); c.v = max(0,v); c.u += c.v; now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
       if(c.u>=t.len){ hold(c,-1); D.inside.get(t.n).delete(c); passed(c); c.i++; c.s = s0+c.u-t.len; c.l = c.out; c.u = -1; c.go = 0; c.w = 0; c.at = S.tick; if(!L) D.lanes.set(laneKey(r2,c.l),[c]); else L.push(c); } continue; }
     const r = c.r[c.i], e = edge(abs(r)), L = D.lanes.get(laneKey(r,c.l)), k = L.indexOf(c), f = L[k-1], half = long(c)/2; if(c.p>0){ c.p--; c.v = 0; continue; } if(c.p<0){ if(++c.p===0) arrive(c); continue; }
     if(c.dw>0){ c.v = 0; if(--c.dw===0&&!nextLeg(c)){ D.lanes.get(laneKey(r,c.l)).splice(k,1); S.cars.delete(c.id); S.move.now.lost += c.load.length; } continue; }
     const last_ = c.i===c.r.length-1, to = target_(c)&&(c.k!=="bus"||last_)&&target_(c); let stop = 1e9; if(to&&to.e===e.id) stop = (r>0?to.s:e.len-to.s); else if(last_) stop = c.to||c.stop?e.len*.5:e.len-1; let lim = stop-c.s, line = 1e9; if(f) lim = min(lim,f.s-long(f)/2-half-GAP-c.s);
     if(!last_&&!(to&&to.e===e.id)){ line = lineAt(r)-half-c.s; if(!c.go&&(!f||f.go)&&line<LOOK&&ask_(c)){     // the next one follows as soon as the first has its way
        c.go = 1; hold(c,1); const id = endOf(r); let I = D.inside.get(id); if(!I) D.inside.set(id,I = new Set()); I.add(c); } if(!c.go) lim = min(lim,max(line,0)); } lim = min(lim,barrier(r,c.s+half,long(c),f?f.s-long(f)/2:c.go?1e9:lineAt(r),f?f.v<.06:!c.go));
-    const top = (c.k==="plough"?freeSpeed(e):topSpeed(e))*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.016,lim<=0?0:Math.sqrt(2*.016*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
+    const top = (c.k==="plough"?freeSpeed(e):topSpeed(e))*(siren(c)?1.25:.93+.14*hash(c.id,71)), v = min(top,c.v+.024,lim<=0?0:Math.sqrt(2*.024*lim)+.004); c.v = max(0,v); c.s += min(c.v,max(0,lim)); now.ran += c.v; if(c.v<.02){ c.w++; now.stood++; }
     if(stop-c.s<.12){ if(c.k==="bus"&&c.stop){ passed(c); c.at = S.tick; c.v = 0; atStop(c); c.dw = 34+min(40,c.load.length*2); } else if(!c.to) { D.lanes.get(laneKey(r,c.l)).splice(k,1); finish(c); } else { c.p = -PULL; c.v = 0; } continue; }
     if(c.go&&c.s>=e.len-backOf(e,endOf(r))){ c.u = c.s-(e.len-backOf(e,endOf(r))); L.splice(k,1); continue; }
     if(c.w>=200&&c.w%200===0) reroute(c); }
