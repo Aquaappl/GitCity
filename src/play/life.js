@@ -11,6 +11,8 @@ const TRUCK = ["#d8d6cf","#4d6f8b","#8d4a36","#5d6d52","#b98f3c","#2f3f4c"].map(
 function flash(k,x,y,z,r,q,lights){ const L = vanLight[k]; if(!L) return; const on_ = U.uTime.value*2.6%1<.5; for(const s of [-1,1]){ const w = q(.22*s,L[0]); lights.put(w[0],y+L[1],w[1],r,.17,.08,.11,(s>0)===on_?[.4,1.1,4.5]:[.05,.08,.3]); } }
 // The speck is a car far away
 function openLife(){ const g = V.moving = new THREE.Group(); V.root.add(g); V.cars = Object.fromEntries(Object.keys(FLEET).map(k => [k,new Inst(g,fleetGeo(k).clone(),V.wheelMat ||= wheelMat(),/^lorry|^bus/.test(k)?500:/waste|fire|aid/.test(k)?90:900)])); V.cars.speck = new Inst(g,carGeo(false),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4}),2600); V.bits = new Inst(g,unitBox(),wallMat,9000,true); V.beams = new Inst(g,quad(),poolMat,3000,false,false); V.folk = new Folk(g,3600); V.train = new Inst(g,unitBox(),wallMat,600,true); V.lamps_ = new Inst(g,unitBox(),new THREE.MeshBasicMaterial(),900,false,false); }
+// What systems draw among the moving things: (part of a tick,box)
+const LIVELY = [];
 function drawLife(f){
   const {cars,bits,beams,lamps_,folk} = V, night = U.uLit.value>.05; folk.clear(); for(const k in cars) cars[k].n = 0; bits.n = beams.n = lamps_.n = 0; const o = POSE, box = (x,y,z,r,a,h,b,c) => bits.put(x,y,z,r,a,h,b,c,.3,0);
   for(const c of S.cars.values()){ carPose(c,f,o); const [x,z,dx,dz,y0] = o, r = atan2(dx,dz), y = y0+TOP+.02, q = (l,d) => [x+dz*l+dx*d,z-dx*l+dz*d];
@@ -25,21 +27,17 @@ function drawLife(f){
   // Traffic lights: a post on the kerb before every line, for the cars; a small one for people beside it
   for(const id of D.lights||[]){ const n = node(id); if(hypot(n.x-cx,n.z-cz)>240) continue; for(const a of joint(id).list){ const e = edge(a.e), r = e.b===id?a.e:-a.e; if(e.k==="oneway"&&!may(e,sign_(r))) continue; laneAt(r,0,lineAt(r)+.3,o); on(e,r>0?lineAt(r)+.3:e.len-lineAt(r)-.3,o); if(r<0){ o[2] = -o[2]; o[3] = -o[3]; } const w = (e.hw+.22)*S.side, x = o[0]-o[3]*w, z = o[1]+o[2]*w, y = o[4]+KERB, t = atan2(-o[2],-o[3]), [i,since] = n.lit||[0,0], mine = phases(id).get(a.e)===i%phases(id).n, go = mine&&S.tick-since>=AMBER;
     box(x,y,z,t,.08,2.3,.08,lin("#3f474b")); box(x-o[2]*.02,y+1.62,z-o[3]*.02,t,.26,.72,.2,lin("#20262a")); const k = go?0:2; lamps_.put(x-o[2]*.13,y+1.68+k*.21,z-o[3]*.13,t,.15,.15,.04,go?[.1,1.9,1.2]:[2.4,.18,.1]); } }
-  drawTrains(f,box,lamps_,beams,night);
+  drawTrains(f,box,lamps_,beams,night); for(const d of LIVELY) d(f,box);
   for(const l of [...Object.values(cars),bits,beams,lamps_,folk]) l.done();
 }
 // ── Street furniture of a block: lamps, trees, lines where cars wait
 const LAMP = 2.6, ARM = .75;
-// Cars that stand along both kerbs of a street with bays. bayTaken(e,number,side) says where one stands
-const BAY = 2.05; let bayTaken = (e,k,q) => hash(e.id*37+k*5+q,86)<.55;
-function parkedCars(g,mine){ const L = {}; for(const e of S.edges.values()){ if(!ROADS[e.k].bays) continue; const c = e.p[e.p.length>>1]; if(!mine(c[0],c[1])) continue; const a = backOf(e,e.a)+3.4, b = e.len-backOf(e,e.b)-3.4; for(let k=0;a+(k+.5)*BAY<b;k++) for(const q of [-1,1]){ if(!bayTaken(e,k,q)) continue; const s = a+(k+.5)*BAY, near_ = [...S.stops.values()].some(t => t.e===e.id&&abs(t.s-s)<2.4); if(near_) continue; const o = on(e,s), id = e.id*97+k*7+q, w = e.hw-.42, d = q*S.side; (L[kindOf(id)] ||= []).push([o[0]-o[3]*w*d,o[4]+TOP,o[1]+o[2]*w*d,atan2(o[2]*q,o[3]*q),1,1,1,paintOf(id)]); } }
-  for(const k in L){ const I = new Inst(g,fleetGeo(k).clone(),V.wheelMat ||= wheelMat(),L[k].length); for(const p of L[k]) I.put(...p); I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; } }
 function furnish(g,i,j){
   const lamps = [], trees = [], lines = [], mine = (x,z) => blockOf(x)===i&&blockOf(z)===j; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(!mine(c[0],c[1])) continue; const R = ROADS[e.k], a = backOf(e,e.a)+3, b = e.len-backOf(e,e.b)-3; if(R.rail) continue; if(!R.lanes){ for(let s=5,k=0;s<e.len-3;s+=11,k++){ const o = on(e,s), q = k%2?1:-1, w = e.hw+.25; lamps.push([o[0]-o[3]*w*q,o[4],o[1]+o[2]*w*q,atan2(o[3]*q,-o[2]*q),.72]); } continue; }
     const gap = isBig(e.k)?13:16, n = floor((b-a)/gap); for(let k=0;k<=n&&b>a;k++) for(const q of isBig(e.k)?[-1,1]:[k%2?1:-1]){ const o = on(e,n?lerp(a+1,b-1,k/n):(a+b)/2), w = e.hw+.2; lamps.push([o[0]-o[3]*w*q,o[4]+KERB,o[1]+o[2]*w*q,atan2(o[3]*q,-o[2]*q),1]); }
     if((isBig(e.k)||R.trees)&&!e.lock) for(let s=a+3,k=0;s<b-2;s+=R.trees&&!R.big?5.2:6.5,k++) for(const q of R.median?[-1,0,1]:[-1,1]){ const o = on(e,s); if(isWet(o[0],o[1])||o[4]-height(o[0],o[1])>1.5) continue; const w = q?e.hw+R.side*.62:0; trees.push([o[0]-o[3]*w*q,o[4]+KERB,o[1]+o[2]*w*q,e.id*31+k*2+q]); }
     for(const r of [e.id,-e.id]){ const id = endOf(r); if(!crowded(id)||!may(e,sign_(r))) continue; const s = lineAt(r)+.12, o = on(e,r>0?s:e.len-s), one = e.k==="oneway", w = one?0:e.hw/2*S.side*(r>0?1:-1); lines.push([o[0]-o[3]*w,o[4]+TOP+.004,o[1]+o[2]*w,atan2(o[2],o[3]),one?e.hw*2-.2:e.hw-.14,.012,.16]); } }
-  parkedCars(g,mine); lamps.push(...dressRail(g,i,j)); if(lines.length){ const I = new Inst(g,unitBox(),wallMat,lines.length,true,false); for(const l of lines) I.put(...l,lin("#c9c8c0")); I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; }
+  lamps.push(...dressRail(g,i,j)); if(lines.length){ const I = new Inst(g,unitBox(),wallMat,lines.length,true,false); for(const l of lines) I.put(...l,lin("#c9c8c0")); I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; }
   if(lamps.length){ const I = new Inst(g,lampGeo(LAMP,ARM),propMat,lamps.length,false,true), Q = new Inst(g,quad(),poolMat,lamps.length,false,false), P_ = [], lc = lin(V.C.lamp).map((v,k) => v*[1,.85,.75][k]); for(const [x,y,z,r,k] of lamps){ I.put(x,y,z,r,k,k,k,[1,1,1]); const bx = x+sin(r)*ARM*k, bz = z+cos(r)*ARM*k; Q.put(bx,y+.03,bz,0,9*k,1,9*k,lc); P_.push(bx,y+LAMP*k-.08,bz); } I.done(); Q.done(); for(const q of [I,Q]){ q.m.computeBoundingSphere(); q.m.frustumCulled = true; } const bg = new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.Float32BufferAttribute(P_,3)); g.add(new THREE.Points(bg,bulbMat)); }
   if(trees.length){ const I = new Inst(g,LIST.lotTrees[0](),treeMat,trees.length); for(const [x,y,z,k] of trees){ const s = .74+hash(k,5)*.3; I.put(x,y-.05,z,hash(k,6)*6,s,s*1.1,s,LEAF[abs(k)%5]); } I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; }
 }
