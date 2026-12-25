@@ -13,14 +13,18 @@ const part = (a,c,b,t0,t1) => c?{a:bezAt(a,c,b,t0),b:bezAt(a,c,b,t1),c:mix2(mix2
 const tightest = l => { let r = 1e9; for(let i=1;i<l.p.length-1;i++){ const [a,b,c] = [l.p[i-1],l.p[i],l.p[i+1]], x1 = b[0]-a[0], z1 = b[1]-a[1], x2 = c[0]-b[0], z2 = c[1]-b[1], d = abs(atan2(x1*z2-z1*x2,x1*x2+z1*z2)); if(d>1e-4) r = min(r,hypot(x2,z2)/d); } return r; };
 const valueAt = (h,f) => { const u = clamp(f,0,1)*(h.length-1), i = min(floor(u),h.length-2); return h.length<2?h[0]:lerp(h[i],h[i+1],u-i); };
 
+// How deep below the ground a road has to be for the ground to close above it, in units: a tunnel. Less is a cutting
+const COVER = 3.02, buriedAt = (x,z,y) => height(x,z)-y>COVER, inTunnel = (e,s) => { const o = on(e,s); return buriedAt(o[0],o[1],o[4]); };
 // Heights along a road from ya to yb: it follows the ground, keeps above water and never gets steeper than its type allows, if that is possible
-function profile(l,ya,yb,k,lift=[0,0]){
+function profile(l,ya,yb,k,lift=[0,0],even=false){
   const n = max(1,Math.round(l.len/4)), d = l.len/n, gm = ROADS[k].grade*.96, at = i => l.p[min(l.p.length-1,Math.round(i/n*(l.p.length-1)))], G = [], wet = []; for(let i=0;i<=n;i++){ const [x,z] = at(i); G.push(height(x,z)); wet.push(isWet(x,z)); }
-  let h = G.map((g,i) => { let s = 0, c = 0; for(let j=-2;j<=2;j++) if(G[i+j]!==undefined&&!wet[i+j]){ s += G[i+j]; c++; } return (wet[i]?1.5:c?s/c:g)+lerp(lift[0],lift[1],i/n); }); h[0] = ya; h[n] = yb;
+  let h = G.map((g,i) => { let s = 0, c = 0; for(let j=-2;j<=2;j++) if(G[i+j]!==undefined&&!wet[i+j]){ s += G[i+j]; c++; } const up_ = lerp(lift[0],lift[1],i/n); return (wet[i]?up_<-1.2?g:1.5:c?s/c:g)+up_; }); if(even) h = h.map((_,i) => lerp(ya,yb,i/n)); h[0] = ya; h[n] = yb;
   for(let q=0;q<3;q++) h = h.map((v,i) => i&&i<n?(h[i-1]+2*v+h[i+1])/4:v);
   for(let q=0;q<2;q++){ for(let i=1;i<n;i++) h[i] = clamp(h[i],h[i-1]-gm*d,h[i-1]+gm*d); for(let i=n-1;i>0;i--) h[i] = clamp(h[i],h[i+1]-gm*d,h[i+1]+gm*d); }
-  let grade = 0, deep = 0, over = 0, move = 0; for(let i=0;i<=n;i++){ if(i) grade = max(grade,abs(h[i]-h[i-1])/d); const v = h[i]-G[i]; if(!wet[i]) deep = max(deep,-v); if(wet[i]||v>1.6) over += d; else move += abs(v)*d; }
-  return {h:h.map(v => rint(v*100)/100),grade,deep,over:min(over,l.len),move,wet:wet.some(Boolean)};
+  // Below a river: deep enough under the bed, and the way down to there starts early
+  if(min(...lift)<-1.2&&wet.some(Boolean)){ const top = G.map((g,i) => wet[i]&&lerp(lift[0],lift[1],i/n)<-1.2?g-COVER-.2:1e9); for(let i=1;i<=n;i++) top[i] = min(top[i],top[i-1]+gm*d); for(let i=n;i--;) top[i] = min(top[i],top[i+1]+gm*d); for(let i=1;i<n;i++) h[i] = min(h[i],top[i]); for(let i=1;i<n;i++) h[i] = max(h[i],h[0]-gm*d*i,h[n]-gm*d*(n-i)); }
+  let grade = 0, deep = 0, over = 0, move = 0, under = 0, soak = false; for(let i=0;i<=n;i++){ if(i) grade = max(grade,abs(h[i]-h[i-1])/d); const v = h[i]-G[i]; if(!wet[i]) deep = max(deep,-v); if(v<-COVER) under += d; else if(wet[i]&&v<-.6&&i&&i<n) soak = true; else if(wet[i]||v>1.6) over += d; else move += abs(v)*d; }
+  return {h:h.map(v => rint(v*100)/100),grade,deep,under:min(under,l.len),soak,over:min(over,l.len),move,wet:wet.some(Boolean)};
 }
 
 function addNode(x,z,y){ const n = {id:newId(),x:rint(x*100)/100,z:rint(z*100)/100,y:rint(y*100)/100}; S.nodes.set(n.id,n); D.arms.set(n.id,[]); return n; }
@@ -40,9 +44,10 @@ function on(e,s,o=[]){ const L = e.L, n = L.length-1; s = clamp(s,0,e.len); cons
 function nearest(e,x,z){ let d = 1e9, s = 0; for(let i=1;i<e.p.length;i++){ const [a,b] = e.p[i-1], [c,q] = e.p[i], u = c-a, v = q-b, t = clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1), g = hypot(x-a-u*t,z-b-v*t); if(g<d){ d = g; s = lerp(e.L[i-1],e.L[i],t); } } return {s,d}; }
 const LOOSE = 5;                          // the end of a road is easier to hit: two ends side by side are never meant
 // What a pointer at (x,z) means: a junction, a place on a road, or open ground
-function snap(x,z,r=4,rail){
-  let best = null, d = r; for(const n of nodesNear(x,z,max(r,LOOSE))){ if(railNode(n.id)!==!!rail) continue; const q = hypot(n.x-x,n.z-z)*(arms(n.id).length<2&&!n.lock?min(1,r/LOOSE):1); if(q<d){ d = q; best = {n:n.id,x:n.x,z:n.z}; } } if(best) return best;
-  for(const id of D.roads.near(x,z,r)){ const e = edge(id), q = nearest(e,x,z); if(isRail(e)===!!rail&&q.d-e.hw<d&&!e.lock){ d = max(0,q.d-e.hw); const o = on(e,q.s), m = q.s<5?node(e.a):q.s>e.len-5?node(e.b):null; best = m?{n:m.id,x:m.x,z:m.z}:{e:id,s:q.s,x:o[0],z:o[1]}; } }
+// want: only places at about this height, for a road on piers or below the ground. Without it the ground itself is meant, and what lies in a tunnel is left out
+function snap(x,z,r=4,rail,want){ const level = y => want===undefined?!buriedAt(x,z,y):abs(y-want)<FLAT+.4;
+  let best = null, d = r; for(const n of nodesNear(x,z,max(r,LOOSE))){ if(railNode(n.id)!==!!rail||!level(n.y)) continue; const q = hypot(n.x-x,n.z-z)*(arms(n.id).length<2&&!n.lock?min(1,r/LOOSE):1); if(q<d){ d = q; best = {n:n.id,x:n.x,z:n.z}; } } if(best) return best;
+  for(const id of D.roads.near(x,z,r)){ const e = edge(id), q = nearest(e,x,z); if(isRail(e)===!!rail&&q.d-e.hw<d&&!e.lock&&level(on(e,q.s)[4])){ d = max(0,q.d-e.hw); const o = on(e,q.s), m = q.s<5?node(e.a):q.s>e.len-5?node(e.b):null; best = m?{n:m.id,x:m.x,z:m.z}:{e:id,s:q.s,x:o[0],z:o[1]}; } }
   return best||{x,z};
 }
 const nodesNear = (x,z,r) => { const o = new Set(); for(const id of D.roads.near(x,z,r)){ const e = edge(id); for(const k of [e.a,e.b]){ const n = node(k); if(hypot(n.x-x,n.z-z)<=r) o.add(n); } } return o; };
@@ -70,15 +75,15 @@ const backOf = (e,id) => { const J = joint(id), a = J.list.find(a => a.e===e.id)
 function anchor(q,lift){
   if(q.n!==undefined){ const n = node(q.n); return n&&{n:n.id,x:n.x,z:n.z,y:n.y}; }
   if(q.e!==undefined){ const e = edge(q.e); if(!e) return null; const s = clamp(q.s,0,e.len), o = on(e,s); return e.lock?null:s<5?anchor({n:e.a}):s>e.len-5?anchor({n:e.b}):{e:e.id,s,x:o[0],z:o[1],y:o[4]}; }
-  return {x:q.x,z:q.z,y:max(height(q.x,q.z),-.2)+lift,free:true};
+  return {x:q.x,z:q.z,y:(lift<-1.2?height(q.x,q.z):max(height(q.x,q.z),-.2))+lift,free:true};
 }
 function planRoad(q){
-  const R = ROADS[q.k], lift = q.lift||[0,0], A = anchor(q.a,lift[0]), B = anchor(q.b,lift[1]); if(!R||!A||!B) return no("gone");
+  const R = ROADS[q.k], lift = q.lift||[0,0], A = anchor(q.a,lift[0]), B = anchor(q.b,lift[1]); if(!R||!A||!B) return no("gone"); if(q.even&&B.free) B.y = A.y;
   const c = q.c||null, line = bez([A.x,A.z],c,[B.x,B.z]), P = line.p, bad = (err,x=P[P.length>>1][0],z=P[P.length>>1][1],more) => no(err,{at:[x,z],line,...more}); if(line.len<6) return bad("short");
   for(const [x,z] of P) if(!inside(x,z,3)) return bad("edge",x,z); if(tightest(line)<R.r) return bad("bend");
   const mixed = E => E.n!==undefined?arms(E.n).length&&railNode(E.n)!==!!R.rail:E.e!==undefined&&isRail(edge(E.e))!==!!R.rail; if(mixed(A)||mixed(B)) return bad("mixed"); const onPlat = (id,u) => railStops().some(t => t.rail.e===id&&abs(t.rail.s-u)<PLAT/2+3); for(const E of [A,B]) if(R.rail&&E.e!==undefined&&onPlat(E.e,E.s)) return bad("platform",E.x,E.z);
-  for(const E of [A,B]) if(E.free&&isWet(E.x,E.z)) return bad("water",E.x,E.z);
-  const pr = profile(line,A.y,B.y,q.k,lift); if(pr.grade>R.grade+.002) return bad("steep",undefined,undefined,{grade:pr.grade}); if(pr.deep>3) return bad("deep");
+  for(const E of [A,B]) if(E.free&&isWet(E.x,E.z)&&!buriedAt(E.x,E.z,E.y)) return bad("water",E.x,E.z);
+  const pr = profile(line,A.y,B.y,q.k,lift,q.even); if(pr.grade>R.grade+.002) return bad("steep",undefined,undefined,{grade:pr.grade}); if(pr.soak) return bad("soak");
   const yAt = s => valueAt(pr.h,s/line.len), tAt = s => { const n = line.L.length-1, u = clamp(s/line.len,0,1)*n, i = min(n-1,floor(u)); return lerp(line.t[i],line.t[i+1],u-i); };
   // Roads in the way: a junction at the same height, enough room below or above, or no
   const near = new Set(); for(let i=0;i<P.length;i+=3) for(const id of D.roads.near(P[i][0],P[i][1],9)) near.add(id); const own = (E,e) => E.e===e.id||E.n!==undefined&&(e.a===E.n||e.b===E.n), cuts = [], cross = [], seen = new Set();
@@ -92,7 +97,7 @@ function planRoad(q){
   cuts.sort((a,b) => a.s-b.s); for(let i=1;i<cuts.length;i++) if(cuts[i].s-cuts[i-1].s<6) return bad("close",cuts[i].x,cuts[i].z);
   // The pieces between them, each with its own part of the curve
   const stops = [{...A,s:0},...cuts,{...B,s:line.len}]; if(A.e!==undefined) stops[0].u = A.s; if(B.e!==undefined) stops.at(-1).u = B.s; const pieces = [];
-  for(let i=1;i<stops.length;i++){ const a = stops[i-1], b = stops[i], g = part([A.x,A.z],c,[B.x,B.z],tAt(a.s),tAt(b.s)), l = bez([a.x,a.z],g.c,[b.x,b.z]), f = profile(l,a.y,b.y,q.k,[lerp(lift[0],lift[1],a.s/line.len),lerp(lift[0],lift[1],b.s/line.len)]); for(const v of cross) if(v.s>=a.s&&v.s<=b.s){ const m = f.h.length-1, at = (v.s-a.s)/(b.s-a.s), dy = v.y-valueAt(f.h,at); f.h = f.h.map((y,i) => i&&i<m?r2(y+dy*(1-smooth(2.6,R.rail?22:13,abs(i/m-at)*l.len))):y); const off = v.y-valueAt(f.h,at); if(abs(off)>.25) return bad("crossnear",v.x,v.z); for(let i=1;i<=m;i++) f.grade = max(f.grade,abs(f.h[i]-f.h[i-1])/(l.len/m)); } if(f.grade>R.grade+(R.rail?.012:.02)) return bad("steep",a.x,a.z,{grade:f.grade}); pieces.push({a:i-1,b:i,c:g.c,h:f.h,l,f}); }
+  for(let i=1;i<stops.length;i++){ const a = stops[i-1], b = stops[i], g = part([A.x,A.z],c,[B.x,B.z],tAt(a.s),tAt(b.s)), l = bez([a.x,a.z],g.c,[b.x,b.z]), f = profile(l,a.y,b.y,q.k,[lerp(lift[0],lift[1],a.s/line.len),lerp(lift[0],lift[1],b.s/line.len)],q.even); if(f.soak) return bad("soak",a.x,a.z); for(const v of cross) if(v.s>=a.s&&v.s<=b.s){ const m = f.h.length-1, at = (v.s-a.s)/(b.s-a.s), dy = v.y-valueAt(f.h,at); f.h = f.h.map((y,i) => i&&i<m?r2(y+dy*(1-smooth(2.6,R.rail?22:13,abs(i/m-at)*l.len))):y); const off = v.y-valueAt(f.h,at); if(abs(off)>.25) return bad("crossnear",v.x,v.z); for(let i=1;i<=m;i++) f.grade = max(f.grade,abs(f.h[i]-f.h[i-1])/(l.len/m)); } if(f.grade>R.grade+(R.rail?.012:.02)) return bad("steep",a.x,a.z,{grade:f.grade}); pieces.push({a:i-1,b:i,c:g.c,h:f.h,l,f}); }
   const dirs = pieces.map(p => { const n = p.l.p.length-1, j = min(n,2), d = (a,b) => { const l = hypot(b[0]-a[0],b[1]-a[1])||1; return [(b[0]-a[0])/l,(b[1]-a[1])/l]; }; return [d(p.l.p[0],p.l.p[j]),d(p.l.p[n],p.l.p[n-j])]; }), clearOf = new Map();
   for(let i=0;i<stops.length;i++){ const s = stops[i], out = []; if(s.n!==undefined) for(const id of arms(s.n)) out.push([id,leaves(edge(id),s.n)]); else if(s.e!==undefined){ const o = on(edge(s.e),s.u); out.push([s.e,[o[2],o[3]]],[s.e,[-o[2],-o[3]]]); } if(out.length+(i?1:0)+(i<pieces.length?1:0)>6) return bad("arms",s.x,s.z);
     for(const d of [i&&dirs[i-1][1],i<pieces.length&&dirs[i][0]].filter(Boolean)) { let flat = 0; for(const [id,v] of out){ const a = angleOf(d,v); if(!R.rail&&a<SHARP) return bad("angle",s.x,s.z); flat = max(flat,a); clearOf.set(i+":"+id,min(clearOf.get(i+":"+id)??9,a)); } if(R.rail&&out.length&&flat<PI-.3) return bad("railbend",s.x,s.z); } }
@@ -101,8 +106,8 @@ function planRoad(q){
     const room = [[p.a,p.l.L[i]],[p.b,p.l.len-p.l.L[i]]].some(([j,s]) => { const g = clearOf.get(j+":"+id); return g!==undefined&&s<w/max(sin(min(g,PI/2)),.1)+3; }); if(!room) return bad("beside",x,z); } }
   // What has to go: empty plots without a word, buildings at a price
   const hit = [...new Set(pieces.flatMap(p => lotsUnder(p.l,R.hw+R.side+.05,i => valueAt(p.h,p.l.L[i]/p.l.len))))], homes = hit.filter(id => lot(id).b), pinned = homes.find(id => lot(id).pin); if(pinned) return bad("pinned",lot(pinned).x,lot(pinned).z);
-  const cost = rint(sum(pieces,p => R.cost*(p.l.len+p.f.over*2.4)+p.f.move*3)+sum(homes,id => clearing(lot(id))));
-  return {ok:true,q,line,stops,pieces,cost,len:line.len,over:pr.over,grade:pr.grade,joins:cuts.length,cross:cross.length,hit,homes:homes.length,people:sum(homes,id => lot(id).b.r)};
+  const cost = rint(sum(pieces,p => R.cost*(p.l.len+p.f.over*2.4+p.f.under*4)+p.f.move*3)+sum(homes,id => clearing(lot(id))));
+  return {ok:true,q,line,stops,pieces,cost,len:line.len,over:pr.over,under:sum(pieces,p => p.f.under),grade:max(...pieces.map(p => p.f.grade)),joins:cuts.length,cross:cross.length,hit,homes:homes.length,people:sum(homes,id => lot(id).b.r)};
 }
 // Crossings of a planned line with an edge: s on the line, u on the edge
 function meetings(l,e){ const o = []; for(let i=1;i<l.p.length;i++) for(let j=1;j<e.p.length;j++){ const [ax,az] = l.p[i-1], [bx,bz] = l.p[i], [cx,cz] = e.p[j-1], [dx,dz] = e.p[j]; if(max(ax,bx)<min(cx,dx)||max(cx,dx)<min(ax,bx)||max(az,bz)<min(cz,dz)||max(cz,dz)<min(az,bz)) continue; const x1 = bx-ax, z1 = bz-az, x2 = dx-cx, z2 = dz-cz, q = x1*z2-z1*x2; if(abs(q)<1e-9) continue; const t = ((cx-ax)*z2-(cz-az)*x2)/q, u = ((cx-ax)*z1-(cz-az)*x1)/q; if(t<0||t>=1||u<0||u>=1) continue;

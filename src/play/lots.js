@@ -44,8 +44,8 @@ const hitsLot = (l,not) => { for(const id of D.lots.near(l.x,l.z,hypot(l.w,l.d)/
 // Whether a plot has room: dry, level enough, inside the building land, clear of every road and of other plots
 const CHECK = [[-.5,.5],[-.25,.5],[0,.5],[.25,.5],[.5,.5],[-.5,0],[.5,0],[-.5,-.5],[0,-.5],[.5,-.5],[0,0]];
 function fits(l,not){
-  const c = cos(l.rot), s = sin(l.rot), R = hypot(l.w,l.d)/2+1, near = [...D.roads.near(l.x,l.z,R)].map(edge); for(const [u,v] of CHECK){ const a = u*l.w, b = v*l.d, x = l.x+c*a+s*b, z = l.z-s*a+c*b; if(!inside(x,z,2)||isWet(x,z)||abs(height(x,z)-l.y)>2.4) return false; for(const e of near) if(nearest(e,x,z).d<e.hw+ROADS[e.k].side+.05) return false; }
-  for(const e of near) for(let i=0;i<e.p.length;i++){ const x = e.p[i][0]-l.x, z = e.p[i][1]-l.z; if(abs(c*x-s*z)<l.w/2+e.hw&&abs(s*x+c*z)<l.d/2+e.hw) return false; }
+  const c = cos(l.rot), s = sin(l.rot), R = hypot(l.w,l.d)/2+1, near = [...D.roads.near(l.x,l.z,R)].map(edge); for(const [u,v] of CHECK){ const a = u*l.w, b = v*l.d, x = l.x+c*a+s*b, z = l.z-s*a+c*b; if(!inside(x,z,2)||isWet(x,z)||abs(height(x,z)-l.y)>2.4) return false; for(const e of near) { const m = nearest(e,x,z); if(m.d<e.hw+ROADS[e.k].side+.05&&!inTunnel(e,m.s)) return false; } }
+  for(const e of near) for(let i=0;i<e.p.length;i++){ if(buriedAt(e.p[i][0],e.p[i][1],e.y[i])) continue; const x = e.p[i][0]-l.x, z = e.p[i][1]-l.z; if(abs(c*x-s*z)<l.w/2+e.hw&&abs(s*x+c*z)<l.d/2+e.hw) return false; }
   return !hitsLot(l,not);
 }
 const DEPTH = {N:5.2,S:5.2,L:9.2}, WIDTH = {N:[3.3,1],S:[5.4,2.6],L:[10,4]};
@@ -73,7 +73,7 @@ function zone(strokes,use,redo){
 function unzone(strokes){ let n = 0; for(const t of strokes) for(const l of [...S.lots.values()]) if(l.e===t.e&&l.q===t.q&&!l.b&&!l.pin&&l.s>=t.s0-l.w/2&&l.s<=t.s1+l.w/2){ dropLot(l.id); n++; } return n?{ok:true,n}:no("noplot"); }
 function dropLot(id){ const l = lot(id); if(!l) return; if(!l.of) for(const q of [...S.lots.values()]) if(q.of===id) dropLot(q.id); if(l.b) empty(l); const st = S.stops.size&&stationAt(id); S.lots.delete(id); D.lots.delete(id); if(st) dropStop(st.id); D.count++; touch("l",l.x,l.z,l.w+4); }
 // Buildings and plots on the ground of a planned road
-function lotsUnder(l,w,ys){ const o = new Set(), P = l.p.flatMap((p,i) => i?[mix2(l.p[i-1],p,.33),mix2(l.p[i-1],p,.67),p]:[p]); P.forEach(([x,z],j) => { const i = ceil(j/3); for(const id of D.lots.near(x,z,w+1)){ if(o.has(id)) continue; const t = lot(id); if(ys&&ys(i)-t.y>6) continue; const c = cos(t.rot), s = sin(t.rot), a = x-t.x, b = z-t.z, u = max(0,abs(c*a-s*b)-t.w/2), v = max(0,abs(s*a+c*b)-t.d/2); if(hypot(u,v)<w) o.add(id); } }); return [...o]; }
+function lotsUnder(l,w,ys){ const o = new Set(), P = l.p.flatMap((p,i) => i?[mix2(l.p[i-1],p,.33),mix2(l.p[i-1],p,.67),p]:[p]); P.forEach(([x,z],j) => { const i = ceil(j/3); for(const id of D.lots.near(x,z,w+1)){ if(o.has(id)) continue; const t = lot(id); if(ys&&(ys(i)-t.y>6||buriedAt(x,z,ys(i)))) continue; const c = cos(t.rot), s = sin(t.rot), a = x-t.x, b = z-t.z, u = max(0,abs(c*a-s*b)-t.w/2), v = max(0,abs(s*a+c*b)-t.d/2); if(hypot(u,v)<w) o.add(id); } }); return [...o]; }
 // After a road has changed: every plot looks for its road again. One that finds none keeps its building, but nobody gets there
 function findRoad(l){       // far: a plot in the second row, taken over from GitCity, with its way out between the houses in front
   const c = cos(l.rot), s = sin(l.rot), fx = l.x+s*l.d/2, fz = l.z+c*l.d/2; let best = null; for(const id of D.roads.near(fx,fz,l.far?l.far*8+1:4)){ const e = edge(id); if(!ROADS[e.k].lanes||e.lock) continue; const n = nearest(e,fx,fz), g = n.d-e.hw-ROADS[e.k].side; if(l.far) n.s = clamp(n.s,min(3,e.len/2),max(e.len-3,e.len/2)); if(g>(l.far?l.far*7-.4:2.2)||n.s<.3||n.s>e.len-.3) continue; const o = on(e,n.s), q = (l.x-o[0])*-o[3]+(l.z-o[1])*o[2]>0?1:-1; if(abs(o[4]+.1-l.y)>(l.far?3.4:1.2)) continue; if(!best||g<best.g) best = {g,e:id,s:n.s,q}; }

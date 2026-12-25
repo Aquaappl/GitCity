@@ -31,7 +31,7 @@ const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
 // Height of the ground as it is seen: level beside roads, with slopes to the natural ground
 function floorAt(x,z){
-  let h = height(x,z), best = 0, y = 0; for(const id of D.roads.near(x,z,7)){ const e = edge(id), n = nearest(e,x,z), w = e.hw+ROADS[e.k].side+1.6; if(n.d>w+7) continue; const v = on(e,n.s)[4], g = v-h; if(g>1.6||isWet(x,z)) continue; const k = 1-smooth(0,min(7,1.5+abs(g)*2.4),n.d-w); if(k>best){ best = k; y = v-.12; } }
+  let h = height(x,z), best = 0, y = 0; for(const id of D.roads.near(x,z,7)){ const e = edge(id), n = nearest(e,x,z), w = e.hw+ROADS[e.k].side+1.6; if(n.d>w+7) continue; const o = on(e,n.s), v = o[4], g = v-h; if(g>1.6||isWet(x,z)||g<-1&&buriedAt(o[0],o[1],v)) continue; const k = 1-smooth(0,min(7,1.5+abs(g)*2.4),n.d-w); if(k>best){ best = k; y = v-.12; } }
   for(const id of D.lots.near(x,z,5)){ const l = lot(id); if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), a = x-l.x, b = z-l.z, d = hypot(max(0,abs(c*a-s*b)-l.w/2),max(0,abs(s*a+c*b)-l.d/2)), g = l.y-h; if(d>5||isWet(x,z)) continue; const k = 1-smooth(.6,min(5,1.4+abs(g)*2),d); if(k>=best){ best = k; y = l.y-.1; } }
   return lerp(h,y,best);
 }
@@ -40,9 +40,11 @@ function makeGround(i,j){
   const n = BLOCK/STEP, m = n+1, x0 = i*BLOCK-SIZE, z0 = j*BLOCK-SIZE, P = new Float32Array(m*m*3), C = new Float32Array(m*m*3), N = new Float32Array(m*m*3), H = new Float32Array((m+2)*(m+2));
   for(let b=-1;b<=m;b++) for(let a=-1;a<=m;a++) H[(b+1)*(m+2)+a+1] = floorAt(x0+a*STEP,z0+b*STEP);
   for(let b=0;b<m;b++) for(let a=0;a<m;a++){ const k = (b*m+a)*3, q = (b+1)*(m+2)+a+1, x = x0+a*STEP, z = z0+b*STEP, y = H[q], nx = H[q-1]-H[q+1], nz = H[q-m-2]-H[q+m+2], l = hypot(nx,STEP*2,nz); P[k] = x; P[k+1] = y; P[k+2] = z; N[k] = nx/l; N[k+1] = STEP*2/l; N[k+2] = nz/l; tint(x,z,y,C,k); }
-  const old = V.ground.get(i*99+j), ix = old?old.geometry.index:gridIndex(n); if(old){ old.geometry.dispose(); V.root.remove(old); } const g = landMesh(P,C,ix); g.geometry.setAttribute("normal",new THREE.BufferAttribute(N,3)); V.ground.set(i*99+j,g);
+  const cut_ = HOLES.length?HOLES.reduce((q,f) => q||f(x0,z0,n),null):null, old = V.ground.get(i*99+j), ix = cut_?gridIndex(n,cut_):old&&!old.holes?old.geometry.index:gridIndex(n); if(old){ old.geometry.dispose(); V.root.remove(old); } const g = landMesh(P,C,ix); g.geometry.setAttribute("normal",new THREE.BufferAttribute(N,3)); g.holes = !!cut_; V.ground.set(i*99+j,g);
 }
-const gridIndex = n => { const o = [], m = n+1; for(let b=0;b<n;b++) for(let a=0;a<n;a++){ const k = b*m+a; o.push(k,k+m,k+1,k+1,k+m,k+m+1); } return new THREE.BufferAttribute(new Uint16Array(o),1); };
+// Where the ground has to be open: (x0,z0,cells) => (x,z) => true for a place that is left out, or null for a block without any
+const HOLES = [];
+const gridIndex = (n,out) => { const o = [], m = n+1; for(let b=0;b<n;b++) for(let a=0;a<n;a++){ const k = b*m+a; if(!out?.(a,b)) o.push(k,k+m,k+1); if(!out?.(a,b,1)) o.push(k+1,k+m,k+m+1); } return new THREE.BufferAttribute(new Uint16Array(o),1); };
 // Around the building land the cells grow with the distance
 function farLand(){
   const line = [-SIZE]; let s = 5; while(line.at(-1)>-1400){ line.push(line.at(-1)-s); s *= 1.12; } line.reverse(); for(let v=-SIZE+8;v<SIZE;v+=8) line.push(v); line.push(...line.filter(v => v<=-SIZE).map(v => -v).reverse()); const n = line.length, P = new Float32Array(n*n*3), C = new Float32Array(n*n*3), ix = [];
@@ -62,7 +64,7 @@ function paveEdge(P,B,e){
   if(!R.lanes) P.strip(line(-w,TOP+.02),line(w,TOP+.02),R.kind||9,-1,1,L,len); else { P.strip(line(-hw,TOP),line(hw,TOP),R.kind,-hw*(e.k==="lane"?1.2:1),hw*(e.k==="lane"?1.2:1),L,len,zebra(e.a),zebra(e.b)); for(const q of [-1,1]){ P.strip(line(hw*q,TOP),line(hw*q,KERB),4,0,0,L,len); P.strip(line(hw*q,KERB),line(w*q,KERB),0,0,1,L,len); P.strip(line(w*q,KERB),line(w*q,-.35),4,0,0,L,len); } }
   for(const f of PAVE.edge) f(P,e,line,L,len,b0,b1);
   // Where the road leaves the ground it lies on a deck with parapets, and stands on piers
-  let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
+  let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])&&o[4]>g-1) run.push(s); else flush(); } flush();
 }
 function deck(B,e,run,w){
   const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)].filter((s,i,l) => !i||s-l[i-1]>.05), l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
@@ -72,7 +74,7 @@ function deck(B,e,run,w){
 function paveNode(P,n){
   if(railNode(n.id)) return paveRailNode(P,n);
   const J = joint(n.id), y = n.y; if(!J.list.length||J.smooth) return; const l = J.list, at = (a,o,up) => side(edge(a.e),edge(a.e).a===n.id?a.back:edge(a.e).len-a.back,o,up,edge(a.e).a!==n.id), k = l[0].car?7:9;
-  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); const air = isWet(n.x,n.z)||y-height(n.x,n.z)>1.6; P.strip(ring(r+w,KERB),ring(r+w,air?-.9:-.35),4,0,0); if(air) P.fan([n.x,y-.9,n.z],[...ring(r+w,-.9),ring(r+w,-.9)[0]].reverse(),4); } return; }
+  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); const air = isWet(n.x,n.z)&&y>height(n.x,n.z)-1||y-height(n.x,n.z)>1.6; P.strip(ring(r+w,KERB),ring(r+w,air?-.9:-.35),4,0,0); if(air) P.fan([n.x,y-.9,n.z],[...ring(r+w,-.9),ring(r+w,-.9)[0]].reverse(),4); } return; }
   const out = [], bend = (A,da,B,db) => { const q = da[0]*db[1]-da[1]*db[0], t = abs(q)<.12?null:((B[0]-A[0])*db[1]-(B[2]-A[2])*db[0])/q, m = t===null||t>0||t<-14?[(A[0]+B[0])/2,(A[2]+B[2])/2]:[A[0]+da[0]*t,A[2]+da[1]*t]; return Array.from({length:7},(_,i) => { const p = bezAt([A[0],A[2]],m,[B[0],B[2]],i/6); return [p[0],lerp(A[1],B[1],i/6),p[1]]; }); };
   l.forEach((a,i) => { const b = l[(i+1)%l.length], c = (up,extra) => bend(at(a,a.hw+(extra?a.side:0),up),a.d,at(b,-b.hw-(extra?b.side:0),up),b.d), up = a.car?TOP:TOP+.02, I = c(up,!a.car); out.push(at(a,a.car?-a.hw:-a.hw-a.side,up),...I); if(a.car){ const K = c(KERB), O = c(KERB,true); P.strip(I,K,4,0,0); P.strip(K,O,0,0,1); P.strip(O,c(-.35,true),4,0,0); } });
   P.fan([n.x,sum(out,p => p[1])/out.length,n.z],[...out,out[0]],k); for(const f of PAVE.node) f(P,n,J);

@@ -13,7 +13,7 @@ const areaOf = p => abs(p.reduce((n,a,i) => { const b = p[(i+1)%p.length]; retur
 const within = (x,z,p) => { let o = false; for(let i=0,j=p.length-1;i<p.length;j=i++) if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) o = !o; return o; };
 function planThing(k,x,z){
   const T = THINGS[k]; if(!T) return no("gone"); if(!inside(x,z,2)) return no("edge"); const h = height(x,z); if(T.wet?h<-1.6:h<-.45) return no("wet");
-  for(const id of D.roads.near(x,z,5)){ const e = edge(id), n = nearest(e,x,z), y = on(e,n.s)[4]; if(y-height(x,z)>2.2) continue; if(n.d<e.hw+(ROADS[e.k].lanes?T.on?.16:ROADS[e.k].side:0)+min(T.rad,.4)) return no("onroad"); }
+  for(const id of D.roads.near(x,z,5)){ const e = edge(id), n = nearest(e,x,z), y = on(e,n.s)[4]; if(y-height(x,z)>2.2||height(x,z)-y>COVER) continue; if(n.d<e.hw+(ROADS[e.k].lanes?T.on?.16:ROADS[e.k].side:0)+min(T.rad,.4)) return no("onroad"); }
   for(const id of D.lots.near(x,z,T.rad+.5)){ const l = lot(id); if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), a = x-l.x, b = z-l.z; if(abs(c*a-s*b)<l.w/2+T.rad*.5&&abs(s*a+c*b)<l.d/2+T.rad*.5&&l.use!=="green") return no("taken"); }
   for(const id of D.things.near(x,z,3)){ const t = S.things.get(id), q = THINGS[t.k]; if(hypot(t.x-x,t.z-z)<(T.line&&q.line?.55:(T.rad+q.rad)*.85)) return no("taken"); } return {ok:true,cost:T.price};
 }
