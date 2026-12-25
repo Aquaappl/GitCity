@@ -36,7 +36,8 @@ function wants(T){
 const hourly = () => { if(D.isleAt!==D.ver){ D.isle = null; D.isleAt = D.ver; } D.link = linked(); if(!free()) supply(); count(); every_("count"); };
 
 // ── Building sites
-function start(l,v){ const lv = USES[l.use].lv; v = clamp(v,lv[0],lv[1]); let k = null; for(;v>=1&&!(k = pickKind(l.use,l.size,v,rand()));v--); if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; fellPlot(l); touch("l",l.x,l.z,l.w); D.count++; return true; }
+// A district may keep houses low and ask for a style. Rows look alike along a street, so that they become one
+function start(l,v){ const lv = USES[l.use].lv, a = partOf(l.x,l.z), top = highest(a); if(top<lv[0]&&l.use!=="low") return false; v = clamp(min(v,top),lv[0],lv[1]); const row = l.use==="rows"&&l.e?floor((l.s||0)/26)*7+l.e*31+(l.q>0?3:0):0, dice = row?() => hash(row,251):rand; if(row) v = min(clamp(1+floor(hash(row,252)*2.2),1,3),top); let k = null; partStyle = a?.o?.kind||null; try{ for(;v>=1&&!(k = pickKind(l.use,l.size,v,dice()));v--); }finally{ partStyle = null; } if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; fellPlot(l); touch("l",l.x,l.z,l.w); D.count++; return true; }
 const stage = (l,t) => floor(clamp((t-l.b.from)/(l.b.done-l.b.from),0,.999)*5);   // of a building site
 // Nobody starts to build where somebody is just taking a walk
 const trodden = l => { for(const c of S.walks.values()) if(c.st&&!openLine(c.st[0],c.st[1],c.st[2],c.st[3],l)) return true; return false; }, openLine = (x,z,X,Z,l) => { const c = cos(l.rot), s = sin(l.rot), n = max(1,ceil(hypot(X-x,Z-z)/1.5)); for(let i=0;i<=n;i++){ const u = lerp(x,X,i/n)-l.x, v = lerp(z,Z,i/n)-l.z; if(abs(c*u-s*v)<l.w/2&&abs(s*u+c*v)<l.d/2) return false; } return true; };

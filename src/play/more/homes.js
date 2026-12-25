@@ -15,7 +15,7 @@ ableOf = l => { const f = l.b.f, r = l.b.r; if(!f) return floor(r*.55); const n 
 MOVES.push((l,q,k) => { const f = groups(l), g = groups(q)||(q.b.f = {k:0,y:0,a:0,s:0,e:[0,0,0],c:f.c}); for(let i=0;i<k;i++){ let t = rand()*sumF(f), w = AGES.find(x => (t -= f[x])<0)||"a"; if(!f[w]) w = AGES.find(x => f[x]); if(!w) return; f[w]--; g[w]++; if(w==="a"){ const at = f.e.findIndex(v => v); if(at>=0){ const was = [...f.e]; lessEdu(f); g.e[f.e.findIndex((v,j) => v!==was[j])]++; } } } });
 
 // ── Rents: more where the place is worth more, for all more when hardly a flat is free. Dollars a month for each who lives there
-const RENT = {low:18,flats:14.5,towers:16.5,mixed:15,old:14};
+const RENT = {low:18,rows:16,flats:14.5,towers:16.5,mixed:15,old:14};
 const rentOf = l => RENT[l.use]*(.55+valueOf(l)/75)*its("homes").rent/100*(l.b.aid?.55:1)*gain("rent");
 const PAY_ = {works:.96,depot:.92,shops:.8,mixed:.8,office:1.34,civic:1.12,mark:.85};
 // Income and spending of a home for a month, in dollars
