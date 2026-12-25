@@ -4,7 +4,7 @@ let trial = null;                           // {base: the town before, card, cam
 async function startTrial(){
   if(trial||!S) return; const may = await parting(); if(!S||trial) return; if(!may||!slot){ dropped = false; toast(say("notSaved")); return; } trial = {base:JSON.stringify(pack()),card:cardOf(),was:speed||1}; past = []; setSpeed(0); drawTrial(); }
 function dropTrial(){ if(trial?.run) trial.run.stop = true; trial = null; if(P?.trial) P.trial.hidden = true; }
-const trialSame = () => { const a = JSON.parse(trial.base), b = pack(); return ["nodes","edges","lots","things","areas","parts","stops","lines","land","felled","tax","loans"].every(k => JSON.stringify(a[k])===JSON.stringify(b[k])); };
+const trialSame = () => sameTown(trial.base);
 function drawTrial(){
   const T_ = trial; if(!T_){ P.trial.hidden = true; return; } P.trial.hidden = false; const go = n => el("button",{className:"main",textContent:say("tr_run",{n}),on:() => compare(n)});
   if(T_.run){ const bar_ = el("progress",{max:1,value:T_.run.at,"aria-label":say("tr_busy")}); T_.run.bar = bar_; P.trial.replaceChildren(el("b",{textContent:say("tr_busy")}),bar_,el("button",{textContent:say("tr_stop"),on:() => { T_.run.stop = true; }})); return; }
