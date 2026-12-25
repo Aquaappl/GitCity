@@ -104,6 +104,10 @@ test("a system says what the player owns of it: that goes back, a sum by its dif
 test("a house cleared by itself: its people come back once, and are not counted as driven out", () => {
   G("uBack(); its('well'); globalThis.uW = [...S.lots.values()].find(l => up(l)&&isHome(l)&&l.b.r>0).id"); const n = G("lot(uW).b.r"), w = G("S.waiting||0"), t = G("S.x.well.torn"); assert.ok(J("order(() => clearLot(uW))").ok); assert.equal(G("S.waiting"), w + n); assert.equal(G("S.x.well.torn"), t + n); run(3); assert.ok(J("undo()").ok); assert.equal(G("lot(uW).b.r"), n); assert.equal(G("S.waiting||0"), w); assert.equal(G("S.x.well.torn"), t);
 });
+test("a new surface taken back leaves the old one: nobody mends a road for nothing", () => {
+  G("uBack(); globalThis.uW = uAt(45,-90).e; edge(uW).wr = 80"); assert.ok(J("order(() => changeRoad([[uW,1]],'avenue',0))").ok); assert.equal(G("edge(uW).wr||0"), 0); run(3); assert.ok(J("undo()").ok); assert.equal(G("edge(uW).k"), "street"); assert.ok(G("edge(uW).wr") >= 80);
+  G("uBack(); globalThis.uW = uAt(45,-90).e; edge(uW).wr = 80; order(() => setName('road',uW,'Mill Lane')); edge(uW).wr = 3; tick()"); assert.ok(J("undo()").ok); assert.equal(G("edge(uW).wr"), 3, "mended by the road crew since then");
+});
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);
 });
