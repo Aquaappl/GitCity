@@ -89,7 +89,7 @@ function order(f){
   for(const p of past) if(p.tick!==S.tick) delete p.s; past.push(step); if(past.length>40) past.shift(); return r;
 }
 // What a step changed has to be drawn again
-const touchAll = (k,o) => { if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
+const touchAll = (k,o) => { if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)),touch("s",...middle(o.p)); };
 // Money that went to or came from the bank can be taken back in the same moment only, together with the debt. As soon as the clock has moved it is a fact, and the list of what can be taken back ends there: an earlier road must not go because somebody meant the loan
 const settled = () => past.length>0&&!!past.at(-1).bank&&past.at(-1).tick!==S.tick;
 const UNDONE = [];                         // (the town before it was taken back): what is no order and must not go with one

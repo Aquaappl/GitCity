@@ -37,7 +37,7 @@ function planArea(k,p){
 const crossing = (a,b,c,d) => { const f = (p,q,r) => (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); return f(a,b,c)*f(a,b,d)<0&&f(c,d,a)*f(c,d,b)<0; };
 const middle = p => { const x = p.map(q => q[0]), z = p.map(q => q[1]), a = (min(...x)+max(...x))/2, b = (min(...z)+max(...z))/2; return [a,b,max(max(...x)-a,max(...z)-b)+2]; };
 function layArea(k,p){
-  const r = planArea(k,p); if(!r.ok) return r; if(!canPay(r.cost)) return no("money",{cost:r.cost}); const a = {id:newId(),k,p:p.map(q => q.map(v => rint(v*100)/100))}; S.areas.set(a.id,a); const [x,z,m] = middle(p); if(GROUNDS[k].fell) for(const i of wildNear(x,z,m*1.5)){ const t = wildTree(i); if(within(t.x,t.z,p)) S.felled.add(i); } touch("w",x,z,m); pay(r.cost,"build"); return {ok:true,id:a.id,cost:r.cost};
+  const r = planArea(k,p); if(!r.ok) return r; if(!canPay(r.cost)) return no("money",{cost:r.cost}); const a = {id:newId(),k,p:p.map(q => q.map(v => rint(v*100)/100))}; S.areas.set(a.id,a); const [x,z,m] = middle(p); if(GROUNDS[k].fell) for(const i of wildNear(x,z,m*1.5)){ const t = wildTree(i); if(within(t.x,t.z,p)) S.felled.add(i); } touch("w",x,z,m); touch("s",x,z,m); pay(r.cost,"build"); return {ok:true,id:a.id,cost:r.cost};
 }
 const areaAt = (x,z) => [...S.areas.values()].findLast(a => within(x,z,a.p));
-function dropArea(id){ const a = S.areas.get(id); if(!a) return no("gone"); S.areas.delete(id); touch("w",...middle(a.p)); return {ok:true}; }
+function dropArea(id){ const a = S.areas.get(id); if(!a) return no("gone"); S.areas.delete(id); touch("w",...middle(a.p)); touch("s",...middle(a.p)); return {ok:true}; }
