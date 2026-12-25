@@ -1,9 +1,10 @@
 // ───────── Public services: money, extensions, whom a station looks after ─────────
 // S.x.services = {v,fund: percent of the usual money for each service,sold: sorted refuse this month,was: last month's}
 // An extension is a building of the use "annex" beside its station: l.of is the station. It has no road and nobody works there by itself
-const FUNDED = ["aid","fire","school","waste","green"], ANNEX = {
+const FUNDED = ["aid","fire","guard","school","waste","green"], ANNEX = {
   "Ambulance garage":{to:"aid",price:3400,w:8,d:6,vans:3,most:2}, "Ward block":{to:"aid",of:"hospital",price:9800,w:10.4,d:7.4,beds:2500,most:3}, "Health centre":{to:"aid",price:5200,w:9,d:6.4,gives:"prevent",most:1},
   "Engine bay":{to:"fire",price:3600,w:7.4,d:6,vans:2,most:2}, "Drill yard":{to:"fire",price:2400,w:8.4,d:7,gives:"drill",most:1},
+  "Patrol garage":{to:"guard",price:3300,w:8,d:6,vans:3,most:2}, "Detective office":{to:"guard",price:5800,w:9,d:6.6,gives:"solve",most:2},
   "Classroom wing":{to:"school",price:4600,w:11,d:5.4,places:160,most:3}, "Sports hall":{to:"school",price:5400,w:10.4,d:7.4,gives:"sport",most:1},
   "Lorry shed":{to:"waste",price:3200,w:9,d:6.4,vans:3,most:2}, "Sorting hall":{to:"waste",price:5600,w:12,d:8,gives:"sort",most:1}
 };
@@ -37,7 +38,7 @@ EVENTS.push((what,c) => { if(what!=="fetched"||c.k!=="waste"||free()) return; co
 FEELS.push((l,add) => { const s = l.b.sc&&lot(l.b.sc); if(s?.b&&annexUp(s,"sport")) add("h","sport",2.5,0,""); });
 // How each service stands: need, what there is, what it costs a month
 function service(k){
-  const L = stations(k), cost = sum([...S.lots.values()],l => up(l)&&(CARE[l.b.k]?.does===k&&CARE[l.b.k].price?CARE[l.b.k].price:CARE_OF[l.b.k]===k?PRICE_[l.b.k]:0))*.045*fund(k)/100, pop = D.sum.pop; if(k==="school"){ const p = D.pupils||{want:0,got:0}; return {n:L.length,cost,need:p.want,has:sum(L,l => capOf(l,"places")),got:p.got}; } if(k==="aid"||k==="fire"){ const a = S.care[k]; return {n:L.length,cost,need:k==="aid"?pop:0,has:k==="aid"?sum(L,l => capOf(l,"beds")):0,vans:sum(L,l => capOf(l,"vans")),mins:a.length?sum(a,v => v)/a.length:-1}; }
+  const L = stations(k), cost = sum([...S.lots.values()],l => up(l)&&(CARE[l.b.k]?.does===k&&CARE[l.b.k].price?CARE[l.b.k].price:CARE_OF[l.b.k]===k?PRICE_[l.b.k]:0))*.045*fund(k)/100, pop = D.sum.pop; if(k==="school"){ const p = D.pupils||{want:0,got:0}; return {n:L.length,cost,need:p.want,has:sum(L,l => capOf(l,"places")),got:p.got}; } if(k==="aid"||k==="fire"||k==="guard"){ const a = S.care[k]; return {n:L.length,cost,need:k==="aid"?pop:0,has:k==="aid"?sum(L,l => capOf(l,"beds")):0,vans:sum(L,l => capOf(l,"vans")),mins:a.length?sum(a,v => v)/a.length:-1}; }
   if(k==="waste") return {n:L.length,cost,vans:sum(L,l => capOf(l,"vans")),left:[...S.lots.values()].filter(l => l.b?.bad.waste).length}; return {n:S.areas.size,cost:(sum([...S.lots.values()],l => up(l)&&l.use==="green"?l.w*l.d*.12:0)+S.things.size*.15+sum([...S.parts.values()],a => a.rules.green?areaOf(a.p)*.012:0)+sum([...S.areas.values()],a => areaOf(a.p)*.01))*fund("green")/100};
 }
 system({k:"services",fresh:() => ({v:1,fund:Object.fromEntries(FUNDED.map(k => [k,100])),sold:0,was:0}),month(){ const X = its("services"); X.was = X.sold; X.sold = 0; },
