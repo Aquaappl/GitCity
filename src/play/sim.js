@@ -3,7 +3,7 @@
 const WAGE = 11800, PROFIT = 10200, TAX0 = {home:9,trade:9};             // cents a month, percent
 const OUTSIDE = {jobs:60};                                             // work beyond the edge of the map
 const up = l => l.b&&S.tick>=l.b.done, isHome = l => USES[l.use]?.of==="home";
-const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)&&!l.b.void?jobsIn(l.use,l.size,l.b.v):0;
+const room = l => up(l)?roomFor(l.use,l.size,l.b.v):0, jobs = l => up(l)&&!l.b.void?HANDS_OF[l.b.k]??jobsIn(l.use,l.size,l.b.v):0;
 // How many of a home are able to work and want to. Systems that know who lives there say it better (more/homes.js)
 let ableOf = null; const able = l => ableOf?ableOf(l):floor(l.b.r*.55), gone = l => sum(l.b.to,t => t[1]);
 
@@ -25,7 +25,7 @@ const costTo = (O,l) => { const e = edge(l.e); if(!e) return 1e9; const f = l.s/
 // ── Counting. Worked out again every hour and after every order
 function count(){
   const T = {pop:0,homes:0,work:0,jobs:0,taken:0,shop:0,office:0,works:0,site:0,civic:0,mark:0,trade:0,empty:{home:0,shop:0,office:0,work:0},soon:{home:0,shop:0,office:0,work:0,civic:0,mark:0,green:0},out:0,built:0}; for(const l of S.lots.values()){ const of = USES[l.use]?.of; if(!l.b){ if(of&&l.e&&D.link.has(edge(l.e)?.a)) T.empty[of]++; continue; }
-    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += able(l); const j = jobs(l); T.jobs += j; T.taken += l.b.n; if(of!=="civic"&&of!=="mark"&&!shut(l)) T.trade += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
+    if(!up(l)){ T.site++; if(of) T.soon[of] += of==="home"?roomFor(l.use,l.size,l.b.v):HANDS_OF[l.b.k]??jobsIn(l.use,l.size,l.b.v); continue; } T.built++; T.pop += l.b.r; T.homes += room(l); T.work += able(l); const j = jobs(l); T.jobs += j; T.taken += l.b.n; if(of!=="civic"&&of!=="mark"&&!shut(l)) T.trade += l.b.n; for(const [to,n] of l.b.to){ T.out += to?0:n; T.busy = (T.busy||0)+n; } if(j) T[of==="home"?"shop":of==="work"?"works":of] += j; }
   T.busy ||= 0; T.idle = T.work-T.busy; T.open = T.jobs-T.taken+max(0,outJobs()-T.out); D.sum = T; D.want = wants(T); return T;
 }
 // What the town asks for, in people or jobs, with the reasons

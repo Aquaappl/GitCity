@@ -36,6 +36,7 @@ const BIG = {N:.7,S:1,L:2.4,M:8};       // M: the size of a landmark
 const roomFor = (use,size,v) => use==="low"?(v<2?4:6)-(size==="N"?1:0):use==="rows"?[0,4,6,9][min(v,3)]:use==="flats"?rint(FLOORS_[v]*4.2*BIG[size]):use==="towers"?rint(FLOORS_[v]*4.6*BIG[size]):use==="mixed"?rint(FLOORS_[v]*2.6*BIG[size]):use==="old"?rint((1.5+v*2)*BIG[size]):0;
 const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:JOBS_[use]?rint(JOBS_[use]*(.6+.4*v)):0, JOBS_ = {};   // JOBS_: uses that systems add
 
+const HANDS_OF = {};                      // people who work in a building, by the name of its kind, where the size of the plot says nothing about it
 const lot = id => S.lots.get(id);
 const corners = (l,m=0) => { const c = cos(l.rot), s = sin(l.rot), a = l.w/2+m, b = l.d/2+m; return [[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v]) => [l.x+c*u+s*v,l.z-s*u+c*v]); };
 function enter(l){ const P = corners(l,.2); D.lots.set(l.id,[[min(...P.map(p => p[0])),min(...P.map(p => p[1])),max(...P.map(p => p[0])),max(...P.map(p => p[1]))]]); }
