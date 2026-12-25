@@ -61,6 +61,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   setTimes:["setTimes([...S.lines.keys()][0],{a:7,z:20,rush:3})", {before:"uLine()"}],
   setFare:["setFare(150)"],
   digLine:["digLine(uM,false)", {before:"globalThis.uM = [uPut('Metro station',12,9),uPut('Metro station',12,9)].map(id => [...S.stops.values()].find(s => s.lot===id).id)", pays:"build"}],
+  setFee:["setFee('bay',2.5)"],
+  setRide:["setRide(uW,false)", {before:"globalThis.uW = uPut('Parking lot')"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
