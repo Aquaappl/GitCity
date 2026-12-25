@@ -51,6 +51,7 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   buildStation:["buildStation(S.start[0]+15,S.start[1]-100,'Town station')", {before:"uTrack()", pays:"build"}],
   buildRegion:["buildRegion(S.start[0]+268,S.start[1]-107)", {before:"uTrack()", pays:"build"}],
   setAid:["setAid(uHouse().id,true)"],
+  setKindTax:["setKindTax('shop',14)"],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
