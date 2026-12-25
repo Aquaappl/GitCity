@@ -70,13 +70,13 @@ function unpack(d){ S = {...d,nodes:new Map(d.nodes.map(n => [n.id,n])),edges:ne
 let past = [], changed = () => {};
 const KEEP = ["nodes","edges","lots","things"], bare = {nodes:n => ({id:n.id,x:n.x,z:n.z,y:n.y,...pickNode(n)}),edges:e => { const o = pickEdge(e); delete o.tr; return o; },lots:l => ({...l,b:l.b&&{k:l.b.k,era:l.b.era,v:l.b.v,...ownB(l.b)}}),things:t => ({...t})};
 const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(rule&&{rule})});
-// What the player sets besides the things in KEEP, or an order pays with. OWN: places in S, "tax" or "x.services.fund"; an object is watched key by key. With a + in front it is a sum: what has come in or gone out since then stays. OWN_B: the same for a building, in l.b. SOFT: what an order can change on a plot without touching the building there
+// What the player sets besides the things in KEEP, or an order pays with. MINE: places in S, "tax" or "x.services.fund"; an object is watched key by key. With a + in front it is a sum: what has come in or gone out since then stays. MINE_B: the same for a building, in l.b. SOFT: what an order can change on a plot without touching the building there
 // An order that changes anything else has to answer final:true: it can be taken back in its own moment only. One that forgets both is treated like that, see order()
-const OWN = ["tax"], OWN_B = [], SOFT = new Set(["pin","look","name"]);
-const ownB = b => { const o = {}; for(const k of OWN_B) if(b[k]!==undefined) o[k] = b[k]; return o; };
-const placeOf = path => (path[0]==="+"?path.slice(1):path).split("."), ownAt = path => placeOf(path).reduce((o,k) => o?.[k],S);
-const ownNow = () => { const o = new Map(); for(const p of OWN){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"."+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
-function putOwn([p,old,now]){ const w = placeOf(p), k = w.pop(), o = w.reduce((q,j) => q?.[j],S); if(!o) return; if(p[0]==="+") o[k] = max(0,(o[k]||0)+JSON.parse(old||"0")-JSON.parse(now||"0")); else if(old===undefined) delete o[k]; else o[k] = JSON.parse(old); }
+const MINE = ["tax"], MINE_B = [], SOFT = new Set(["pin","look","name"]);
+const ownB = b => { const o = {}; for(const k of MINE_B) if(b[k]!==undefined) o[k] = b[k]; return o; };
+const wayTo = path => (path[0]==="+"?path.slice(1):path).split("."), ownAt = path => wayTo(path).reduce((o,k) => o?.[k],S);
+const ownNow = () => { const o = new Map(); for(const p of MINE){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"."+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
+function putOwn([p,old,now]){ const w = wayTo(p), k = w.pop(), o = w.reduce((q,j) => q?.[j],S); if(!o) return; if(p[0]==="+") o[k] = max(0,(o[k]||0)+JSON.parse(old||"0")-JSON.parse(now||"0")); else if(old===undefined) delete o[k]; else o[k] = JSON.parse(old); }
 // The keys in which two plain things differ
 const unlike = (a,b) => [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k => JSON.stringify(a[k])!==JSON.stringify(b[k]));
 // as: a name for orders that follow each other while one thing is being set, like the steps of a slider. They are one step for undo
@@ -99,7 +99,7 @@ const settled = () => past.length>0&&!!past.at(-1).final&&past.at(-1).tick!==S.t
 // A plot as it was before the order. keys: what the order changed there
 function lotBack(o,keys){
   const l = S.lots.get(o.id), empty_ = b => b&&{...b,to:[],n:0}; if(!l) return void S.lots.set(o.id,{...o,b:empty_(o.b)});
-  const mine = keys.filter(k => k.startsWith("b.")&&OWN_B.includes(k.slice(2))).map(k => k.slice(2)), rest = keys.filter(k => !k.startsWith("b.")||!mine.includes(k.slice(2)));
+  const mine = keys.filter(k => k.startsWith("b.")&&MINE_B.includes(k.slice(2))).map(k => k.slice(2)), rest = keys.filter(k => !k.startsWith("b.")||!mine.includes(k.slice(2)));
   if(rest.every(k => SOFT.has(k))) for(const k of rest) k in o?l[k] = o[k]:delete l[k];
   else { const b = l.b; if(b&&(!o.b||o.b.k!==b.k)) empty(l); const nb = o.b&&b&&o.b.k===b.k?b:empty_(o.b); for(const k of rest) if(!(k in o)&&!k.startsWith("b.")) delete l[k]; Object.assign(l,o,{b:nb}); }
   if(l.b&&o.b&&l.b.k===o.b.k) for(const k of mine) o.b[k]===undefined?delete l.b[k]:l.b[k] = o.b[k];
