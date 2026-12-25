@@ -2,6 +2,7 @@
 // src/play/more/ holds one system a group of files, so that each can be read, tested and left out by itself: NAME.js has the rules (no THREE, no page), NAME.words.js the texts in all languages, NAME.ui.js what is seen. build.mjs finds them; nothing has to be listed.
 // A system calls system({k,fresh,mend,six,hour,day,month,sum}):
 // k: its name and the place of what it saves, S.x[k]; fresh(): that state in a new town or in one from before the system existed; mend(d): sets right what a file says, d is the whole saved town
+// count: after every order and every hour, beat: every five ticks
 // hour, six (every six hours), day (three in the morning), month (midnight, before the books are closed): called with nothing; sum(o): adds its figures to outcome() in whatif.js
 const SYS = [], system = o => { SYS.push(o); SYS.sort((a,b) => a.k<b.k?-1:1); };
 const its = k => { const s = S.x ||= {}; return s[k] ??= SYS.find(q => q.k===k).fresh(); };

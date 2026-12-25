@@ -58,7 +58,7 @@ function drawGround(g,a,n,flat){
 }
 const sideOut = p => p.reduce((n,a,i) => { const b = p[(i+1)%p.length]; return n+a[0]*b[1]-b[0]*a[1]; },0)>0?1:-1;
 function drawThings(g,i,j){
-  const stops = [...S.stops.values()].filter(s => blockOf(s.x)===i&&blockOf(s.z)===j&&edge(s.e)&&!s.rail); if(stops.length){ const I = new Inst(g,STOP_(),propMat,stops.length); for(const s of stops){ const o = on(edge(s.e),s.s); I.put(s.x-o[2]*.9,o[4]+KERB,s.z-o[3]*.9,atan2(o[3]*s.q,-o[2]*s.q),1,1,1,[1,1,1]); } I.done(); I.m.computeBoundingSphere(); }
+  const stops = [...S.stops.values()].filter(s => blockOf(s.x)===i&&blockOf(s.z)===j&&edge(s.e)&&!s.rail&&!s.of); if(stops.length){ const I = new Inst(g,STOP_(),propMat,stops.length); for(const s of stops){ const o = on(edge(s.e),s.s); I.put(s.x-o[2]*.9,o[4]+KERB,s.z-o[3]*.9,atan2(o[3]*s.q,-o[2]*s.q),1,1,1,[1,1,1]); } I.done(); I.m.computeBoundingSphere(); }
   const l = [], x0 = i*BLOCK-SIZE, z0 = j*BLOCK-SIZE; for(const t of S.things.values()) if(blockOf(t.x)===i&&blockOf(t.z)===j) l.push([t,groundFor(t)]); putThings(g,l); let n = 0; for(const a of S.areas.values()){ n++; const [x,z] = middle(a.p); if(blockOf(x)===i&&blockOf(z)===j) drawGround(g,a,n); }
 }
 // Pavements lie higher than the meadow

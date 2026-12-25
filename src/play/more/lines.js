@@ -8,10 +8,10 @@ const DEPOTS = {"Bus depot":{does:"busdepot",n:14,price:8800},"Tram depot":{does
 // Which depot each line belongs to: the nearest with room for all its vehicles, in the order of the lines. A tram needs tracks as far as its gate
 function depots(){
   const key = [D.ver,D.count,[...S.lines.values()].map(l => [l.id,l.n,l.rush||0,l.stops[0]]).join(";")].join("|"); if(D.depotAt===key) return D.depots; D.depotAt = key; const M = D.depots = new Map(), left = new Map(), L = [...S.lots.values()].filter(l => up(l)&&l.e&&!l.b.off&&DEPOTS[l.b.k]); for(const l of L) left.set(l.id,DEPOTS[l.b.k].n);
-  for(const l of [...S.lines.values()].sort((a,b) => a.id-b.id)){ if(l.rail) continue; const n = l.n+(l.rush||0), s = stopPlace(l.stops[0]), does = l.tram?"tramdepot":"busdepot"; if(!s) continue; let best = null; for(const p of L){ if(DEPOTS[p.b.k].does!==does||left.get(p.id)<min(n,1)) continue; const d = hypot(p.x-s.x,p.z-s.z)+(left.get(p.id)<n?1e4:0); if(best&&d>=best.d) continue; if(l.tram&&!route(p,s,0,"tram")) continue; best = {d,p}; } if(best){ M.set(l.id,best.p.id); left.set(best.p.id,left.get(best.p.id)-n); } } D.depotLeft = left; return M;
+  for(const l of [...S.lines.values()].sort((a,b) => a.id-b.id)){ if(l.rail||l.of) continue; const n = l.n+(l.rush||0), s = stopPlace(l.stops[0]), does = l.tram?"tramdepot":"busdepot"; if(!s) continue; let best = null; for(const p of L){ if(DEPOTS[p.b.k].does!==does||left.get(p.id)<min(n,1)) continue; const d = hypot(p.x-s.x,p.z-s.z)+(left.get(p.id)<n?1e4:0); if(best&&d>=best.d) continue; if(l.tram&&!route(p,s,0,"tram")) continue; best = {d,p}; } if(best){ M.set(l.id,best.p.id); left.set(best.p.id,left.get(best.p.id)-n); } } D.depotLeft = left; return M;
 }
 DEPOT.of = l => { const id = depots().get(l.id), p = id&&lot(id); return p?.b&&up(p)?p:null; };
-onGain("linecost",l => l.rail?1:depots().has(l.id)?.8:1); onGain("fare",() => (S.x?.lines?.fare??100)/100);
+onGain("linecost",l => l.rail||l.of?1:depots().has(l.id)?.8:1); onGain("fare",() => (S.x?.lines?.fare??100)/100);
 const setFare = v => { its("lines").fare = clamp(rint(v/10)*10,0,200); return {ok:true}; };
 // First and last hour, further vehicles in the rush hours
 const setTimes = (id,o) => { const l = S.lines.get(id); if(!l) return no("gone"); const a = clamp(rint(o.a??firstOf(l)),0,22), z = clamp(rint(o.z??lastOf(l)),a+2,24), rush = clamp(rint(o.rush??(l.rush||0)),0,10); return setLine(id,{a,z,rush}); };

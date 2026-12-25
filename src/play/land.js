@@ -21,5 +21,5 @@ const earthPrice = l => { let v = 0; for(let i=0;i<l.length;i+=2) v += abs(l[i+1
 function shapeLand(l){
   if(!l.length) return no("fixed"); const cost = earthPrice(l); if(!canPay(cost)) return no("money",{cost}); S.land ||= new Int16Array(N1*N1); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for(let i=0;i<l.length;i+=2){ S.land[l[i]] = l[i+1]; const x = l[i]%N1*STEP-HALF, z = floor(l[i]/N1)*STEP-HALF; a = min(a,x); b = min(b,z); c = max(c,x); d = max(d,z); }
   const x = (a+c)/2, z = (b+d)/2, R = hypot(c-a,d-b)/2+3; for(const id of D.things.near(x,z,R)){ const t = S.things.get(id); if(!THINGS[t.k].wet&&height(t.x,t.z)<-.45) dropThing(id); } for(const i of wildNear(x,z,R)){ const t = wildTree(i); if(height(t.x,t.z)<-.45) S.felled.add(i); }
-  for(const id of D.lots.near(x,z,R)){ const t = lot(id); if(!t.b&&!t.pin&&corners(t).some(([u,v]) => abs(height(u,v)-t.y)>2.4||isWet(u,v))) dropLot(id); } touch("r",x,z,R); touch("w",x,z,R); pay(cost,"build"); return {ok:true,cost};
+  for(const id of D.lots.near(x,z,R)){ const t = lot(id); if(!t.b&&!t.pin&&corners(t).some(([u,v]) => abs(height(u,v)-t.y)>2.4||isWet(u,v))) dropLot(id); } touch("r",x,z,R); touch("w",x,z,R); D.ver++; pay(cost,"build"); return {ok:true,cost};
 }

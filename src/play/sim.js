@@ -33,7 +33,7 @@ function wants(T){
   const part = l => ({n:rint(sum(l,x => x[1])),why:l.filter(x => abs(x[1])>=1).map(([k,v]) => [k,rint(v)])});
   const W = {home:part([["base",16],["waiting",S.waiting||0],["openJobs",T.open*1.7],["idle",-T.idle*1.7],["freeHomes",-(T.homes-T.pop)],["building",-T.soon.home]]),shop:part([["buyers",T.pop/8.5],["passing",3],["haveShops",-T.shop],["building",-T.soon.shop]]),work:part([["orders",14+T.work*.42],["haveWorks",-T.works],["building",-T.soon.work]]),office:part([["firms",max(0,T.pop-160)*(.09+S.care.edu*.0011)],["haveOffices",-T.office],["building",-T.soon.office]])}; for(const k in W) for(const f of WANTS) for(const [q,v] of f(k,T)) if(abs(v)>=1){ W[k].why.push([q,rint(v)]); W[k].n += rint(v); } return W;
 }
-const hourly = () => { if(D.isleAt!==D.ver){ D.isle = null; D.isleAt = D.ver; } D.link = linked(); if(!free()) supply(); count(); };
+const hourly = () => { if(D.isleAt!==D.ver){ D.isle = null; D.isleAt = D.ver; } D.link = linked(); if(!free()) supply(); count(); every_("count"); };
 
 // ── Building sites
 function start(l,v){ const lv = USES[l.use].lv; v = clamp(v,lv[0],lv[1]); let k = null; for(;v>=1&&!(k = pickKind(l.use,l.size,v,rand()));v--); if(!k) return false; l.b = {k,v,from:S.tick,done:S.tick+rint((l.size==="L"?5:3.2)*HOUR*(1+v*.35)),r:0,to:[],n:0,bad:{}}; fellPlot(l); touch("l",l.x,l.z,l.w); D.count++; return true; }
@@ -75,7 +75,7 @@ function settle(){ const m = monthly(true); for(const k in m) book(k,rint(m[k]/2
 function closeMonth(){ S.books.push({t:month()-1,...S.month,close:S.money}); if(S.books.length>120) S.books.shift(); S.month = freshMonth(); }
 
 function tick(){
-  const t = ++S.tick; if(t%30===0){ if(t%HOUR===0){ D.homes = D.shops = null; hourly(); careHour(); settle(); moving(); every_("hour"); if(t%(6*HOUR)===0){ environ(); every_("six"); goals(); } if(t%DAY===0){ payLoans(); renew(); S.waiting = floor((S.waiting||0)*.5); every_("month"); closeMonth(); } if(t%DAY===3*HOUR) newDay(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1); if(t%30===0){ callsDue(); careTick(); } trafficTick(); if(S.scene) sceneTick();
+  const t = ++S.tick; if(t%5===0) every_("beat"); if(t%30===0){ if(t%HOUR===0){ D.homes = D.shops = null; hourly(); careHour(); settle(); moving(); every_("hour"); if(t%(6*HOUR)===0){ environ(); every_("six"); goals(); } if(t%DAY===0){ payLoans(); renew(); S.waiting = floor((S.waiting||0)*.5); every_("month"); closeMonth(); } if(t%DAY===3*HOUR) newDay(); } else if(D.count!==D.counted){ hourly(); D.counted = D.count; } if(t%60===0) grow(); for(const l of S.lots.values()) if(l.b&&l.b.done>t-30){ if(l.b.done<=t){ touch("s",l.x,l.z,1); D.homes = null; D.count++; } else if(stage(l,t)!==stage(l,t-30)) touch("s",l.x,l.z,1); } } if(t%6===0) hunt(1); if(t%30===0){ callsDue(); careTick(); } trafficTick(); if(S.scene) sceneTick();
 }
 // Three in the morning: yesterday's traffic is kept, today's begins
 function newDay(){ careDay(); busDay(); planDay(); every_("day"); for(const e of S.edges.values()) if(e.tr){ e.tr.m = e.tr.n; e.tr.n = [0,0]; e.tr.t = e.tr.t.map((v,i) => e.tr.m[i]?v:rint(lerp(v,e.len/topSpeed(e),.5)*10)/10); } }
