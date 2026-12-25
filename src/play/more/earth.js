@@ -29,7 +29,7 @@ function stream(){
 const wetCell = (x,z,far) => { const W_ = stream(); let best = null; const r = ceil(far/ENV), i0 = floor((x+SIZE)/ENV), j0 = floor((z+SIZE)/ENV); for(let j=max(0,j0-r);j<=min(EN-1,j0+r);j++) for(let i=max(0,i0-r);i<=min(EN-1,i0+r);i++){ if(!W_.wet[j*EN+i]) continue; const d = hypot((i+.5)*ENV-SIZE-x,(j+.5)*ENV-SIZE-z); if(d<=far+ENV&&(!best||d<best.d)) best = {d,i:j*EN+i}; } return best?best.i:-1; };
 // What reaches the water now: [cell,how much]. Sewage of houses without a drain, what the works leave in it, workshops and fields near by
 function dumps(){
-  const o = [], add = (x,z,v,far) => { const i = v>.002?wetCell(x,z,far):-1; if(i>=0) o.push([i,v]); return i>=0; }, G_ = D.grid?.sewage; for(const [id,q] of G_?.by||[]){ const l = id&&lot(id), k = l?.b&&LEFT_IN[l.b.k]; if(k) add(l.x,l.z,q/520*k,SIZE); }
+  const o = [], add = (x,z,v,far) => { const i = v>.002?wetCell(x,z,far):-1; if(i>=0) o.push([i,v*gain("dirt")]); return i>=0; }, G_ = D.grid?.sewage; for(const [id,q] of G_?.by||[]){ const l = id&&lot(id), k = l?.b&&LEFT_IN[l.b.k]; if(k) add(l.x,l.z,q/520*k,SIZE); }
   for(const id of G_?.out||[]){ const l = lot(id); if(l) add(l.x,l.z,needOf(l,"sewage")/520*RAW,70); } for(const l of S.lots.values()){ if(!up(l)||!l.b.n) continue; if(l.use==="works") add(l.x,l.z,l.b.n*.0022,38); else if(l.use==="farm") add(l.x,l.z,.05,46); } return o;
 }
 const cleanEnough = .02;

@@ -33,7 +33,9 @@ function makeLand(){
 const grid = (i,j) => { const k = clamp(j,0,N1-1)*N1+clamp(i,0,N1-1); return D.base[k]+(S.land?S.land[k]/100:0); };
 // Height of the ground before roads and lots level it
 function height(x,z){ if(abs(x)>=HALF-1||abs(z)>=HALF-1) return D.high(x,z); const u = (x+HALF)/STEP, v = (z+HALF)/STEP, i = floor(u), j = floor(v), a = u-i, b = v-j; return lerp(lerp(grid(i,j),grid(i+1,j),a),lerp(grid(i,j+1),grid(i+1,j+1),a),b); }
-const isWet = (x,z) => height(x,z)<-.55, inside = (x,z,m=0) => abs(x)<=SIZE-m&&abs(z)<=SIZE-m;
+const isWet = (x,z) => height(x,z)<-.55, inside = (x,z,m=0) => abs(x)<=SIZE-m&&abs(z)<=SIZE-m&&(!PERMIT.of||PERMIT.of(x,z));
+// PERMIT.of(x,z): whether the town may build here at all, see more/progress.js
+const PERMIT = {};
 
 // The road that is there from the start leads in from the edge of the land and stops where there is room for a town
 function firstRoad(){

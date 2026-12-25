@@ -17,7 +17,7 @@ const areaNear = p => { for(const a of S.areas.values()){ const [x,z] = middle(a
 const seasonPull = () => { const s = .5-.5*cos(2*PI*(seasonDay()-17)/365), white = MAPS[S.map].clim[0]<-3; return white?.75+.5*s+.45*(1-s)*(S.x?.hazards?.snow>2||isCold()?1:0):.55+.75*s; };
 // How many come on a day like this, and what brings them here
 const ways_ = () => { const L = [...S.lots.values()].filter(openFor), air = L.filter(l => l.b.k==="Airfield"), sea = L.filter(l => l.b.k==="Passenger quay"&&seaWay(l)); return {road:130,rail:regionServed()?230:0,air:sum(air,l => (l.b.flights??3)*GATES_.Airfield.per),sea:sum(sea,l => (l.b.boats??1)*GATES_["Passenger quay"].per),airs:air,seas:sea}; };
-function expected(){ sights(); const X = guests(), E_ = X.event&&!X.event.done?EVENTS_[X.event.k]:null, w = ways_(), wish = D.pull*(.28+X.name/62)*seasonPull()*(E_?E_.pull:1)*(hazOn("storm")||hazOn("flood")?.3:1), room_ = w.road+w.rail+w.air+w.sea; return {n:rint(min(wish,room_)),wish:rint(wish),room:room_,ways:w}; }
+function expected(){ sights(); const X = guests(), E_ = X.event&&!X.event.done?EVENTS_[X.event.k]:null, w = ways_(), wish = D.pull*(.28+X.name/62)*seasonPull()*(E_?E_.pull:1)*gain("pull")*(hazOn("storm")||hazOn("flood")?.3:1), room_ = w.road+w.rail+w.air+w.sea; return {n:rint(min(wish,room_)),wish:rint(wish),room:room_,ways:w}; }
 // ── A day of visitors
 const GROUP_ = 3, weight_ = () => max(1,rint(crowd()/3));     // one group on the screen stands for as many as one car does
 // Where a group goes: to a building worth seeing, better if a park is near it; without any, to a shop

@@ -77,6 +77,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 
 ## How to check it
 
+- `more/progress`: squares of land (`growth().tiles`, null = all of it; only the menu of a new town sets them, so old saves keep everything), milestones, skills, and buildings there is only one of (`ONLY`). Whatever a town needs to mend a trouble is never kept behind them. `inside()` asks `PERMIT.of`.
 - Run `node tools/check/check.mjs` (build, syntax of the joined module, translations, facade ids) and `node --test tools/check/rules.test.mjs tools/check/load.test.mjs tools/check/visit.test.mjs` (growth rules on fixed histories, good and broken data files, what a visit leaves behind). Every pull request runs both. `tools/check/towns.mjs` lays out and draws all towns without a browser; it takes minutes and is started by hand from the Actions page.
 - Run `node build.mjs` and open `dist/index.html`. The settings panel previews weather, seasons, streaks, long breaks and extra commits.
 - In the browser console, `town.openCity("edo", 7, 0)` opens a town with a seed, `town.at(0.5)` shows it at a stage from 0 to 1, and `town.setHour(18)` changes the time of day.
