@@ -6,7 +6,7 @@ const swell = e => { const t = (S.tick-e.from)/(e.till-e.from); return e.force*s
 HEAT.push(() => { const h = hazOn("heat"), c = hazOn("cold"); return h?swell(h)*13:c?-swell(c)*15:0; });
 onGain("burn",() => { const h = hazOn("heat"); return h?1+2.4*swell(h):1; });
 // ── What may come at this time of the year
-function mayCome(){ const [lo,hi] = MAPS[S.map].clim, m = month()%12, o = []; if(m>=5&&m<=7&&hi>19) o.push("heat"); if((m<=1||m===11)&&lo<6) o.push("cold"); if((m<=1||m===11)&&lo<3) o.push("snow","snow"); if(m>=8&&m<=10||m===2) o.push("storm"); if((m>=2&&m<=4||m>=8&&m<=10)&&stream().any) o.push("flood"); return o; }
+function mayCome(){ const [lo,hi] = S.climate||MAPS[S.map].clim, m = month()%12, o = []; if(m>=5&&m<=7&&hi>19) o.push("heat"); if((m<=1||m===11)&&lo<6) o.push("cold"); if((m<=1||m===11)&&lo<3) o.push("snow","snow"); if(m>=8&&m<=10||m===2) o.push("storm"); if((m>=2&&m<=4||m>=8&&m<=10)&&stream().any) o.push("flood"); return o; }
 function startHazard(k,force = .6,warn = true){ const H = Object.hasOwn(HAZ,k)&&HAZ[k]; if(!H||k==="flood"&&!stream().any) return no("gone"); const X = hz(), from = S.tick+(warn?hoursOf(H.warn):1); if(X.ev) return no("oneatatime"); X.ev = {k,from,till:from+hoursOf(H.long),force:clamp(force,.1,1),ready:0}; X.cost = 0; event("hazard",{k,warn}); return {ok:true}; }
 const readyCost = k => rint((k==="flood"?1400:k==="snow"?700:k==="storm"?900:500)+D.sum.pop*({flood:1.1,snow:.5,storm:.6}[k]||.5));
 function getReady(){ const X = hz(), e = X.ev; if(!e||e.ready||S.tick>=e.from) return no("toolate"); const cost = readyCost(e.k); if(!canPay(cost)) return no("money",{cost}); pay(cost,"harm"); e.ready = 1; return {ok:true,cost}; }

@@ -11,7 +11,7 @@ const windTo = () => { const a = hash(S.seed,191)*2*PI+(vnoise(month()/2.7+S.see
 WIND.now = () => free()?null:windTo();
 // ── Warmth outside, in degrees: the climate, the month, the hour, the days
 const HEAT = [];                          // what systems add to it
-function warmth(){ const [lo,hi] = MAPS[S.map].clim, s = .5-.5*cos(2*PI*(seasonDay()-17)/365), h = S.tick%DAY/HOUR; return lerp(lo,hi,s)+(vnoise(S.tick/DAY*1.7+S.seed%43,11)-.5)*7-3.2*cos((h-3)/24*2*PI)*(.4+.6*s)+sum(HEAT,f => f()); }
+function warmth(){ const [lo,hi] = S.climate||MAPS[S.map].clim, s = .5-.5*cos(2*PI*(seasonDay()-17)/365), h = S.tick%DAY/HOUR; return lerp(lo,hi,s)+(vnoise(S.tick/DAY*1.7+S.seed%43,11)-.5)*7-3.2*cos((h-3)/24*2*PI)*(.4+.6*s)+sum(HEAT,f => f()); }
 const heating = () => clamp((8-warmth())/22,0,1), cooling = () => clamp((warmth()-25)/12,0,1);
 onGain("need",k => k==="power"?1+(heating()*.3+cooling()*.32)*eased():k==="water"?1+cooling()*.12*eased():1);
 // Wells give less when many stand together and when it has been hot
