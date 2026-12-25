@@ -55,11 +55,14 @@ function route(a,b,salt=0,goods=false){                 // from plot a to plot b
 
 // ── The day's journeys. Drawn up at three in the morning; [tick, from, to, people, errand]
 const SHIFT = {works:[5.4,2.6,14.8],depot:[4.8,2.8,13.8],office:[6.9,2.8,16.2],shops:[8,2.4,17.6],mixed:[8.2,2.4,17.8],civic:[6.4,2.8,15.4],mark:[8.4,2.4,17.4]};
+// Journeys that systems add: (home or other plot,add(hour,from,to,people,errand),some,day,people in a car)
+const TRIPS = [];
 function planDay(){
   const PER_CAR = crowd(), base = S.tick-S.tick%DAY, P = [], add = (h,...x) => P.push([rint(base+h*HOUR),...x]), day = floor(S.tick/DAY), some = (v,i,k) => floor(v)+(hash(i*31+day*7,k)<v%1?1:0); for(const l of S.lots.values()){ if(!up(l)) continue; const b = l.b;
     if(b.r){ for(const [w,n] of b.to){ const T = SHIFT[w?lot(w).use:"works"]||SHIFT.works; for(let i=0,k=some(n/PER_CAR,l.id+w*13,61);i<k;i++){ const h = hash(l.id*17+w*3+i,62), g = hash(l.id*17+w*3+i,63), q = min(PER_CAR,n); add(T[0]+T[1]*h-(w?0:.6),l.id,w,q,"work"); add(T[2]+3*g,w,l.id,q,"home"); } }
       for(let i=0,k=some(b.r*.085,l.id,64);i<k;i++) add(9.5+9*hash(l.id*5+i+day,65),l.id,-1,min(b.r,2),"shop"); }
     if(b.sc&&b.r) for(let i=0,k=min(4,some(b.r*PUPILS/PER_CAR,l.id,75));i<k;i++){ const h = hash(l.id*7+i,76); const n = max(1,min(PER_CAR,rint(b.r*PUPILS))); add(6.8+1.9*h,l.id,b.sc,n,"school"); add(13.6+2.6*h,b.sc,l.id,n,"home"); }
+    for(const f of TRIPS) f(l,add,some,day,PER_CAR);
     if(b.r) for(let i=0,k=some(b.r*(weekend_(day)?.09:.05),l.id,77);i<k;i++) add(9+8*hash(l.id*3+i+day,78),l.id,-2,min(b.r,1+floor(hash(l.id+i,79)*2)),"park");
     if(b.n&&(l.use==="works"||l.use==="depot")) for(let i=0,k=some((b.n*.03+(l.use==="depot"?.6:0))*3/PER_CAR,l.id,66);i<k;i++){ const h = 5+14*hash(l.id+i*3+day,67); add(h,l.id,0,1,"goods"); add(h+2+3*hash(l.id+i,68),0,l.id,1,"goods"); }
     if(b.n&&jobs(l)&&USES[l.use].of==="shop"&&hash(l.id+day,69)<1.05/PER_CAR) add(4+4*hash(l.id+day,70),0,l.id,1,"goods"); }
