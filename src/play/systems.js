@@ -10,3 +10,5 @@ const every_ = what => { for(const s of SYS) s[what]?.(); };
 const GAINS = {}, onGain = (name,f) => (GAINS[name] ||= []).push(f), gain = (name,...a) => { let v = 1; for(const f of GAINS[name]||[]) v *= f(...a); return v; };
 // The same for sums of money a month: BILLS add lines to monthly(), in cents
 const BILLS = [];
+// What people feel, see more/wellbeing.js: (l,add,E) => add("m" for the mind or "h" for health,key,points,what was measured,unit). MOVES: (l,q,n) n people go from home l to home q, asked before they are counted there
+const FEELS = [], MOVES = [];

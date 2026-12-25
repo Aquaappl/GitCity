@@ -33,7 +33,7 @@ function look_(d){
   if(!d.x||typeof d.x!=="object"||Array.isArray(d.x)) d.x = {}; for(const s of SYS) if(s.mend) try{ s.mend(d); }catch(e){ delete d.x[s.k]; }   // a system never makes a town unreadable: it begins anew
   d.name = typeof d.name!=="string"?"":String(d.name||"").slice(0,60); return {ok:true,d};
 }
-const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","bat","calls","soon","care","air","worth","parts","loans","story","goals","stops","lines","wait","trains","x","scene","own","climate","grace","waiting","tax","turn","books","side","guide","style","month","start"];
+const KNOWN = ["v","map","seed","mode","name","tick","money","rng","next","nodes","edges","lots","cars","walks","plan","queue","move","land","felled","things","areas","opts","bat","calls","soon","care","air","worth","parts","loans","story","goals","stops","lines","wait","trains","x","scene","own","climate","grace","waiting","tax","turn","books","side","guide","style","month","start","last"];
 const usable = l => Object.hasOwn(USES,l.use);
 // Older towns are brought up to the present form, one version after the other
 const STEPS = {};
