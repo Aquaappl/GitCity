@@ -1,6 +1,8 @@
 // ───────── Maps over the town, and what is wrong in it ─────────
 // OV.k: the map that is shown. Each says how to colour a building or a road and what to write beside it
-const OV = {k:null,key:""}, OKAY = [.36,.72,.44], LACK = [.95,.3,.22], SRC = [1,.8,.25], NONE_ = [.45,.5,.55];
+// MAP_GROUPS: the maps under one button. A system adds its own to a group; what stands in none is found under "more"
+const MAP_GROUPS = {supply:["power","water","sewage","waste"],care:["fire","aid","school"],folk:["well","health","calm","commute","leisure","rent"],place:["value","noise","air"],roads:["speed","volume"],trade:["firms"]}, FREE_MAPS = [];
+const OV = {k:null,g:null,key:""}, OKAY = [.36,.72,.44], LACK = [.95,.3,.22], SRC = [1,.8,.25], NONE_ = [.45,.5,.55];
 const netMap = k => ({lot:l => gear(l)?.does===k?SRC:needOf(l,k)>0?D.grid[k].out.has(l.id)?LACK:OKAY:null,text(){ const g = D.grid[k], own = 0; return [row_(say("n_need"),nf(g.need)),row_(say("n_cap"),g.cap>=1e6?"–":nf(g.cap)),row_(say("n_bought"),nf(g.bought)),g.store?row_(say("n_store"),`${nf(S.bat||0)} / ${nf(g.store)}`):null,row_(say("n_cost"),cash(g.cost/100)+say("aMonth")),S.grace>S.tick?el("p",{className:"dim",textContent:say("n_grace",{n:ceil((S.grace-S.tick)/DAY)})}):null,g.short?el("p",{className:"bad",textContent:say("n_short",{n:g.short})}):el("p",{className:"good",textContent:say("n_fine")}),el("p",{className:"dim",textContent:say("n_about")}),el("button",{className:"wide",textContent:say("n_build"),on:() => { take("place"); CT.shelf = "civic"; CT.shut = false; bar(); drawCat(); }})]; }});
 const buildIt = () => el("button",{className:"wide",textContent:say("n_build"),on:() => { take("place"); CT.shelf = "civic"; CT.shut = false; bar(); drawCat(); }});
 // How long the nearest van needs to a building, as the roads are now
