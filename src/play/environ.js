@@ -21,7 +21,7 @@ const served = id => { for(const l of S.lines.values()) if(l.rail&&l.n&&!l.freig
 // A station with trains lifts what is around it
 const nearRail = l => { let v = 0; for(const s of S.stops.values()) if(s.rail&&served(s.id)) v = max(v,1-hypot(s.x-l.x,s.z-l.z)/75); return v*15; };
 function worth(l){ if(!D.env) environ(true); const p = [["v_base",44],["v_green",greenAt(l.x,l.z)*24],["v_shore",min(1,readAt(D.shore,l.x,l.z))*16],["v_town",min(1,readAt(D.env.good,l.x,l.z))*12],["v_station",nearRail(l)],["v_school",l.b?.sc?5:0],["v_care",partOf(l.x,l.z)?.rules.green?6:0],["v_noise",-noiseAt(l.x,l.z)*30],["v_air",-airAt(l.x,l.z)*44],["v_trouble",l.b?-min(24,Object.keys(l.b.bad).filter(k => k!=="job"&&k!=="staff").length*9):0],...WORTHS.map(f => f(l)).filter(Boolean)]; return {v:clamp(rint(sum(p,q => q[1])),0,100),why:p.filter(q => abs(q[1])>=1)}; }
-const valueOf = l => worth(l).v;
+const valueOf = l => { const M = once("values",() => new Map()); let v = M.get(l.id); if(v===undefined) M.set(l.id,v = worth(l).v); return v; };
 
 // ── Districts with rules of their own. S.parts: {id,name,p: outline,rules: {low,keep,quiet,green}}
 const PART_OPTS = {floors:[3,5,8,12],kind:["e","j","u"],pal:["plaster","brick","white","stone","harbour","timber"],park:[0,1,2,3,4]};   // what else a district may ask for: floors at most, style of new houses, colours, dollars an hour for a parked car

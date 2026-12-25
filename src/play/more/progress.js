@@ -30,7 +30,7 @@ const ONLY = {
   "Town hall":{price:24000,need:() => [D.sum.pop,800],k:"people"}, "Central library":{price:21000,need:() => [rint(S.care.edu||0),55],k:"learn"}, "Botanic house":{price:19000,need:() => [D.env?rint(meanOf(l => l.b.r?greenAt(l.x,l.z):null)*100):0,40],k:"green"}, "Concert hall":{price:46000,need:() => [S.x?.guests?.was?.n||0,90],k:"guests"}, "Market hall":{price:17000,need:() => [firmsNow().filter(l => l.b.biz?.good>1).length,14],k:"firms"}
 };
 for(const k in ONLY){ CARE[k] = {does:"landmark",price:ONLY[k].price}; SITE[k] = (l,q,not) => whyNot(k,not); } Object.assign(SIGHT,{"Botanic house":{draw:28,price:0,fee:4},"Concert hall":{draw:46,price:0,fee:7},"Market hall":{draw:16,price:0,fee:0},"Town hall":{draw:10,price:0,fee:0},"Central library":{draw:12,price:0,fee:0}});
-const theOne = k => [...S.lots.values()].find(l => l.b?.k===k), whyNot = (k,not) => theOne(k)&&theOne(k).id!==not?"onlyone":not||free()||((v,to) => v>=to)(...ONLY[k].need())?null:"notyet";
+const theOne = k => byKind().get(k)?.[0], whyNot = (k,not) => theOne(k)&&theOne(k).id!==not?"onlyone":not||free()||((v,to) => v>=to)(...ONLY[k].need())?null:"notyet";
 const upOne = k => { const l = theOne(k); return l&&up(l)&&!l.b.off&&!shut(l)?l:null; };
 onGain("come",() => upOne("Town hall")?1.12:1); onGain("skill",() => upOne("Central library")?1.07:1); onGain("visit",l => { const m = upOne("Market hall"); return m&&hypot(m.x-l.x,m.z-l.z)<120?1.3:1; });
 FEELS.push((l,add) => { if(!l.b.r) return; const b = upOne("Botanic house"), c = upOne("Concert hall"), t = upOne("Town hall"); let v = 0; if(b) v += 2.2*(1-ramp(hypot(b.x-l.x,b.z-l.z),60,220)); if(c) v += 1.6; if(t) v += .8; if(v>.3) add("m","proud",v,0,"yes"); });
