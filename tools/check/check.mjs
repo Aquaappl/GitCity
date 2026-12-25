@@ -21,6 +21,9 @@ check("syntax of the joined module", fail => {
   finally{ rmSync(dir, {recursive: true}); }
 });
 
+// The files of the game are one function: a second function of the same name takes the place of the first without a word
+check("names of functions in the game", fail => { const seen = new Map(); for(const f of ["src/play", "src/play/more"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`))) for(const m of read(f).matchAll(/^(?:async )?function\*? (\w+)/gm)){ if(seen.has(m[1])) fail(`${m[1]} in ${f} is already the name of a function in ${seen.get(m[1])}`); seen.set(m[1], f); } });
+
 check("translations", fail => {
   const {TEXT, CITY_NAME, LANGS} = vm.runInNewContext(read("src/i18n.js") + "\n;({TEXT, CITY_NAME, LANGS})", {navigator: {languages: ["en"]}, localStorage: {getItem: () => null}});
   const n = Object.keys(LANGS).length, holes = s => [...s.matchAll(/\{(\w)\}/g)].map(m => m[1]).sort().join();
