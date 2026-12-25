@@ -13,7 +13,7 @@ class Disk{ constructor(){ this.stores = {towns:new Map(), data:new Map()}; this
 // One page: the rules with the saving part and a stand-in for what is on the screen
 async function page(disk){
   const G = await rules(); globalThis.indexedDB_ = disk; const said = []; globalThis.said_ = said;
-  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}}}; let trial = null; const trialSame = () => JSON.stringify(pack())===trial.base; let answers = [];
+  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}}}; let trial = null; const trialSame = () => sameTown(trial.base); let answers = [];
     ${src("save")}\n${src("exit").replace(/function askWhat\(tried_\)\{[\s\S]*?\n\}\); \}/,"function askWhat(tried_){ said.push(tried_?'tried':'ask:'+trouble_); const a = answers.shift(); if(a==='drop'){ dropped = true; return Promise.resolve(true); } return Promise.resolve(a==='copy'?save_('copy'):false); }")}
     globalThis.page_ = {save_,parting,instead,fetchTown,rawTown,removeTown,towns,unsaved,said,answers,run:c => eval(c),slot:() => slot,open:async id => { const r = await fetchTown(id); if(!r.ok) return r; unpack(r.d); era++; slot = {id,rev:r.card.rev}; dirtyAt = 0; savedTick = S.tick; return r; },fresh:o => { newTown(o); era++; slot = null; dropped = killed = false; dirtyAt = 0; savedTick = -1; trouble_ = ""; }}; })()`);
   return globalThis.page_;
@@ -52,6 +52,33 @@ test("a town that could not be read again never pushes out the good copies", asy
 test("damaged copies: the one before is opened and said to be older; the raw text stays within reach", async () => {
   const {disk, a, id} = await setup(); a.run("S.money = 50; changed()"); await a.save_(); disk.stores.data.set(key([id,2]), "{broken"); const r = await a.fetchTown(id); assert.ok(r.ok&&r.older); disk.stores.data.set(key([id,1]), "{}"); assert.equal((await a.fetchTown(id)).ok, false); assert.equal(await a.rawTown(id), "{broken");
 });
+// The clock stands: only what the player does tells the saved town from the open one
+const onDisk = async (a, id) => (await a.fetchTown(id)).d, laid = a => a.run(`order(() => { const [x,z] = S.start, n = ends_ => ends_.map(([p,q]) => snap(x+p,z+q,2)); const [a,b] = n([[-50,30],[-20,30]]); return buildRoad({a,b,c:null,k:"street"}); }).ok`);
+test("save, take back, leave, all in one moment: the town on the disk is the one that was seen last", async () => {
+  const {a, id} = await setup(), n = a.run("S.edges.size"); a.run("S.tick"); assert.ok(laid(a)); assert.equal(await a.save_("now"), true); assert.ok(a.run("S.edges.size") > n); assert.equal(a.unsaved(), false);
+  assert.ok(a.run("undo().ok")); assert.equal(a.unsaved(), true, "taking back is an edit"); assert.equal(await a.parting(), true); assert.equal(a.run("S.edges.size"), n); assert.equal((await onDisk(a, id)).edges.length, n);
+  assert.ok((await a.open(id)).ok); assert.equal(a.run("S.edges.size"), n);
+});
+test("taking back while a save is on its way, and a town let go before that is worked on again", async () => {
+  const {disk, a, id} = await setup(), n = a.run("S.edges.size"); laid(a); disk.slow = 30; const p = a.save_(); a.run("undo()"); assert.equal(await p, true); assert.ok(a.unsaved()); disk.slow = 0; assert.equal(await a.parting(), true); assert.equal((await onDisk(a, id)).edges.length, n);
+  laid(a); a.run("dropped = true; undo()"); assert.equal(a.run("dropped"), false);
+});
+test("the rate of a tax alone is worth a save; a pull at the slider is one step back", async () => {
+  const {a, id} = await setup(), was = a.run("S.tax.home"); assert.equal(a.unsaved(), false); a.run('for(const v of [10,11,12,13]) order(() => setTax("home",v),"tax.home")'); assert.equal(a.unsaved(), true); assert.equal(await a.parting(), true); assert.equal((await onDisk(a, id)).tax.home, 13);
+  a.run('order(() => setTax("trade",4),"tax.trade")'); assert.ok(a.run("undo().ok")); assert.equal(a.run("S.tax.home"), 13); assert.ok(a.run("undo().ok")); assert.equal(a.run("S.tax.home"), was); assert.equal(a.run("undo().ok"), false); assert.equal(await a.parting(), true); assert.equal((await onDisk(a, id)).tax.home, was);
+  for(const v of [NaN, "x", undefined]) assert.equal(a.run("setTax")("home", v).ok, false); assert.equal(a.run("setTax")("toString", 5).ok, false);
+});
+test("an edit that forgot to say so is still found when the town is left", async () => {
+  const {a, id} = await setup(); a.run("S.name = 'Quiet edit'"); assert.equal(a.unsaved(), false); assert.equal(await a.parting(), true); assert.equal((await onDisk(a, id)).name, "Quiet edit"); assert.equal(a.run("strayed()"), false, "and once is enough");
+});
+// What the page changes of a town goes through order() or says changed(). A new line that writes to S by itself has to be put here with its reason, or be mended
+test("no hidden edits: the files of the page do not write to the town behind the back of the saving", async () => {
+  const {readdirSync} = await import("node:fs"), root = new URL("../../src/play/", import.meta.url), files = [...readdirSync(root), ...(() => { try{ return readdirSync(new URL("more/", root)).map(f => "more/"+f); }catch(e){ return []; } })()].filter(f => /(^|\/)(ui|menu|panels|tools|tasks|council|exit|trial|labels|green|catalog)\.js$|\.ui\.js$/.test(f)), bad = [];
+  for(const f of files) for(const [i, line] of readFileSync(new URL(f, root), "utf8").split("\n").entries()) for(const m of line.matchAll(/(?:delete\s+)?\b(?:S\.(?:tax|opts|name|names|guide|scene|loans|rules|style)\b(?:\.\w+|\[[^\]]+\])*|its\("\w+"\)(?:\.\w+|\[[^\]]+\])+)(?:\s*(?:[-+*|&?]{0,2}=)(?!=|>))?/g)){
+    if(!/^delete|=$/.test(m[0])) continue; const near = line.slice(max0(m.index-90), m.index+190); if(/changed\(\)|order\(|save_\("copy"\)/.test(near)||/S\.guide = i;/.test(near)) continue; bad.push(`${f}:${i+1} ${m[0]}`); }
+  assert.deepEqual(bad, []);
+});
+const max0 = v => Math.max(0, v);
 test("a town at its limits: four saves, opened again, out to a file and in", async () => {
   const {a, id} = await setup(); a.run("S.mode = 'free'; globalThis.fill_ = n => { const l = []; for(let x=-160;x<160&&l.length<n;x+=2) for(let z=-160;z<160&&l.length<n;z+=2) if(planThing('oak',x,z).ok) l.push(['oak',x,z,0,1]); return order(() => placeThings(l)); }"); assert.ok(a.run("fill_(20000).ok")); assert.equal(a.run("fill_(1).err"), "room");
   for(let i = 0; i < 4; i++){ a.run("changed()"); assert.equal(await a.save_(), true); } const r = await a.fetchTown(id); assert.ok(r.ok&&!r.older&&!r.lost.length); assert.equal(r.d.things.length, 20000); const text = JSON.stringify({app:"gitcity-town",v:1,town:r.d}); a.run("globalThis.in_ = null"); const back = await a.run("importTown")({size:text.length,text:async () => text}); assert.ok(back.ok); assert.equal(back.d.things.length, 20000);
