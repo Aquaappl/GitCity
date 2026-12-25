@@ -109,6 +109,7 @@ const AGAIN = {};
 const touchAll = (k,o) => { AGAIN[k]?.(o); if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
 // Some orders are facts as soon as the clock has moved. The list of what can be taken back ends there: an earlier road must not go because somebody meant the later order. Money from and to the bank is of that kind
 const settled = () => past.length>0&&!!past.at(-1).final&&past.at(-1).tick!==S.tick;
+const UNDONE = [];                         // (the town before it was taken back): what is no order and must not go with one
 // A plot as it was before the order. keys: what the order changed there
 function lotBack(o,keys){
   const l = S.lots.get(o.id), empty_ = b => b&&{...b,to:[],n:0}; if(!l) return void S.lots.set(o.id,{...o,b:empty_(o.b)});
@@ -116,12 +117,11 @@ function lotBack(o,keys){
   if(rest.every(k => SOFT.has(k))) for(const k of rest) k in o?l[k] = o[k]:delete l[k];
   else { const b = l.b; if(b&&(!o.b||o.b.k!==b.k)) empty(l); const nb = o.b&&b&&o.b.k===b.k?b:empty_(o.b); for(const k of rest) if(!(k in o)&&!k.startsWith("b.")) delete l[k]; Object.assign(l,o,{b:nb}); }
   if(l.b&&o.b&&l.b.k===o.b.k) for(const k of mine) o.b[k]===undefined?delete l.b[k]:l.b[k] = o.b[k];
-const UNDONE = [];                         // (the town before it was taken back): what is no order and must not go with one
 }
 function undo(){
   if(settled()) past = []; const p = past.pop(); if(!p) return no("late"); if(p.land){ let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for(let i=0;i<p.land.length;i+=2){ const x = p.land[i]%N1*STEP-HALF, z = floor(p.land[i]/N1)*STEP-HALF; a = min(a,x); b = min(b,z); c = max(c,x); d = max(d,z); } p.box = [(a+c)/2,(b+d)/2,max(c-a,d-b)/2+4]; }
   const marks = [], note_ = (k,o) => o&&marks.push([k,o]); for(const k of KEEP){ for(const id of p.made[k]||[]) note_(k,S[k].get(id)); for(const o of p.was[k]||[]) note_(k,S[k].get(o.id)); }
-  if(p.tick===S.tick){ const was = S; unpack(JSON.parse(p.s)); for(const f of UNDONE) f(was); } else { const {name,opts} = S; unpack(JSON.parse(p.s)); Object.assign(S,{name,opts}); } else {
+  if(p.tick===S.tick){ const was = S; unpack(JSON.parse(p.s)); Object.assign(S,{name:was.name,opts:was.opts}); for(const f of UNDONE) f(was); } else {
     for(const id of p.made.lots||[]) if(S.lots.get(id)?.b) empty(S.lots.get(id)); for(const o of p.was.lots||[]) lotBack(o,p.keys.lots.get(o.id)||[]);
     for(const o of p.was.edges||[]){ const e = S.edges.get(o.id); if(e&&e.b!==o.b) for(const id of p.made.edges||[]){ const q = S.edges.get(id); if(q&&q.a===e.b&&q.b===o.b) joinWays(e,q); } }
     for(const k of KEEP){ if(k==="lots") continue; for(const id of p.made[k]||[]) S[k].delete(id); for(const o of p.was[k]||[]){ const q = S[k].get(o.id); if(!q){ S[k].set(o.id,{...o}); continue; } const n = k==="edges"?pickEdge(q):{...q}; for(const j of p.keys[k].get(o.id)||[]) j in o?n[j] = o[j]:delete n[j]; if(k==="edges"&&p.keys[k].get(o.id)?.includes("k")&&o.wr) n.wr = max(n.wr||0,o.wr); S[k].set(o.id,n); } } for(const id of p.made.lots||[]) S.lots.delete(id);
