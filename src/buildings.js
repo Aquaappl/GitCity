@@ -1,6 +1,7 @@
 // ───────── Buildings ─────────
 // Plain boxes that are known by their colour and size: a hedge, a shipping container, a crate in the yard of a works. Their surface is drawn in render.js
-const HEDGES = new Set(["#566045","#4f6237"]), partOf_ = (l,col,y,sx,sy,sz) => HEDGES.has(col)&&sy>.15?144:sz>2.2&&sz<2.6&&sx>.8&&sx<1&&sy>.85&&sy<1.1?143:l.ind&&y<.12&&sy>.2&&sy<.9&&sx>.4&&sx<1.4&&sz>.4&&sz<1?145:0;
+const HEDGES = new Set(["#566045","#4f6237"]), partOf_ = (l,col,y,sx,sy,sz) => HEDGES.has(col)&&sy>.15?144:sz>2.2&&sz<2.6&&sx>.8&&sx<1&&sy>.85&&sy<1.1?143:signHues().has(col)&&min(sx,sz)<.21&&min(sy,max(sx,sz))>.28?146:l.ind&&y<.12&&sy>.2&&sy<.9&&sx>.4&&sx<1.4&&sz>.4&&sz<1?145:0;
+let boards_; const signHues = () => boards_ ||= new Set([...SGN,...SGN.map(hex)]);       // colours of boards, as they are written and as pick() gives them
 const HEX = {}, hex = h => HEX[h]||(HEX[h] = lin(h));
 let pop = 0, built = 0;
 // Whether a lot has a building at step N. A landmark that opens takes the lots on its ground (l.until); their later steps stay in the count but show nothing
@@ -16,7 +17,7 @@ function buildLot(l,N,w,head){
     if(t){ if(l.park) built--; const w = l.w, d = l.d, e = v===1?ease:lerp(.45,1,ease), r = i => rnd(id,200+i), put = (I,lx,y,lz,a,sx,sy,sz,col,sd,st,pt) => I.put(x+c*lx+s*lz,y,z-s*lx+c*lz,rot+a,sx,max(.01,sy),sz,col,sd,st,pt), H = h => typeof h==="string"?hex(h):h;
       t.f({w,d,F:d/2,v,e,id,r,l,C,com:l.com,near:l.c,
         pick:(a,i) => H(a[min(a.length-1,floor(rnd(id,200+i)*a.length))]),
-        B:(lx,y,lz,sx,sy,sz,col,st=0,sd=seed,a=0) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),sd,st||partOf_(l,col,y,sx,sy,sz)||(y>.6&&sy>.25&&sy<.56&&min(sx,sz)<.065&&max(sx,sz)>.55&&max(...H(col))<.056?140:0),0),   // a thin dark board standing in the air is a railing
+        B:(lx,y,lz,sx,sy,sz,col,st=0,sd=seed,a=0) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),st||sd!==seed?sd:(sd+y*.37+abs(lx)*.13)%1,st||partOf_(l,col,y,sx,sy,sz)||(y>.6&&sy>.25&&sy<.56&&min(sx,sz)<.065&&max(sx,sz)>.55&&max(...H(col))<.056?140:0),0),   // a thin dark board standing in the air is a railing
         SL:(lx,y,lz,sx,sy,sz,pitch,col,a=0,st=0,sd=seed) => put(W.boxes,lx,y,lz,a,sx,sy,sz,H(col),sd,st,pitch),
         O:(lx,y,lz,dia,h,col,st=0,sd=seed) => put(W.cyls,lx,y,lz,0,dia,h,dia,H(col),sd,st,0),
         P:(lx,y,lz,dia,h,col) => put(W.posts,lx,y,lz,0,dia,h,dia,H(col),0,0,0),

@@ -159,7 +159,7 @@ const visits = () => { const v = read("town-seen")||"", [t,n] = v.split(":"); if
 function saveVisit(){ if(guest||sampleData||copyDay!==null||extra||$("ix").value!=="auto") return; const v = visits(), k = visitKey(kind,seed), N = target(), p = min(W.CAP,v[k]?.[1]??ruinTo); delete v[k]; v[k] = [N,progress.debt>0?max(N,p):N]; save("town-seen",JSON.stringify(Object.fromEntries(Object.entries(v).slice(-30)))); }
 function openCity(type,sd,sec,keepView){ enter(type,sd,makeWorld(type,sd),sec,keepView); }
 function enter(type,sd,world,sec,keepView){
-  kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
+  kind = type; seed = sd; if(W) W.dispose(); W = world; W.C.diff = cityMeta[type]; scene.add(W.root); signsFor(W.C); U.uNeon.value = W.C.neon?1:0; U.uSigns.value = W.C.style==="past"||W.C.style==="edo"?0:1; U.uDirt.value.setRGB(...(W.C.dirt||[1,1,1])); anim = null; dirty = true; envKey = ""; applyLight.q = ""; disaster.kind = null; disaster.power = 0; status(); disaster.power = disaster.goal; Object.assign(wx,goal); clima = W.clima; U.uSnow.value = max(clima.snow,wx.snow*.95);
   $("credit").hidden = !W.C.geo; listMarks(); listTowns(); if(!keepView){ ctl.autoRotate = !still; frameCity(); } growTo(0,sec); saveVisit();
 }
 // Lay out the next town while the current one stays on screen; only the latest request counts

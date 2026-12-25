@@ -11,7 +11,7 @@ const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
 renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
-const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uHour:{value:12},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
+const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uHour:{value:12},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uWords:{value:null},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
 // Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way, 12 ballast and sleepers of two tracks, 13 steel rail
@@ -125,7 +125,7 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
   s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk,vOc;flat varying vec3 vAx,vAz;varying vec3 vV;")
    .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;{float hu=floor(aS.x*.01);vS.x-=100.*hu;vDk=abs(hu-1.)<.5?1.:0.;vOc=hu>1.5?(hu-2.)*.125:1.;}");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk,vOc;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uHour,uTime,uSnow,uSigns,uRoof;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk,vOc;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uHour,uTime,uSnow,uSigns,uRoof;uniform sampler2D uWords;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -160,6 +160,11 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
       else if(st<144.5){vec2 hq=vNn.y>.5?vP.xz:vec2(pu,vP.y);float a=nn(hq*13.+vS.x*20.),b=nn(hq*34.+3.);if(vNn.y<.5&&vSc.y-vP.y<.075*nn(vec2(pu*11.+vS.x*9.,1.))*pn)discard;diffuseColor.rgb=mix(vec3(.045,.07,.022),vec3(.15,.2,.06),a*.55+b*.45)*mix(.7,1.15,vP.y/vSc.y)*(vNn.y>.5?1.2:1.);}
       else{float pk=step(.9,fract((vNn.y>.5?vP.x:vP.y)*9.)),fr=step(min(pe.x,pe.y),.055);diffuseColor.rgb*=.8+.25*nn(vec2(pu*3.,floor(vP.y*9.)*7.+vS.x*9.));if(vNn.y<.5)diffuseColor.rgb*=1.+pn*(.18*fr-.3*pk*(1.-fr)-.25*step(abs(min(pe.x,pe.y)-.06),.008));else diffuseColor.rgb*=1.-.3*pn*pk;}
       st=0.;}
+    // 146: a board with a word or a drawing (src/signs.js), in a frame. Broad ones lie, tall ones stand, square ones have a drawing. Some are lit at night
+    if(st>145.5&&st<146.5){if(abs(vNn.y)<.5){bool sx_=abs(vNn.x)>.5;vec2 sz=vec2(sx_?vSc.z:vSc.x,vSc.y),p=vec2(sx_?-vP.z*sign(vNn.x):vP.x*sign(vNn.z),vP.y-sz.y*.5);if(min(sz.x,sz.y)>.14){float as=sz.x/sz.y,k=floor(fract(vS.x*97.3)*24.);vec2 fit,at,cs;
+        if(as>1.5){cs=vec2(.25,.0625);at=vec2(mod(k,4.),floor(k/4.))*cs;fit.x=min(sz.x*.86,sz.y*3.1);fit.y=fit.x*.25;}else if(as<.7){cs=vec2(.0625,.25);k=mod(k,16.);at=vec2(k*.0625,.5);fit.y=min(sz.y*.92,sz.x*3.3);fit.x=fit.y*.25;}else{cs=vec2(.125);k=mod(k,16.);at=vec2(mod(k,8.)*.125,.75+floor(k/8.)*.125);fit=vec2(min(sz.x,sz.y)*.82);}
+        vec2 q=vec2(p.x,-p.y)/fit+.5,uv=at+clamp(q,.01,.99)*cs;float m=texture2D(uWords,uv).r*step(abs(q.x-.5),.5)*step(abs(q.y-.5),.5),lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));vec3 bg=diffuseColor.rgb*(.9+.2*nn(p*5.+vS.x*9.)),ink=lum>.3?diffuseColor.rgb*.12:vec3(.82,.79,.7);vec2 ed=sz*.5-abs(p);float fr=(1.-smoothstep(.018,.028+fwidth(p.y),min(ed.x,ed.y)))*(1.-clamp(fwidth(p.y)*18.-.3,0.,1.));
+        diffuseColor.rgb=mix(mix(bg,ink,m),bg*.45,fr);float lit_=step(.4,fract(vS.x*17.))*uLit*(1.-.8*uLate);em=(lum>.3?bg*(1.-m)*1.1:mix(bg*.5,ink*1.15,m))*lit_;}}st=0.;}
     // 142: a crate of slats, full of fruit
     if(st>141.5&&st<142.5){float cn=1.-clamp(fwidth(vP.x)*24.-.3,0.,1.);if(vNn.y>.5){vec2 g=vP.xz*17.+vec2(step(.5,fract(vP.z*8.5))*.5,0.),b=fract(g)-.5;float hh=h3(vec3(floor(g),vS.x*40.)),d=length(b);float fk=fract(vS.x*7.3);vec3 fr=fk<.22?vec3(.42,.05,.03):fk<.42?vec3(.6,.24,.03):fk<.6?vec3(.13,.24,.04):fk<.78?vec3(.55,.42,.06):vec3(.3,.13,.06);vec2 e=vSc.xz*.5-abs(vP.xz);diffuseColor.rgb=mix(diffuseColor.rgb,mix(fr*.6,fr*(1.25-1.5*d)*(.75+.5*hh),cn),step(.025,min(e.x,e.y)));}else diffuseColor.rgb*=1.-.55*cn*step(.72,fract(vP.y*11.));st=0.;}
     // 140: a railing of bars, 141: one of glass. Between the bars there is nothing
@@ -227,7 +232,9 @@ const wallMaterial = cyl => { const ids = {...DEEP,...Object.fromEntries(FACADE.
         }
       }
     }
-    ${cyl?"":`// Flat roofs seen from above (in the game): sheets with seams, stains towards the edge, a parapet. Thin slabs are pavement and stay as they are
+    ${cyl?"":`// A thin board that slopes is a roof of metal sheets: standing seams down the slope, laps, dirt that runs down
+    if(st<.5&&vNn.y>.5&&abs(vAz.y)>.02&&vSc.y<.2&&min(vSc.x,vSc.z)>1.6){float fw=fwidth(vP.x),nq=clamp(1.-fw*6.,0.,1.),sx=vSc.x/max(1.,floor(vSc.x/.46+.5)),f=fract(vP.x/sx+.5),lp=fract(vP.z/1.9+.5*step(.5,fract(vP.x/sx*.5+.25)));vec2 e=vSc.xz*.5-abs(vP.xz);diffuseColor.rgb*=.8+.3*nn(vec2(vP.x*1.6,vP.z*.5)+vSc.xz*3.)+.12*nn(vP.xz*8.);diffuseColor.rgb*=1.+nq*(.3*(1.-smoothstep(.03,.05+fw,abs(f-.5)))-.3*(1.-smoothstep(.02,.05+fw,abs(f-.58)))-.18*(1.-smoothstep(.0,.03,lp)));diffuseColor.rgb*=1.-.25*(1.-smoothstep(.05,.09,min(e.x,e.y)));}
+    // Flat roofs seen from above (in the game): sheets with seams, stains towards the edge, a parapet. Thin slabs are pavement and stay as they are
     if(uRoof>.5&&vNn.y>.5&&st!=5.&&st!=8.&&min(vSc.x,vSc.z)>2.&&(st>.5||vSc.y>.13)){float sd=fract(vSc.x*3.17+vSc.z*7.31+vS.x*5.);vec2 e=vSc.xz*.5-abs(vP.xz);float m=min(e.x,e.y),ed=1.-smoothstep(.13,.17,m);vec3 rf=sd<.4?vec3(.2,.205,.21):sd<.7?vec3(.31,.3,.28):sd<.9?vec3(.25,.265,.27):vec3(.4,.41,.41);vec2 q=vSc.x>vSc.z?vP.zx:vP.xz;float fw=fwidth(q.x);rf*=.72+.42*nn(vP.xz*.9+sd*40.)+.16*nn(vP.xz*7.);rf*=1.-.22*(1.-smoothstep(.02,.035+fw,abs(fract(q.x/1.2)-.5)*1.2))*clamp(1.-fw*9.,0.,1.);rf*=1.-.3*smoothstep(.75,.17,m)*nn(vP.xz*2.3+sd*9.);diffuseColor.rgb=mix(rf,diffuseColor.rgb*(st>.5?1.:.86),ed);}
     `}if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,win);")

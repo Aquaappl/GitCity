@@ -2,7 +2,7 @@
 import {mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
 
 const parts = [
-  "settings", "i18n", "render", "shapes", "landmarks-1", "landmarks-2", "landmarks-3", "geodata", "towns", "junctions",
+  "settings", "i18n", "render", "signs", "shapes", "landmarks-1", "landmarks-2", "landmarks-3", "geodata", "towns", "junctions",
   "eras/edo", "eras/europe", "eras/desert", "eras/future", "eras/space", "eras/modern",
   "landmarks-europe", "landmarks-asia", "landmarks-americas", "network", "freeway-ends", "world", "sky", "buildings", "play", "main",
 ];

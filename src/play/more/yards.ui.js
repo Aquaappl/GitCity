@@ -42,3 +42,5 @@ AROUND.push((l,F,N,lie) => {
   // Shops, offices, houses with shops: a court with deliveries and cars, trees at its end
   court(of==="office"&&m(9)<.4?0:7,of==="office"?.7:.5); if(m(10)<.6) line(...back(),m(10)<.35?0:2,.6); for(let i=0;i<max(1,floor(w/3.4));i++){ const u = -w/2+(i+.5)*w/max(1,floor(w/3.4)), v = z0-deep(u)+.42; if(clear(u,v,.3,.3)) tree(u,v,.6+.25*hash(look+i,769)); } const b = find(1.6,.7,0,90); if(b) for(let i=0;i<3;i++){ box(N,b[0]-.5+i*.5,0,b[1],.42,.52,.5,["#39463c","#2f4f68","#6a5a34"][i]); box(N,b[0]-.5+i*.5,.52,b[1],.44,.04,.52,"#2a302d"); } if(of==="shop"){ const p = find(1,1,0,91); if(p) for(let j=0;j<4;j++) box(N,p[0],j*.1,p[1],.7,.06,.7,"#8a7253"); }
 });
+// Boards are written in the language of the page (src/signs.js)
+DRAWN.push(() => writeSigns(lang));
