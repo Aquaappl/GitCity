@@ -12,7 +12,8 @@ const endOf = r => { const e = edge(abs(r)); return r>0?e.b:e.a; }, startOf = r 
 const crowded = id => { const J = joint(id); return J.list.length>2; };
 const lineAt = r => { const e = edge(abs(r)), n = endOf(r); return e.len-backOf(e,n)-(crowded(n)?1.95:.1); };  // where cars wait
 // D.slowed: factors of the speed on single roads that systems set, by road, SLOW.now() works them out in a town just opened: a surface full of holes, an accident, a site
-const SLOW = {now:() => new Map()}; const topSpeed = e => { const q = (D.slowed ||= SLOW.now()).get(e.id); return q?freeSpeed(e)*q:freeSpeed(e); }, freeSpeed = e => { if(e.vm===undefined){ let r = 1e9; if(e.c) r = tightest({p:e.p}); e.vm = min(ROADS[e.k].v,Math.sqrt(r*.026)); } return e.vm; };
+const SLOW = {now:() => new Map()}, SLOWERS = [], slowBy = (M,id,f) => M.set(id,(M.get(id)||1)*f);     // SLOWERS: systems that slow roads as well, (map of factors by road)
+ const topSpeed = e => { const q = (D.slowed ||= SLOW.now()).get(e.id); return q?freeSpeed(e)*q:freeSpeed(e); }, freeSpeed = e => { if(e.vm===undefined){ let r = 1e9; if(e.c) r = tightest({p:e.p}); e.vm = min(ROADS[e.k].v,Math.sqrt(r*.026)); } return e.vm; };
 
 // Place and direction on lane l of a route piece, s from its start
 function laneAt(r,l,s,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); if(!f){ o[2] = -o[2]; o[3] = -o[3]; } const q = laneSide(e.k,l)*S.side; o[0] -= o[3]*q; o[1] += o[2]*q; return o; }

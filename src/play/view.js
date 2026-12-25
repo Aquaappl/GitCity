@@ -93,8 +93,9 @@ function farWoods(){ free_(V.farWoods); const g = V.farWoods = new THREE.Group()
 let monthSeen = -1;
 function drawSeason(){
   const m = month(); if(m!==monthSeen){ monthSeen = m; const c = climate(V.C,seasonDay()); V.clima = W.clima = clima = c; LEAF = c.leaf; if(seasonKey(c)!==V.season){ V.season = seasonKey(c); for(let i=0;i<NB;i++) for(let j=0;j<NB;j++) for(const k of "rlw") wait[k].add(i*99+j); farWoods(); } }
-  V.straw.value += (V.clima.straw-V.straw.value)*.02; const pick_ = S.opts.sky&&SKIES[S.opts.sky], w = pick_?{cover:0,rain:0,storm:0,...pick_}:weatherAt(S.tick), cold = V.clima.temp<1.5; goal.cover = w.cover; goal.rain = cold?0:w.rain; goal.storm = cold?0:w.storm; goal.snow = pick_?w.snow||0:cold?w.rain:0; if(pick_){ goal.rain = w.rain; goal.storm = w.storm; } goal.dust = 0;
+  V.straw.value += (V.clima.straw-V.straw.value)*.02; const pick_ = S.opts.sky&&SKIES[S.opts.sky], w = pick_?{cover:0,rain:0,storm:0,...pick_}:SKY_.now?.()||weatherAt(S.tick), cold = V.clima.temp<1.5; goal.cover = w.cover; goal.rain = cold?0:w.rain; goal.storm = cold?0:w.storm; goal.snow = pick_?w.snow||0:cold?w.rain:0; if(pick_){ goal.rain = w.rain; goal.storm = w.storm; } goal.dust = 0; const s0 = V.clima.snow0 ??= V.clima.snow; V.clima.snow = pick_?s0:max(s0,SKY_.snow?.()||0);
 }
+// SKY_.now(): the weather while a system makes it, SKY_.snow(): how much of the ground is white
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
 let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){

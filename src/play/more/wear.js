@@ -7,7 +7,7 @@ const isRoad = e => ROADS[e.k].lanes>0&&!e.lock, bandOf = e => (e.wr||0)<36?0:e.
 const strain = e => { const m = e.tr?.m; return m?(m[0]+m[1])*crowd()/(ROADS[e.k].lanes*(ROADS[e.k].big?2.2:1)):0; }, wearsBy = e => WEAR.rate*(1+min(6,strain(e)*.011));
 const mendCost = e => rint(e.len*ROADS[e.k].cost*(.06+.24*(e.wr||0)/100));
 // How fast one may go: holes, a site on one side of the road, an accident
-SLOW.now = () => { const M = new Map(); if(free()) return M; for(const e of S.edges.values()) if(e.wr>WEAR.soon) M.set(e.id,1-.42*(e.wr-WEAR.soon)/(100-WEAR.soon)); const X = S.x?.wear; if(!X) return M; for(const [id] of X.jobs) M.set(id,.5); for(const c of X.crash) if(!c.st) M.set(c.e,.28); return M; };
+SLOW.now = () => { const M = new Map(); if(free()) return M; for(const e of S.edges.values()) if(e.wr>WEAR.soon) M.set(e.id,1-.42*(e.wr-WEAR.soon)/(100-WEAR.soon)); const X = S.x?.wear; if(!X) return M; for(const [id] of X.jobs) M.set(id,.5); for(const c of X.crash) if(!c.st) M.set(c.e,.28); for(const f of SLOWERS) f(M); return M; };
 const slowRoads = () => { D.slowed = null; };
 // How likely an accident is on a road, for a month, and what makes it so: [[reason,factor],…]
 function dangerOf(e){

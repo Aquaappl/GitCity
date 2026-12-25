@@ -13,5 +13,6 @@ const fellAt = (x,z,r) => { const l = wildNear(x,z,r); for(const i of l) S.felle
 function fellPlot(l){ const c = cos(l.rot), s = sin(l.rot); for(const i of wildNear(l.x,l.z,hypot(l.w,l.d)/2+1.5)){ const t = wildTree(i), a = t.x-l.x, b = t.z-l.z; if(abs(c*a-s*b)<l.w/2+1.3&&abs(s*a+c*b)<l.d/2+1.3) S.felled.add(i); } for(const id of D.things.near(l.x,l.z,hypot(l.w,l.d)/2+1)){ const t = S.things.get(id), a = t.x-l.x, b = t.z-l.z; if(abs(c*a-s*b)<l.w/2+.1&&abs(s*a+c*b)<l.d/2+.1) dropThing(id); } }
 const fellRoad = e => { for(let i=0;i<e.p.length;i++) fellAt(e.p[i][0],e.p[i][1],e.hw+ROADS[e.k].side+1.3); };
 
+const SKY_ = {};
 // The weather follows from the seed and the clock as well: cover, rain, thunder between 0 and 1. Cold months bring snow instead of rain
 function weatherAt(t){ const d = t/DAY+(S.seed%97)*7, summer = .5-.5*cos(2*PI*(seasonDay()-17)/365), v = (vnoise(d*2.3,S.seed%31)*.62+vnoise(d*7.1,3)*.38)*smooth(.3,1.4,t/DAY); return {cover:smooth(.4,.74,v),rain:smooth(.66,.78,v),storm:summer>.6?smooth(.79,.86,v):0}; }

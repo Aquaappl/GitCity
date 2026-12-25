@@ -28,7 +28,7 @@ function drawMap(){
   P.map.replaceChildren(el("button",{className:"x",html:svg("no"),"aria-label":say("close"),on:() => setMap(OV.k)}),el("h2",{textContent:say("map_"+OV.k)}),...m.text().filter(Boolean));
 }
 // ── What is wrong, most urgent first. One line a kind; pressing it leads from one place to the next
-const URGENT = ["fire","road","power","water","sewage","waste","staff","job"], SEEN = {};
+const URGENT = ["fire","flood","road","power","water","sewage","waste","staff","job"], SEEN = {};
 const ALERT = {road:l => !!l.b.bad.road&&S.tick-l.b.bad.road>HOUR,staff:l => S.tick-l.b.bad.staff>HOUR*14,job:l => S.tick-l.b.bad.job>HOUR*18};
 function drawAlerts(){
   const N = {}; for(const c of S.calls) if(c.k==="fire"&&lot(c.lot)) (N.fire ||= []).push(lot(c.lot)); for(const l of S.lots.values()) if(l.b) for(const k in l.b.bad) if((!free()||k==="road"&&!l.hand)&&(!ALERT[k]||ALERT[k](l))) (N[k] ||= []).push(l); const l = URGENT.filter(k => N[k]&&(N[k].length>1||k==="road"||k==="fire"||D.sum.built<12)).slice(0,3), aid = S.grace>S.tick&&!S.scene?ceil((S.grace-S.tick)/DAY):0, key = l.map(k => k+N[k].length).join()+lang+aid; if(P.alerts.key===key) return; P.alerts.key = key;

@@ -40,7 +40,7 @@ function vanDone(c){
 function careHour(){ if(free()) return; for(const l of S.lots.values()) if(up(l)){ const f = filth(l); l.b.g = min(400,(S.grace>S.tick?min(l.b.g||0,f*.8):l.b.g||0)+f/40); trouble(l,"waste",l.b.g>f*2.8+6); if(l.b.r&&l.b.bad.waste&&S.tick-l.b.bad.waste>DAY*1.5&&rand()<.1) leave_(l,1); } }
 function careDay(){
   schools(); if(free()) return; const pop = D.sum.pop, beds = sum(stations("aid"),l => capOf(l,"beds")), sick = pop?1+.9*clamp(1-beds/pop,0,1):1; if(S.opts.calm||pop<220) return; const at = () => rint(rand()*DAY*.8);
-  for(const l of S.lots.values()){ if(!up(l)||USES[l.use].of==="green") continue; if(rand()<(USES[l.use].of==="work"?.0045:.0016)*(USES[l.use].hand?.4:1)&&!S.calls.some(c => c.lot===l.id)) S.soon.push([S.tick+at(),"fire",l.id]); if(l.b.r&&rand()<l.b.r*.0013*sick*(1+(l.b.bad.waste?.5:0)+airAt(l.x,l.z)*.8)*gain("ill",l)) S.soon.push([S.tick+at(),"aid",l.id]); }
+  for(const l of S.lots.values()){ if(!up(l)||USES[l.use].of==="green") continue; if(rand()<gain("burn",l)*(USES[l.use].of==="work"?.0045:.0016)*(USES[l.use].hand?.4:1)&&!S.calls.some(c => c.lot===l.id)) S.soon.push([S.tick+at(),"fire",l.id]); if(l.b.r&&rand()<l.b.r*.0013*sick*(1+(l.b.bad.waste?.5:0)+airAt(l.x,l.z)*.8)*gain("ill",l)) S.soon.push([S.tick+at(),"aid",l.id]); }
 }
 function callsDue(){ if(!S.soon.length) return; S.soon = S.soon.filter(([t,k,id]) => { if(t>S.tick) return true; const l = lot(id); if(up(l||{})&&!S.calls.some(c => c.lot===id&&c.k===k)){ S.calls.push({id:newId(),k,lot:id,t:S.tick,st:0,at:0,base:0}); k==="fire"?S.care.fires++:k==="aid"?S.care.calls++:event("call",S.calls.at(-1)); } return false; }); }
 // Every home looks for the nearest school with places left, by the way on foot
