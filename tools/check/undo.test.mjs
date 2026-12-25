@@ -76,6 +76,11 @@ test("an order that changes something nobody knows of can only be taken back in 
 test("the name of the town, its light and its weather are no orders: taking a road back leaves them alone", () => {
   G("uBack(); order(() => setPin(uHouse().id,true)); S.name = 'New name'; S.opts.hour = 18"); assert.ok(J("undo()").ok); assert.equal(G("S.name"), "New name"); assert.equal(G("S.opts.hour"), 18); assert.equal(G("uHouse().pin"), undefined);
 });
+test("a system says what the player owns of it: that goes back, a sum by its difference, what the system did itself stays", () => {
+  G("if(!SYS.some(q => q.k==='trial_')) system({k:'trial_',own:['rate','set','+points'],fresh:() => ({v:1,rate:100,set:{a:1},points:3,day:0})}); uBack()"); const a = G("uText()"); assert.equal(G("S.x?.trial_"), undefined);
+  G("order(() => { const X = its('trial_'); X.rate = 55; X.set.b = 2; X.points -= 2; return {ok:true}; }); tick(); its('trial_').points += 4; its('trial_').day = 9; its('trial_').set.a = 7"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.x.trial_"), {v:1,rate:100,set:{a:7},points:7,day:9});
+  G("uBack(); order(() => { its('trial_').rate = 55; return {ok:true}; })"); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false); G("undo()"); assert.equal(G("uText()"), a); G("its('trial_')"); assert.equal(G("sameTown(uWas)"), true, "being asked for is no change");
+});
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);
 });
