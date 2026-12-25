@@ -16,7 +16,7 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   buildRoad:["buildRoad({a:uAt(90,-90),b:uAt(120,-90),c:null,k:'street'})", {pays:"build"}],
   removeRoad:["removeRoad(uAt(45,-90).e)", {pays:"build"}],
   zone:["zone([{e:uAt(45,-90).e,q:1,s0:0,s1:1e3}],'flats')"],
-  unzone:["(unzone([{e:uAt(45,-60).e,q:1,s0:0,s1:1e3}]))"],
+  unzone:["unzone([1,-1].map(q => ({e:uW,q,s0:0,s1:1e3})))", {before:"globalThis.uW = uHouse().e; clearLot(uHouse().id)"}],
   placeLot:[`placeLot({...${site},on:{e:uAt(30,-75).e,q:1,s:15}})`, {pays:"build"}],
   placeRow:[`placeRow(${site},[{e:uAt(30,-75).e,q:1,s0:4,s1:26}])`, {pays:"build"}],
   moveLot:[`moveLot(uW,{on:{e:uAt(60,-75).e,q:1,s:15}})`, {before:`globalThis.uW = placeLot({...${site},on:{e:uAt(30,-75).e,q:1,s:15}}).id`, pays:"build"}],
@@ -74,6 +74,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   getReady:["getReady()", {before:"startHazard('storm')", final:true, pays:"harm"}],
   hurryUp:["hurryUp()", {before:"hz().dry = {[uHouse().id]:S.tick+500}", final:true, pays:"harm"}],
   startHazard:["startHazard('storm',.75,false)", {final:true}],
+  planEvent:["planEvent('market')", {before:"globalThis.uW = uPut('hospital'); lot(uW).b.k = 'Festival ground'; hourly()", final:true, pays:"event"}],
+  setGate:["setGate(uW,5)", {before:"globalThis.uW = uPut('hospital'); lot(uW).b.k = 'Airfield'; hourly()"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
