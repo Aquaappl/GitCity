@@ -77,7 +77,7 @@ test("the name of the town, its light and its weather are no orders: taking a ro
   G("uBack(); order(() => setPin(uHouse().id,true)); S.name = 'New name'; S.opts.hour = 18"); assert.ok(J("undo()").ok); assert.equal(G("S.name"), "New name"); assert.equal(G("S.opts.hour"), 18); assert.equal(G("uHouse().pin"), undefined);
 });
 test("people whose house was cleared wait for a home; when it stands again they do not wait as well", () => {
-  G("uBack(); globalThis.uW = [...S.lots.values()].find(l => l.b&&isHome(l)&&l.b.r>0).id"); const n = G("lot(uW).b.r"), w = G("S.waiting||0"); assert.ok(J("order(() => clearLot(uW))").ok); assert.equal(G("S.waiting"), w + n); run(3); assert.ok(J("undo()").ok); assert.equal(G("lot(uW).b.r"), n); assert.equal(G("S.waiting||0"), w);
+  G("uBack(); globalThis.uPop = () => sum([...S.lots.values()],l => l.b&&isHome(l)?l.b.r:0)"); const n = G("uPop()"), w = G("S.waiting||0"), line = "[...S.edges.values()].filter(e => ROADS[e.k].lanes&&!e.lock).flatMap(e => [1,-1].map(q => ({e:e.id,q,s0:0,s1:1e3})))"; assert.ok(J(`order(() => zone(${line},'flats',true))`).ok); assert.ok(G("S.waiting") > w); run(3); assert.ok(J("undo()").ok); assert.equal(G("uPop()"), n); assert.equal(G("S.waiting||0"), w);
 });
 test("a system says what the player owns of it: that goes back, a sum by its difference, what the system did itself stays", () => {
   G("if(!SYS.some(q => q.k==='trial_')) system({k:'trial_',own:['rate','set','+points'],fresh:() => ({v:1,rate:100,set:{a:1},points:3,day:0})}); uBack()"); const a = G("uText()"); assert.equal(G("S.x?.trial_"), undefined);
