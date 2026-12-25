@@ -77,9 +77,9 @@ const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(ru
 // An order that changes anything else has to answer final:true: it can be taken back in its own moment only. One that forgets both is treated like that, see order()
 const MINE = ["tax","+waiting"], MINE_B = [], SOFT = new Set(["pin","look","name"]);
 const ownB = b => { const o = {}; for(const k of MINE_B) if(b[k]!==undefined) o[k] = b[k]; return o; };
-const wayTo = path => (path[0]==="+"?path.slice(1):path).split("."), ownAt = path => { const w = wayTo(path); return w[0]==="x"&&!S.x?.[w[1]]?w.slice(2).reduce((o,k) => o?.[k],blank(w[1])):w.reduce((o,k) => o?.[k],S); };
+const wayTo = path => { const [p,k] = (path[0]==="+"?path.slice(1):path).split("\n"); return k===undefined?p.split("."):[...p.split("."),k]; }, ownAt = path => { const w = wayTo(path); return w[0]==="x"&&!S.x?.[w[1]]?w.slice(2).reduce((o,k) => o?.[k],blank(w[1])):w.reduce((o,k) => o?.[k],S); };
 let blank = () => undefined;              // the state of a system that is not there yet, see systems.js
-const ownNow = () => { const o = new Map(); for(const p of MINE){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"."+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
+const ownNow = () => { const o = new Map(); for(const p of MINE){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"\n"+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
 function putOwn([p,old,now]){ const w = wayTo(p), k = w.pop(), o = w.reduce((q,j) => q?.[j],S); if(!o) return; if(p[0]==="+"){ o[k] = max(0,(o[k]||0)+JSON.parse(old||"0")-JSON.parse(now||"0")); if(!o[k]&&old===undefined) delete o[k]; } else if(old===undefined) delete o[k]; else o[k] = JSON.parse(old); }
 // The keys in which two plain things differ
 const unlike = (a,b) => [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k => JSON.stringify(a[k])!==JSON.stringify(b[k]));
