@@ -29,3 +29,6 @@ test("favourite buildings: what was built, who came, what burnt; taking back an 
 test("damaged state is put right or dropped", () => {
   for(const bad of ["5", "{folk:3}", "{v:1,next:4,folk:[{id:1,h:9e9,g:'a',e:0,w:null,end:'',log:[]},{id:2,h:'x'},{id:3,h:1,g:'z',e:0,w:null,end:'',log:[]},null,{id:4,h:2,g:'k',e:0,w:null,end:'',new:-3,go:'x',log:[1,['a'],[5,'<img>',0,0],[5,'start',0,0]]}],homes:[{l:'x'},{l:3,k:'a',v:1,r:2,log:'x'}]}"]){ G(`globalThis.b_ = JSON.parse(at); b_.x.lives = ${bad}; { const r = verify(b_); if(!r.ok) throw Error("refused"); unpack(r.d); }`); run(DAY + HOUR); assert.ok(G("S.x.lives===undefined||S.x.lives.folk.every(p => Array.isArray(p.log)&&p.new>=0)")); }
 });
+test("whoever is followed, named or let go says that the town has to be saved", () => {
+  G("back(); changed = () => { globalThis.said_ = (globalThis.said_||0)+1; }; globalThis.said_ = 0; globalThis.h_ = [...S.lots.values()].find(l => up(l)&&isHome(l)&&freeOf(l,'a')>0)"); const id = J("followOne(h_.id,'a')").id; assert.equal(G("said_"), 1); G(`nameOne(${id},'Ada')`); assert.equal(G("said_"), 2); G("watchHouse(h_.id,true)"); assert.equal(G("said_"), 3); G("watchHouse(h_.id,false)"); G(`unfollow(${id})`); assert.equal(G("said_"), 5);
+});

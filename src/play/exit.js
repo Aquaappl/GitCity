@@ -2,7 +2,7 @@
 // Going back to GitCity, to another town, a new one, one from a file: all go through here. A town that is not saved stays open until the player has decided. Answers whether it may go
 let parting_ = null;
 function parting(){
-  if(!S||dropped||!unsaved()&&!busy_&&!(trial&&!trialSame())) return Promise.resolve(true); if(parting_) return parting_;
+  if(!S||dropped||!unsaved()&&!busy_&&!(trial?!trialSame():strayed())) return Promise.resolve(true); if(parting_) return parting_;
   P.veil.hidden = false; keys.clear(); tool.cancel(); P.veil.replaceChildren(el("div",{className:"hud",role:"status"},el("p",{textContent:say("saving_")})));
   return parting_ = (async () => { let ok = false; if(killed) trouble_ = "gone"; else ok = await save_(); if(!P) return true; if(!ok) ok = await askWhat(); else if(trial&&!trialSame()) ok = await askWhat(true); P.veil.hidden = true; return ok; })().finally(() => { parting_ = null; });
 }
