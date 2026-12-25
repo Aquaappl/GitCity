@@ -31,6 +31,7 @@ const NAMES_JA = {
 };
 // The buildings of today, in the order zh-Hans zh-Hant ko es fr de pt. Those of other times and places keep their English names there
 const NAMES_MORE = {
+  "Goods yard":["货运站","貨運站","화물역","Estación de mercancías","Gare de marchandises","Güterbahnhof","Terminal de cargas"],"Cargo harbour":["货运港","貨運港","화물항","Puerto de carga","Port de fret","Frachthafen","Porto de cargas"],
   "Taxi office":["出租车公司","計程車行","택시 회사","Central de taxis","Station de taxis","Taxizentrale","Central de táxis"],
   "Metro station":["地铁站","捷運站","지하철역","Estación de metro","Station de métro","U-Bahn-Station","Estação de metrô"],"Ferry pier":["渡轮码头","渡輪碼頭","나루터","Embarcadero","Embarcadère","Fähranleger","Píer da balsa"],
   "Bus depot":["公交车库","公車車庫","버스 차고지","Cochera de autobuses","Dépôt de bus","Busbetriebshof","Garagem de ônibus"],"Tram depot":["电车车库","電車車庫","노면전차 차고","Cochera de tranvías","Dépôt de tramway","Straßenbahndepot","Garagem de bondes"],

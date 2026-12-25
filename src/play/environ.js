@@ -13,7 +13,7 @@ function environ(look){          // look: only to have the maps after opening a 
 }
 const airAt = (x,z) => S.air.length?readAt(S.air,x,z)/1000:0, noiseAt = (x,z) => min(1,readAt(D.env.noise,x,z)), greenAt = (x,z) => min(1,readAt(D.env.green,x,z));
 // What a place is worth, 0 to 100, and why
-const served = id => { for(const l of S.lines.values()) if(l.rail&&l.n&&l.stops.includes(id)) return true; return false; };
+const served = id => { for(const l of S.lines.values()) if(l.rail&&l.n&&!l.freight&&l.stops.includes(id)) return true; return false; };
 // A station with trains lifts what is around it
 const nearRail = l => { let v = 0; for(const s of S.stops.values()) if(s.rail&&served(s.id)) v = max(v,1-hypot(s.x-l.x,s.z-l.z)/75); return v*15; };
 function worth(l){ if(!D.env) environ(true); const p = [["v_base",44],["v_green",greenAt(l.x,l.z)*24],["v_shore",min(1,readAt(D.shore,l.x,l.z))*16],["v_town",min(1,readAt(D.env.good,l.x,l.z))*12],["v_station",nearRail(l)],["v_school",l.b?.sc?5:0],["v_care",partOf(l.x,l.z)?.rules.green?6:0],["v_noise",-noiseAt(l.x,l.z)*30],["v_air",-airAt(l.x,l.z)*44],["v_trouble",l.b?-min(24,Object.keys(l.b.bad).filter(k => k!=="job"&&k!=="staff").length*9):0]]; return {v:clamp(rint(sum(p,q => q[1])),0,100),why:p.filter(q => abs(q[1])>=1)}; }
