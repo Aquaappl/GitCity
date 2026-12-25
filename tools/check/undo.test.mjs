@@ -83,7 +83,7 @@ test("people whose house was cleared wait for a home; when it stands again they 
 });
 test("a system says what the player owns of it: that goes back, a sum by its difference, what the system did itself stays", () => {
   G("if(!SYS.some(q => q.k==='trial_')) system({k:'trial_',own:['rate','set','+points'],fresh:() => ({v:1,rate:100,set:{a:1},points:3,day:0})}); uBack()"); const a = G("uText()"); assert.equal(G("S.x?.trial_"), undefined);
-  G("order(() => { const X = its('trial_'); X.rate = 55; X.set.b = 2; X.points -= 2; return {ok:true}; }); tick(); its('trial_').points += 4; its('trial_').day = 9; its('trial_').set.a = 7"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.x.trial_"), {v:1,rate:100,set:{a:7},points:7,day:9});
+  G("order(() => { const X = its('trial_'); X.rate = 55; X.set.b = 2; X.set['1.5,2'] = 1; X.points -= 2; return {ok:true}; }); tick(); its('trial_').points += 4; its('trial_').day = 9; its('trial_').set.a = 7"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.x.trial_"), {v:1,rate:100,set:{a:7},points:7,day:9});
   G("uBack(); order(() => { its('trial_').rate = 55; return {ok:true}; })"); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false); G("undo()"); assert.equal(G("uText()"), a); G("its('trial_')"); assert.equal(G("sameTown(uWas)"), true, "being asked for is no change");
 });
 test("a house cleared by itself: its people come back once, and are not counted as driven out", () => {
