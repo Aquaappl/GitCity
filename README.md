@@ -34,7 +34,15 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 
 The game speaks the nine languages of the page. Buildings of other times and places keep their English names outside Japanese.
 
-**Tasks** in the start menu are towns with a problem: one bridge for everybody, a quarter that was cut off, lorries among homes, a station to build, a village in debt, a blackout. Solve them, or just go on building.
+**Tasks** in the start menu are towns with a problem: one bridge for everybody, a quarter that was cut off, lorries among homes, a station to build, a village in debt, a blackout, an ambulance that has to go the long way round, homes by the station that few can pay, an evening street, smoke by the harbour, a way to school in the snow. Solve them, or just go on building.
+
+**People** are what everything comes down to. The face in the bar at the top is their mood; press it for what weighs on them most, on a map if you like: the way to work, noise, rent, a doctor too far away, dirt in the water. Unhappy people move, first within the town, then away. Choose *Follow a resident* in the panel of a home to see where life takes one of them.
+
+**Services and supply:** schools up to a university, hospitals, police and fire brigade with their own budgets and districts, power, water and sewage that can fail where the grid is weak or the river is dirty. The river carries what you put into it past everybody downstream. When you choose a building, the places where it fits are shown in green.
+
+**Getting about:** buses, trams, a metro, ferries, taxis, bicycles, trains, car parks. One-way streets, bus lanes, tunnels, turns that are not allowed, streets for people only. *Traffic* shows where time is lost.
+
+**Growing:** the town begins on a few squares of land and buys more. Milestones bring points for what the town should be good at, and five buildings that exist only once. Storms, floods and snow can be switched off in the menu, together with fires and illness.
 
 **Business:** shops live from the people near by, works from what comes in. Fields around a farm and trees around a forestry yard feed the town's own works; what is missing comes from far away, in lorries, and costs more. *Business and goods* in the menu shows where the goods go, what troubles the firms, and the tax for each kind. A firm at a loss for months gives up.
 
@@ -43,6 +51,8 @@ The game speaks the nine languages of the page. Buildings of other times and pla
 **Railway:** lay track, put stations beside straight pieces near a road, choose the stations of a line in order. Track crosses roads on level crossings with gates, or above them. Lead the track to the edge of the land and *Link to the region*: commuters and visitors then come and go by train.
 
 **What if there were a bridge here?** *Menu → What if…* stops the clock and lets you change the town. Then the town with and without the change is run for 3 or 12 months and compared. Going on with the change makes a new saved town.
+
+**Menu → Camera** hides the controls and offers views, time of day, weather and slow camera paths, for pictures and short films.
 
 **Menu → Chronicle** keeps pictures from one fixed place, by hand or every few months, and puts two of them side by side.
 
