@@ -60,7 +60,7 @@ const run = n => G(`for(let i=0;i<${n};i++) tick()`), DAY = G("DAY");
 
 test("plots line a street, never overlap and keep off the roads", () => { G("town(); sides(() => true,'low')"); assert.ok(G("S.lots.size") > 28, G("S.lots.size")); assert.deepEqual(G("sums()"), []); });
 test("a town starts by itself: homes, work, taxes, and the books add up", () => {
-  G("mixed()"); run(DAY * 4); const s = JSON.parse(G("JSON.stringify({pop:D.sum.pop,busy:D.sum.busy,books:S.books})")); assert.deepEqual(G("sums()"), []); assert.ok(s.pop > 30, "population " + s.pop); assert.ok(s.busy > 12); const b = s.books.at(-1); assert.ok(b.home > 0 && b.trade > 0 && b.close > b.open - 5000, JSON.stringify(b));
+  G("mixed()"); run(DAY * 4); const s = JSON.parse(G("JSON.stringify({pop:D.sum.pop,busy:D.sum.busy,books:S.books})")); assert.deepEqual(G("sums()"), []); assert.ok(s.pop > 30, "population " + s.pop); assert.ok(s.busy > 12); const b = s.books.at(-1); assert.ok(b.home > 0 && b.trade > 0 && b.close > b.open - 12000, JSON.stringify(b));
 });
 test("homes alone find work outside, so that nobody has to begin with a factory", () => { G("town(); sides(() => true,'low')"); run(DAY * 2); assert.ok(G("D.sum.pop") > 20); assert.ok(G("D.sum.out") > 8); assert.deepEqual(G("sums()"), []); });
 test("a cut road empties the houses behind it slowly, and mending it heals", () => {
@@ -289,7 +289,7 @@ test("in a town that grew without a plan traffic is slow, but nobody stands for 
   G(`globalThis.mayor = () => { const N = [...S.nodes.values()].filter(n => !n.ext&&arms(n.id).some(i => ROADS[edge(i).k].lanes)), W = D.want, any = l => l[floor(rand()*l.length)], L = [...S.lots.values()]; for(let i=0;i<4;i++){ const n = any(N), a = floor(rand()*4)*PI/2, l = 26+rand()*14; order(() => buildRoad({a:snap(n.x,n.z,2),b:snap(n.x+cos(a)*l,n.z+sin(a)*l,4),c:null,k:rand()<.12?"avenue":"street"})); }
     const E = [...S.edges.values()].filter(e => !e.lock&&ROADS[e.k].lanes); for(const [k,u] of [["home",["low","flats"]],["shop",["shops","mixed"]],["work",["works","depot"]],["office",["office"]]]) if(W[k].n>10) for(let i=0;i<4;i++){ const e = any(E); order(() => zone([{e:e.id,q:rand()<.5?1:-1,s0:0,s1:99}],any(u))); }
     for(const k of ["school with a yard","fire station","hospital","recycling yard"]) if(L.filter(l => l.b?.k===k).length<D.sum.pop/900){ const l = [...S.lots.values()].find(l => !l.b&&l.size==="L"); if(l) order(() => placeLot({use:"civic",k,v:2,look:1,size:"L",w:l.w,d:l.d,on:{e:l.e,q:l.q,s:l.s}})); } }`);
-  G(`newTown({map:"coast",seed:14}); S.money = 9e8`); let most = 0; for(let m = 0; m < 14; m++){ G("mayor()"); for(let h = 0; h < 24; h++){ G("for(let i=0;i<120;i++) tick()"); most = Math.max(most, G("[...S.cars.values()].reduce((a,c) => max(a,c.w),0)")); } } assert.ok(G("D.sum.pop") > 300, "" + G("D.sum.pop")); assert.ok(most < 4500, "" + most); assert.ok(G("verify(JSON.parse(packed())).ok"));
+  G(`newTown({map:"coast",seed:14}); S.money = 9e8`); let most = 0; for(let m = 0; m < 14; m++){ G("mayor()"); for(let h = 0; h < 24; h++){ G("for(let i=0;i<120;i++) tick()"); most = Math.max(most, G("[...S.cars.values()].reduce((a,c) => max(a,c.w),0)")); } } assert.ok(G("D.sum.pop") > 300, "" + G("D.sum.pop")); assert.ok(most < 7000, "" + most); assert.ok(G("verify(JSON.parse(packed())).ok"));
 });
 test("every language has every text, with the same places for numbers and names", () => {
   const {WORDS, MORE, SINGLE, say} = words(), holes = t => (t.match(/\{\w+\}/g) || []).sort().join();

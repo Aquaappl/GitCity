@@ -69,7 +69,7 @@ function planDay(){
     if(b.n&&(l.use==="works"||l.use==="depot")) for(let i=0,k=some((b.n*.03+(l.use==="depot"?.6:0))*3/PER_CAR,l.id,66);i<k;i++){ const h = 5+14*hash(l.id+i*3+day,67); add(h,l.id,0,1,"goods"); add(h+2+3*hash(l.id+i,68),0,l.id,1,"goods"); }
     if(b.n&&jobs(l)&&USES[l.use].of==="shop"&&hash(l.id+day,69)<1.05/PER_CAR) add(4+4*hash(l.id+day,70),0,l.id,1,"goods"); }
   // Visitors come where trains of the region stop, for the shops and the sights
-  if(regionServed()){ const l = [...S.lots.values()].filter(l => up(l)&&l.e&&(USES[l.use]?.of==="shop"||l.use==="mixed"||l.use==="mark")); for(const w of l) for(let i=0,k=some((w.use==="mark"?9:w.b.n*.22)/PER_CAR,w.id,88);i<k;i++){ const h = 8.5+7*hash(w.id*7+i+day,89), n = 1+floor(hash(w.id+i,90)*3); add(h,0,w.id,n,"visit"); add(h+2+2*hash(w.id+i,91),w.id,0,n,"home"); } }
+  if(regionServed()&&!S.x?.guests){ const l = [...S.lots.values()].filter(l => up(l)&&l.e&&(USES[l.use]?.of==="shop"||l.use==="mixed"||l.use==="mark")); for(const w of l) for(let i=0,k=some((w.use==="mark"?9:w.b.n*.22)/PER_CAR,w.id,88);i<k;i++){ const h = 8.5+7*hash(w.id*7+i+day,89), n = 1+floor(hash(w.id+i,90)*3); add(h,0,w.id,n,"visit"); add(h+2+2*hash(w.id+i,91),w.id,0,n,"home"); } }
   S.plan = P.concat(S.plan.filter(p => p[4]==="goods"&&p[3]>8)).filter(p => p[0]>S.tick).sort((a,b) => a[0]-b[0]||a[1]-b[1]||a[2]-b[2]); S.move = {last:S.move?.now||null,now:fresh_()};
 }
 const weekend_ = day => day%4===0;            // a day on the screen stands for a month: every fourth one is quiet
