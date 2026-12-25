@@ -66,7 +66,7 @@ function firmsDay(){ if(free()) return; S.plan = S.plan.filter(p => p[4]!=="good
 const taxOf = of => clamp(S.tax.trade+(its("firms").tax[of]||0),0,30), LOADED = {shop:1,work:1,office:1};
 // The tax is taken from what is left after wages, goods and rent, and only from that. Worked out from the last whole month
 const marginOf = m => m.in-m.buy-m.pay-m.rent;
-tradeTax = () => { const X = S.x?.firms; if(!X||X.base===undefined) return D.sum.trade*PROFIT*(.92+S.care.edu*.0025)*gain("profit")*S.tax.trade/100; return (X.base.shop*taxOf("shop")+X.base.work*taxOf("work")+X.base.office*taxOf("office"))*TAKE; };
+tradeTax = () => { const X = S.x?.firms; if(!X||X.base===undefined) return D.sum.trade*PROFIT*(.92+S.care.edu*.0025)*gain("profit")*S.tax.trade/100; return sum(["shop","work","office"],k => X.base[k]*taxOf(k)*taxedHere(taxOf(k)))*TAKE; };
 const TAKE = 1.5;                          // cents of tax for a percent of a dollar earned: 1, and half as much again for what is bought and sold
 function firmsMonth(){
   if(free()) return; const X = its("firms"), base = {shop:0,work:0,office:0}; let closed = 0, opened = 0; for(const l of S.lots.values()){
