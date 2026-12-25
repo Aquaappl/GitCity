@@ -85,6 +85,8 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   setOpt:["setOpt(uD,'pal',PART_OPTS.pal[0])", {before:"globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
   setTownLook:["setTownLook(PART_OPTS.pal[0])"],
   movePart:["movePart(uD,[[-10,-100],[110,-100],[100,20],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]))", {before:"globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
+  setTurn:["setTurn(uAt(60,-60).n,arms(uAt(60,-60).n)[0],arms(uAt(60,-60).n)[1],false)"],
+  nudge:["nudge(uAt(60,-90).n,S.start[0]+63,S.start[1]-93)", {pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
