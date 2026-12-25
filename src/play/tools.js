@@ -3,8 +3,10 @@
 // ── The road tool: start, bend if it is a curve, end
 const RT = {k:"street",curve:false,lift:0,even:false,snap:true,both:true,whole:false,change:false,hot:null,a:null,c:null,ready:null,plan:null,to:{road:true,angle:true,beside:true,ahead:true}};   // to: what the end of a road is drawn to
 const GUIDE = PI/12;
+// A road that ends so near to another one that their pavements lie on each other is meant to join it, however near the camera is
+const touching = k => k==="rail"||!ROADS[k]?1.4:ROADS[k].hw+(ROADS[k].side||0)+.9;
 function aim(p,e){
-  const s = snap(p.x,p.z,RT.to.road?reach(p,16):1.4,RT.k==="rail",RT.lift?height(p.x,p.z)+RT.lift:undefined); if(s.n!==undefined||s.e!==undefined||!RT.snap||e?.shiftKey) return s; const side0 = RT.k!=="rail"&&RT.to.beside; if(!RT.a) return side0&&besides(p)||RT.to.ahead&&onwards(p)||s;
+  const s = snap(p.x,p.z,RT.to.road?max(reach(p,16),!RT.lift&&!e?.shiftKey?touching(RT.k):0):1.4,RT.k==="rail",RT.lift?height(p.x,p.z)+RT.lift:undefined); if(s.n!==undefined||s.e!==undefined||!RT.snap||e?.shiftKey) return s; const side0 = RT.k!=="rail"&&RT.to.beside; if(!RT.a) return side0&&besides(p)||RT.to.ahead&&onwards(p)||s;
   // Help with angles: multiples of 15 degrees to a road at the start, or to the last leg of the curve
   const A = anchor(RT.a,0), f = RT.c?{x:RT.c[0],z:RT.c[1]}:A; if(!A) return s; const l = hypot(p.x-f.x,p.z-f.z); if(l<4) return s; if(!RT.to.angle) return side0&&besides(p)||RT.to.ahead&&onwards(p)||s; const base = baseAt(p), b0 = base?atan2(base[1],base[0]):0, g = atan2(p.z-f.z,p.x-f.x), q = b0+Math.round((g-b0)/GUIDE)*GUIDE, side_ = side0&&besides(p); if(abs(g-q)>.075) return side_||RT.to.ahead&&onwards(p)||s; const dx = cos(q), dz = sin(q), L = l*cos(g-q), o = {x:f.x+dx*L,z:f.z+dz*L,guide:true}, far = side_&&abs(dx*side_.nn[1]-dz*side_.nn[0])<.95?side_:null;
   // On both at once: where the line of the angle meets the distance to the road beside it
