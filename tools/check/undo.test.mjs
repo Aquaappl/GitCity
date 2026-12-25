@@ -82,6 +82,9 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   setEarly:["setEarly(uW,true)", {before:"globalThis.uW = uPut('hospital'); lot(uW).use = 'shops'; lot(uW).b.k = 'cinema'; hourly()"}],
   keepView:["keepView({n:'Mill',e:[1,2,3,4,5,6],f:40,h:null,s:''})"],
   dropView:["dropView(0)", {before:"keepView({n:'Mill',e:[1,2,3,4,5,6],f:40,h:null,s:''})"}],
+  setOpt:["setOpt(uD,'pal',PART_OPTS.pal[0])", {before:"globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
+  setTownLook:["setTownLook(PART_OPTS.pal[0])"],
+  movePart:["movePart(uD,[[-10,-100],[110,-100],[100,20],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]))", {before:"globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
@@ -122,6 +125,9 @@ test("a house cleared by itself: its people come back once, and are not counted 
 test("a new surface taken back leaves the old one: nobody mends a road for nothing", () => {
   G("uBack(); globalThis.uW = uAt(45,-90).e; edge(uW).wr = 80"); assert.ok(J("order(() => changeRoad([[uW,1]],'avenue',0))").ok); assert.equal(G("edge(uW).wr||0"), 0); run(3); assert.ok(J("undo()").ok); assert.equal(G("edge(uW).k"), "street"); assert.ok(G("edge(uW).wr") >= 80);
   G("uBack(); globalThis.uW = uAt(45,-90).e; edge(uW).wr = 80; order(() => setName('road',uW,'Mill Lane')); edge(uW).wr = 3; tick()"); assert.ok(J("undo()").ok); assert.equal(G("edge(uW).wr"), 3, "mended by the road crew since then");
+});
+test("colours taken back are drawn again, at once and later", () => {
+  for(const n of [0, 3]){ G("uBack(); globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id; order(() => setOpt(uD,'pal',PART_OPTS.pal[0])); D.dirty.clear()"); run(n); assert.ok(J("undo()").ok); assert.ok(G("[...D.dirty].some(t => t[0]==='s')"), "district, after " + n); G("order(() => setTownLook(PART_OPTS.pal[1])); D.dirty.clear()"); run(n); assert.ok(J("undo()").ok); assert.ok(G("[...D.dirty].some(t => t[0]==='s'&&t[3]>SIZE)"), "town, after " + n); }
 });
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);

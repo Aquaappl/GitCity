@@ -104,8 +104,9 @@ function order(f,as){
   const known = Object.keys(step.made).length||Object.keys(step.was).length||step.felled||step.land||step.own; if(!known&&packed()===before) return r; if(r.final||!known) step.final = true;
   for(const p of past) if(p.tick!==S.tick) delete p.s; past.push(step); if(past.length>40) past.shift(); return r;
 }
-// What a step changed has to be drawn again
-const touchAll = (k,o) => { if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
+// What a step changed has to be drawn again. AGAIN: the same for what systems know better, by the place in KEEP or in MINE
+const AGAIN = {};
+const touchAll = (k,o) => { AGAIN[k]?.(o); if(k==="edges"){ const a = S.nodes.get(o.a), b = S.nodes.get(o.b), l = o.p?[o.p[o.p.length>>1],o.len/2+12]:a&&b?[[(a.x+b.x)/2,(a.z+b.z)/2],hypot(a.x-b.x,a.z-b.z)/2+14]:null; if(l) touch("r",l[0][0],l[0][1],l[1]); } else if(k==="lots") touch("l",o.x,o.z,max(o.w,o.d)+4); else if(k==="things"||k==="stops") touch("w",o.x,o.z,2); else if(k==="areas") touch("w",...middle(o.p)); };
 // Some orders are facts as soon as the clock has moved. The list of what can be taken back ends there: an earlier road must not go because somebody meant the later order. Money from and to the bank is of that kind
 const settled = () => past.length>0&&!!past.at(-1).final&&past.at(-1).tick!==S.tick;
 // A plot as it was before the order. keys: what the order changed there
@@ -124,5 +125,5 @@ function undo(){
     for(const o of p.was.edges||[]){ const e = S.edges.get(o.id); if(e&&e.b!==o.b) for(const id of p.made.edges||[]){ const q = S.edges.get(id); if(q&&q.a===e.b&&q.b===o.b) joinWays(e,q); } }
     for(const k of KEEP){ if(k==="lots") continue; for(const id of p.made[k]||[]) S[k].delete(id); for(const o of p.was[k]||[]){ const q = S[k].get(o.id); if(!q){ S[k].set(o.id,{...o}); continue; } const n = k==="edges"?pickEdge(q):{...q}; for(const j of p.keys[k].get(o.id)||[]) j in o?n[j] = o[j]:delete n[j]; if(k==="edges"&&p.keys[k].get(o.id)?.includes("k")&&o.wr) n.wr = max(n.wr||0,o.wr); S[k].set(o.id,n); } } for(const id of p.made.lots||[]) S.lots.delete(id);
     for(const i of p.felled||[]) S.felled.delete(i); if(p.land) for(let i=0;i<p.land.length;i+=2) S.land[p.land[i]] = p.land[i+1]; for(const q of p.own||[]) putOwn(q); delete S.last; for(const [k,c] of p.book) book(k,-c); derive(true); }
-  D.dirty.clear(); for(const [k,o] of marks) touchAll(k,o); for(const k of KEEP) for(const o of p.was[k]||[]) touchAll(k,S[k].get(o.id)||o); if(p.box) touch("r",...p.box),touch("l",...p.box); changed(); return {ok:true};
+  D.dirty.clear(); for(const [k,o] of marks) touchAll(k,o); for(const k of KEEP) for(const o of p.was[k]||[]) touchAll(k,S[k].get(o.id)||o); if(p.box) touch("r",...p.box),touch("l",...p.box); for(const [q] of p.own||[]) AGAIN[q]?.(); changed(); return {ok:true};
 }
