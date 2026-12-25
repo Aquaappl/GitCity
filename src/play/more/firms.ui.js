@@ -12,7 +12,7 @@ INFO.push((l,o) => {
   return out;
 });
 // The accounts: one rate for all firms, and what each kind pays more or less
-const kindTax = of => el("label",{className:"line"},el("span",{textContent:say("fm_"+of)}),el("input",{type:"range",min:0,max:20,value:rint(taxOf(of)),"aria-label":say("fm_"+of)+" "+say("tax_trade"),oninput:e => { its("firms").tax[of] = +e.target.value-S.tax.trade; e.target.nextSibling.textContent = e.target.value+"%"; drawHud(); }}),el("b",{textContent:rint(taxOf(of))+"%"}));
+const kindTax = of => el("label",{className:"line"},el("span",{textContent:say("fm_"+of)}),el("input",{type:"range",min:0,max:20,value:rint(taxOf(of)),"aria-label":say("fm_"+of)+" "+say("tax_trade"),oninput:e => { order(() => setKindTax(of,+e.target.value),"tax."+of); e.target.nextSibling.textContent = e.target.value+"%"; drawHud(); }}),el("b",{textContent:rint(taxOf(of))+"%"}));
 let firmsAt = ""; const nextFirm = {}, FIRM_PARTS = [];     // FIRM_PARTS: what other systems add below the flow of goods
 function drawFirms(){
   const X = its("firms"), key = [floor(S.tick/HOUR),D.count,lang,OV.k,S.tax.trade].join(); if(key===firmsAt||P.firms.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName)) return; firmsAt = key; const L = firmsNow(), w = X.was||newFlow(), why = new Map(), kinds = {farm:[0,0,0],work:[0,0,0],shop:[0,0,0],office:[0,0,0]}, H = X.hist.slice(-12);
