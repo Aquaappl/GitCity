@@ -40,7 +40,6 @@ const SCHOOLING = []; const schoolingOf = l => { let q = [l.b.sc?.72:.38,l.b.sc?
 function cheaper(l){ const now = rentOf(l); let best = null, k = 0; const L = D.homes ||= [...S.lots.values()].filter(q => up(q)&&isHome(q)).map(q => q.id), at = floor(rand()*L.length); for(let i=0;i<L.length&&k<30;i++){ const q = lot(L[(at+i)%L.length]); if(!q?.b||q===l||room(q)<=q.b.r||q.b.bad.road||shut(q)||!q.e) continue; k++; const r = rentOf(q); if(r<now*.84&&(!best||r<best.r)) best = {r,q}; } return best?.q; }
 // ── How this meets the other rules
 onGain("wages",() => { const X = S.x?.homes; return X?.wage?clamp(X.wage/100,.7,1.5):1; });
-TALKS_.push("rent","money");
 FEELS.push((l,add) => { if(free()||!l.b.f) return; const q = purse(l); add("m","rent",-15*ramp(q.share,.3,.6)+(q.share<.2?2:0),q.share*100,"%"); add("m","money",q.in<=0?-6:-8*ramp(-q.head,0,14)+4*ramp(q.head,4,22),q.head,"cash"); });
 onGain("come",() => clamp(1.25-(S.x?.homes?.rent??100)/400,.75,1.1));
 function homesSix(){ for(const l of S.lots.values()) if(l.b&&isHome(l)&&up(l)) groups(l); let p = 0, n = 0; for(const l of S.lots.values()) if(l.b?.f&&!free()){ const g = gone(l); if(!g) continue; p += purse(l).pay; n += g; } its("homes").wage = n?rint(p/n/(WAGE/100)*1000)/10:100; }
@@ -50,7 +49,7 @@ BOOKS.push("social"); BILLS.push(o => { const c = socialCost(); if(c) o.social =
 const setAid = (id,on_) => { const l = lot(id); if(!l?.b||!isHome(l)) return no("gone"); on_?l.b.aid = true:delete l.b.aid; return {ok:true}; };
 // All homes together
 function people(){ const o = {k:0,y:0,a:0,s:0,e:[0,0,0],in:0,rent:0,left:0,heavy:0,pop:0,n:0,idle:0,able:0}; for(const l of lived()){ const f = l.b.f; if(!f) continue; for(const g of AGES) o[g] += f[g]; f.e.forEach((v,i) => { o.e[i] += v; }); o.pop += l.b.r; o.n++; const h = able(l); o.able += h; o.idle += h-gone(l); if(!free()){ const q = purse(l); o.in += q.in; o.rent += q.rent; o.left += q.left; if(q.share>.4) o.heavy += l.b.r; } } return o; }
-system({k:"homes",fresh:() => ({v:1,rent:100,wage:100,born:0,dead:0,hist:[]}),six:homesSix,month:homesMonth,
+system({k:"homes",talk:["rent","money"],fresh:() => ({v:1,rent:100,wage:100,born:0,dead:0,hist:[]}),six:homesSix,month:homesMonth,
   sum(o){ if(free()) return; const p = people(); o.burden = p.in>0?rint(p.rent/p.in*1000)/10:0; },
   mend(d){ const X = d.x.homes, ok = (v,a,b) => typeof v==="number"&&Number.isFinite(v)&&v>=a&&v<=b, int = v => Number.isSafeInteger(v)&&v>=0; for(const l of d.lots) if(l.b){ const f = l.b.f; if(f!==undefined&&!(f&&AGES.every(k => int(f[k]))&&Array.isArray(f.e)&&f.e.length===3&&f.e.every(int)&&sum(f.e,v => v)===f.a&&ok(f.c,-1e5,1e6)&&(f.p===undefined||int(f.p)))) delete l.b.f; if(l.b.aid!==undefined) l.b.aid===true||delete l.b.aid; }
     if(X===undefined) return; if(!X||!ok(X.rent,50,250)||!ok(X.wage,40,250)||!Array.isArray(X.hist)) return void delete d.x.homes; X.hist = X.hist.filter(h => h&&["t","born","dead","grad","heavy","rent","free"].every(k => ok(h[k],-1e6,1e9))).slice(-24); }});
