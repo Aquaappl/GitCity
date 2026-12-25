@@ -76,6 +76,9 @@ test("an order that changes something nobody knows of can only be taken back in 
 test("the name of the town, its light and its weather are no orders: taking a road back leaves them alone", () => {
   G("uBack(); order(() => setPin(uHouse().id,true)); S.name = 'New name'; S.opts.hour = 18"); assert.ok(J("undo()").ok); assert.equal(G("S.name"), "New name"); assert.equal(G("S.opts.hour"), 18); assert.equal(G("uHouse().pin"), undefined);
 });
+test("people whose house was cleared wait for a home; when it stands again they do not wait as well", () => {
+  G("uBack(); globalThis.uW = [...S.lots.values()].find(l => l.b&&isHome(l)&&l.b.r>0).id"); const n = G("lot(uW).b.r"), w = G("S.waiting||0"); assert.ok(J("order(() => clearLot(uW))").ok); assert.equal(G("S.waiting"), w + n); run(3); assert.ok(J("undo()").ok); assert.equal(G("lot(uW).b.r"), n); assert.equal(G("S.waiting||0"), w);
+});
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);
 });
