@@ -46,7 +46,7 @@ function homesSix(){ for(const l of S.lots.values()) if(l.b&&isHome(l)&&up(l)) g
 // What a flat costs less when the town helps comes out of its own purse
 const socialCost = () => { let c = 0; for(const l of S.lots.values()) if(l.b?.aid&&l.b.r&&up(l)) c += rentOf(l)/.55*.45*l.b.r; return c; };
 BOOKS.push("social"); BILLS.push(o => { const c = socialCost(); if(c) o.social = -rint(c*100); });
-const setAid = (id,on_) => { const l = lot(id); if(!l?.b||!isHome(l)) return no("gone"); on_?l.b.aid = true:delete l.b.aid; return {ok:true}; };
+MINE_B.push("aid"); const setAid = (id,on_) => { const l = lot(id); if(!l?.b||!isHome(l)) return no("gone"); on_?l.b.aid = true:delete l.b.aid; return {ok:true}; };
 // All homes together
 function people(){ const o = {k:0,y:0,a:0,s:0,e:[0,0,0],in:0,rent:0,left:0,heavy:0,pop:0,n:0,idle:0,able:0}; for(const l of lived()){ const f = l.b.f; if(!f) continue; for(const g of AGES) o[g] += f[g]; f.e.forEach((v,i) => { o.e[i] += v; }); o.pop += l.b.r; o.n++; const h = able(l); o.able += h; o.idle += h-gone(l); if(!free()){ const q = purse(l); o.in += q.in; o.rent += q.rent; o.left += q.left; if(q.share>.4) o.heavy += l.b.r; } } return o; }
 system({k:"homes",talk:["rent","money"],fresh:() => ({v:1,rent:100,wage:100,born:0,dead:0,hist:[]}),six:homesSix,month:homesMonth,
