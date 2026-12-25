@@ -45,7 +45,7 @@ function bar(){
 }
 const measure = () => { for(const [k,e] of [["--pbar",P.bar],["--ptop",P.top]]) if(e.offsetHeight) document.body.style.setProperty(k,e.offsetHeight+"px"); };
 const clockText = () => { const m = month(), h = S.tick%DAY/HOUR; return [say("when",{m:new Date(Date.UTC(2000,m%12,1)).toLocaleDateString(lang,{month:"short",timeZone:"UTC"}),y:floor(m/12)+1}),`${String(floor(h)).padStart(2,"0")}:${String(floor(h%1*6)*10).padStart(2,"0")}`]; };
-function hud(){ const [d,t] = clockText(); P.money.textContent = free()?say("freeMode"):cash(S.money/100); P.date.textContent = d; P.time.textContent = t; P.undo.disabled = !past.length; }
+function hud(){ const [d,t] = clockText(); P.money.textContent = free()?say("freeMode"):cash(S.money/100); P.date.textContent = d; P.time.textContent = t; P.undo.disabled = !past.length||settled(); }
 let speed = 1; const setSpeed = n => { speed = n; [...P.speed.children].forEach((b,i) => b.setAttribute("aria-pressed",i===n)); };
 
 function openPage(){
