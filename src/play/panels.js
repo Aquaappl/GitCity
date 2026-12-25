@@ -7,6 +7,8 @@ function inspect(o){ if(!o||o.mover!==shown_?.mover) chase = 0; if(!o?.mover) dr
 const INFO = [], DRAWN = [], ENTRIES = [];
 // The page: icons, style sheets, panels at the side (P.name), elements for the bar at the top, what to forget when a town is closed
 const ICONS = {}, LOOKS = [], SIDES = [], TOPS = [], CLOSED = [];
+// Further parts of the panel about the residents: (m) => [elements], m from mood()
+const FOLK_PARTS = [];
 // What is wrong with a building, and the tool that helps
 const CURES = {road:"road",job:"zone",staff:"zone",power:"place",water:"place",sewage:"place",waste:"place"};
 function drawInfo(){
