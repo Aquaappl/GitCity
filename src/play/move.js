@@ -6,7 +6,7 @@ const GAP = .75, PULL = 14;                              // room between cars, t
 // People one car or group on the screen stands for: more in a larger town, so that streets of true size are not asked to carry every single person
 const crowd = () => clamp(rint(3+D.sum.pop/450),3,16);
 const LONG = {goods:3.2,bus:3.6,waste:2.7,fire:2.8,aid:2}, long = c => LONG[c.k]||1.75;
-const laneSide = (k,n) => k==="avenue"?[.85,2.28][n]:k==="oneway"?[-.76,.76][n]:k==="lane"?.6:.74;
+const laneSide = (k,n) => ROADS[k].at?ROADS[k].at[n]:k==="avenue"?[.85,2.28][n]:k==="oneway"?[-.76,.76][n]:k==="lane"?.6:.74;
 const lanesOf = e => ROADS[e.k].lanes, laneKey = (r,l) => r*4+l;
 const endOf = r => { const e = edge(abs(r)); return r>0?e.b:e.a; }, startOf = r => { const e = edge(abs(r)); return r>0?e.a:e.b; };
 const crowded = id => { const J = joint(id); return J.list.length>2; };
@@ -30,7 +30,7 @@ const LIGHT = 300, AMBER = 20;
 // Four households in ten have no car of their own. They take a bus where one goes; without one they ride along with somebody, as before
 const ownsCar = l => hash(l.id,81)>.4;
 const target_ = c => c.k==="bus"?c.stop?stopPlace(c.stop):0:c.to?lot(c.to):0;
-const control = n => n.ctl||(joint(n.id).list.length>2&&joint(n.id).list.some(a => a.k==="avenue")?"light":"yield");
+const control = n => n.ctl||(joint(n.id).list.length>2&&joint(n.id).list.some(a => isBig(a.k))?"light":"yield");
 function phases(id){ let p = D.phase.get(id); if(p) return p; const g = []; for(const a of joint(id).list){ const q = g.find(l => l.some(b => { const d = angleOf(a.d,b.d); return d>PI-.75; })&&l.length<2); q?q.push(a):g.push([a]); } p = new Map(); g.forEach((l,i) => l.forEach(a => p.set(a.e,i))); p.n = g.length; D.phase.set(id,p); return p; }
 // The lights see who is waiting: a direction without cars is passed over, a busy one gets more time. Saved at the node: lit [phase, tick it turned]
 const greenFor = (id,e) => { const [i,t] = node(id).lit||[0,0]; return phases(id).get(e)===i%phases(id).n&&S.tick-t>=AMBER; };
@@ -77,9 +77,9 @@ function setOut([,a,b,n,k]){
   if(k!=="goods"&&(!A||!B)&&S.lines.size){ const X = A||B, bus = byBus(A,B); if(bus){ const r = route(A,B,0), t = r?.length?sum(r,q => slow(edge(abs(q)),q))+620:1e6, w = isHome(X)&&!ownsCar(X)?500:0; if(hash(X.id,87)<1/(1+Math.exp((bus.c-t-w)/170))&&setBus(A,B,n,k,bus)) return; } }
   const r = route(A,B,S.tick%997,k==="goods"); if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?sum(r,q => slow(edge(abs(q)),q)):1e6,n); if(f) return setWalk(A,B,n,k,f); const bus = byBus(A,B); if(bus){ const t = r?.length?sum(r,q => slow(edge(abs(q)),q))+190+arms_(B)*14:1e6, walk = hypot(A.x-B.x,A.z-B.z)*1.25/PACE; if((ownsCar(isHome(A)?A:B)?walk>bus.c*1.1&&hash(A.id*3+B.id+S.tick%7,80)<1/(1+Math.exp((bus.c-t-330)/190)):bus.c<walk*1.25+150&&(A.x-B.x)**2+(A.z-B.z)**2>3600)&&setBus(A,B,n,k,bus)) return; } } if(!r?.length){ S.move.now.none++; return void event("none",{from:a,to:B?B.id:0,k,n}); } const c = {id:newId(),r,i:0,s:0,v:0,l:0,u:-1,go:0,out:0,from:a,to:B?B.id:0,n,k,t:S.tick,at:S.tick,w:0,p:A?PULL:0}; S.queue.push(c);
 }
-const enterLane = (c,s) => { const e = edge(abs(c.r[c.i])), n = lanesOf(e), first = pickLane(c,c.i,n); for(const l of n>1?[first,1-first]:[0]){ const L = D.lanes.get(laneKey(c.r[c.i],l))||[], half = long(c)/2; let k = 0; while(k<L.length&&L[k].s>s) k++; const f = L[k-1], b = L[k]; if(b?.go||f&&f.s-long(f)/2-half-s<GAP||b&&s-half-(b.s+long(b)/2)<GAP+b.v*9) continue; c.l = l; c.s = s; if(!D.lanes.has(laneKey(c.r[c.i],l))) D.lanes.set(laneKey(c.r[c.i],l),L); L.splice(k,0,c); return true; } return false; };
+const enterLane = (c,s) => { const e = edge(abs(c.r[c.i])), n = lanesOf(e), first = pickLane(c,c.i,n); for(const l of n>1?ROADS[e.k].bus&&c.k!=="bus"&&!siren(c)?[first]:[first,1-first]:[0]){ const L = D.lanes.get(laneKey(c.r[c.i],l))||[], half = long(c)/2; let k = 0; while(k<L.length&&L[k].s>s) k++; const f = L[k-1], b = L[k]; if(b?.go||f&&f.s-long(f)/2-half-s<GAP||b&&s-half-(b.s+long(b)/2)<GAP+b.v*9) continue; c.l = l; c.s = s; if(!D.lanes.has(laneKey(c.r[c.i],l))) D.lanes.set(laneKey(c.r[c.i],l),L); L.splice(k,0,c); return true; } return false; };
 // The lane that suits the turn after this road: kerb side for a turn that way, the inner one for the other
-function pickLane(c,i,n){ if(n<2) return 0; const r = c.r[i], r2 = c.r[i+1]; if(c.k==="bus") return 1; if(!r2) return 1; const t = turnOf(r,0,r2,0); if(t.back||t.side<0) return 0; if(t.side>0) return 1; const q = l => (D.lanes.get(laneKey(r,l))||[]).length; return q(0)<=q(1)?0:1; }
+function pickLane(c,i,n){ if(n<2) return 0; const r = c.r[i], r2 = c.r[i+1]; if(c.k==="bus") return 1; if(ROADS[edge(abs(r)).k].bus) return 0; if(!r2) return 1; const t = turnOf(r,0,r2,0); if(t.back||t.side<0) return 0; if(t.side>0) return 1; const q = l => (D.lanes.get(laneKey(r,l))||[]).length; return q(0)<=q(1)?0:1; }
 // Sixty a tick look for a gap, in a long line by turns, so that one full street does not hold up the rest. Who finds none in three hours stays where they are
 const PATIENCE = 3*HOUR;
 function release(){ for(let i=S.queue.length>60?S.tick*60%S.queue.length:0,k=0;i<S.queue.length&&k<60;k++){ const c = S.queue[i], a = c.from&&lot(c.from), e = edge(abs(c.r[0])); if(!e||a===undefined||a&&!a.b||S.tick-c.t>PATIENCE&&!isVan(c)&&c.k!=="bus"){ S.queue.splice(i,1); S.move.now.none++; if(a?.b) event("none",c); continue; } const s = c.s0!==undefined?c.s0:a?clamp(c.r[0]>0?a.s:e.len-a.s,backOf(e,startOf(c.r[0]))+.1,lineAt(c.r[0])-.1):1.5; if(enterLane(c,s)){ S.queue.splice(i,1); c.at = S.tick; S.cars.set(c.id,c); if(!isVan(c)) S.move.now.made++; } else i++; } }
@@ -91,7 +91,7 @@ const hold = (c,q) => { const k = laneKey(c.r[c.i+1],c.out); D.held.set(k,(D.hel
 const eldest = (id,J) => { let o = null; for(const a of J.list){ const e = edge(a.e), q = a.e*(e.b===id?1:-1); for(let l=0;l<lanesOf(e);l++){ const c = D.lanes.get(laneKey(q,l))?.[0]; if(c&&c.w>700&&!c.go&&!c.p&&c.i+1<c.r.length&&lineAt(q)-c.s<=LOOK*.8&&(!o||c.w>o.w||c.w===o.w&&c.id<o.id)) o = c; } } return o; };
 function ask_(c){                           // whether the first car at a line may go
   const r = c.r[c.i], r2 = c.r[c.i+1], id = endOf(r), n = node(id), e = abs(r), kind = control(n), J = joint(id); if(J.list.length>2&&kind==="light"){ const g = greenFor(id,e)||siren(c)||c.w>25&&turnOf(r,c.l,r2,0).side>0&&!turnOf(r,c.l,r2,0).back; if(!g) return false; } if(J.list.length>2&&kind==="stop"&&!isMain(n,e)&&!siren(c)&&c.w<16) return false;   // round the kerb also at red, giving way to everybody
-  const want = pickLane(c,c.i+1,lanesOf(edge(abs(r2)))); let out = -1; for(const l of lanesOf(edge(abs(r2)))>1?[want,1-want]:[0]) if(roomOn(r2,l)>=long(c)+GAP){ out = l; break; } if(out<0) return false;
+  const want = pickLane(c,c.i+1,lanesOf(edge(abs(r2)))); let out = -1; for(const l of lanesOf(edge(abs(r2)))>1?ROADS[edge(abs(r2)).k].bus&&c.k!=="bus"&&!siren(c)?[want]:[want,1-want]:[0]) if(roomOn(r2,l)>=long(c)+GAP){ out = l; break; } if(out<0) return false;
   const t = turnOf(r,c.l,r2,out), inside = D.inside.get(id); if(D.walkers?.get(id)&&blockedByWalkers(id,e,abs(r2))) return false; if(inside) for(const o of inside){ if(o.r[o.i]===r&&o.l===c.l) continue; const m = turnOf(o.r[o.i],o.l,o.r[o.i+1],o.out), z = meet(m,t); if(z>=0&&(o.u<0||o.u-long(o)/2<z+.2)) return false; }
   // Where a full road lets in one car at a time, those who come from the other sides would take every gap for ever. Whoever has waited longest here, and very long, gives way to nobody, and the gap is kept for it
   const first = J.list.length>2?eldest(id,J):null; if(first&&first!==c&&!siren(c)&&first.w>c.w+500&&first.r[first.i+1]===r2) return false;
@@ -99,7 +99,7 @@ function ask_(c){                           // whether the first car at a line m
   if(J.list.length>2&&first!==c) for(const a of J.list){ const q = a.e*(edge(a.e).b===id?1:-1); if(q===r&&lanesOf(edge(a.e))<2) continue; for(let l=0;l<lanesOf(edge(a.e));l++){ const o = D.lanes.get(laneKey(q,l))?.[0]; if(!o||o===c||o.go||o.i+1>=o.r.length||o.p||lineAt(q)-o.s>LOOK*.8) continue; if(kind==="light"&&!greenFor(id,a.e)) continue; const w = pickLane(o,o.i+1,lanesOf(edge(abs(o.r[o.i+1])))), m = turnOf(q,l,o.r[o.i+1],w); if(meet(m,t)<0||rankOf(o,m,kind)<=rankOf(c,t,kind)) continue; if(roomOn(o.r[o.i+1],w)<long(o)+GAP) continue; return false; } }
   c.out = out; return true;
 }
-const rankOf = (c,t,kind) => (kind==="light"?0:node(t.n).main?isMain(node(t.n),abs(c.r[c.i]))?300:0:({avenue:260,street:60,oneway:60,lane:0}[edge(abs(c.r[c.i])).k]))+(t.side===0?90:t.side>0?45:0)+min(c.w,900)*(kind==="light"?.7:1)+(c.id%7)*.1+(siren(c)?2000:0)-(kind==="light"&&!greenFor(t.n,abs(c.r[c.i]))?900:0);
+const rankOf = (c,t,kind) => (kind==="light"?0:node(t.n).main?isMain(node(t.n),abs(c.r[c.i]))?300:0:(ROADS[edge(abs(c.r[c.i])).k].rank??(isBig(edge(abs(c.r[c.i])).k)?260:edge(abs(c.r[c.i])).k==="lane"?0:60)))+(t.side===0?90:t.side>0?45:0)+min(c.w,900)*(kind==="light"?.7:1)+(c.id%7)*.1+(siren(c)?2000:0)-(kind==="light"&&!greenFor(t.n,abs(c.r[c.i]))?900:0);
 function driveCars(){
   if(!S.cars.size) return; const now = S.move.now; for(const c of S.cars.values()){
     if(c.u>=0){ const t = turnOf(c.r[c.i],c.l,c.r[c.i+1],c.out), r2 = c.r[c.i+1], L = D.lanes.get(laneKey(r2,c.out)), b = L?.at(-1), s0 = backOf(edge(abs(r2)),startOf(r2)); let lim = b?b.s-long(b)/2-long(c)/2-GAP*.6-s0+t.len-c.u:1e9; for(const o of D.inside.get(t.n)) if(o!==c&&o.u>c.u&&o.r[o.i]===c.r[c.i]&&o.r[o.i+1]===r2&&o.l===c.l) lim = min(lim,o.u-long(o)/2-long(c)/2-GAP*.6-c.u);

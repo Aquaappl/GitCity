@@ -61,7 +61,7 @@ function joint(id){
   if(n===2&&max(list[0].back,list[1].back)<.01){ if(list[0].hw===list[1].hw) J.smooth = true; else for(const a of list) a.back = 2.5; }   // a wide road narrows over a few units if(n===1&&list[0].car) list[0].back = Math.sqrt(max(0,bulb(list[0])**2-list[0].hw**2));
   for(const a of list) a.back = min(a.back+(J.smooth||n<2?0:.15),a.len*.42); for(const a of J.paths) a.back = min(J.wide+.55,a.len*.42); D.joints.set(id,J); return J;
 }
-const bulb = a => max(a.hw,a.k==="avenue"?a.hw:2.5);   // a dead end is wide enough to turn
+const bulb = a => max(a.hw,isBig(a.k)?a.hw:2.5);   // a dead end is wide enough to turn
 // Room a corner takes on side q of a road, counted from the junction
 const cornerOf = (e,id,q) => { const J = joint(id), a = J.list.find(a => a.e===e.id); return !a?0:J.list.length<2?a.back+(bulb(a)>a.hw?1:0):((e.a===id)===(q>0)?a.left:a.right)||0; };
 const backOf = (e,id) => { const J = joint(id), a = J.list.find(a => a.e===e.id)||J.paths.find(a => a.e===e.id); return a?a.back:0; };

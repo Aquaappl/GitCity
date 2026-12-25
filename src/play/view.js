@@ -54,7 +54,7 @@ const side = (e,s,o,up,flip) => { const q = on(e,s,TMP), g = flip?-1:1; return [
 function paveEdge(P,B,e){
   if(isRail(e)) return paveTrack(P,B,e);
   const R = ROADS[e.k], b0 = backOf(e,e.a), b1 = backOf(e,e.b), n = max(1,ceil((e.len-b0-b1)/2)), ss = Array.from({length:n+1},(_,i) => lerp(b0,e.len-b1,i/n)), L = ss.map(s => s-b0), len = L[n], line = (o,up) => ss.map(s => side(e,s,o,up)), hw = R.hw, w = hw+R.side;
-  const zebra = id => { const J = joint(id); return R.lanes&&J.list.length>2&&len>9&&(e.k==="avenue"||J.wide>3||hash(id,7)<.3)?0:-1; };
+  const zebra = id => { const J = joint(id); return R.lanes&&J.list.length>2&&len>9&&(isBig(e.k)||J.wide>3||hash(id,7)<.3)?0:-1; };
   if(!R.lanes) P.strip(line(-w,TOP+.02),line(w,TOP+.02),9,-1,1,L,len); else { P.strip(line(-hw,TOP),line(hw,TOP),R.kind,-hw*(e.k==="lane"?1.2:1),hw*(e.k==="lane"?1.2:1),L,len,zebra(e.a),zebra(e.b)); for(const q of [-1,1]){ P.strip(line(hw*q,TOP),line(hw*q,KERB),4,0,0,L,len); P.strip(line(hw*q,KERB),line(w*q,KERB),0,0,1,L,len); P.strip(line(w*q,KERB),line(w*q,-.35),4,0,0,L,len); } }
   // Where the road leaves the ground it lies on a deck with parapets, and stands on piers
   let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
@@ -104,7 +104,7 @@ const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],post
 LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
 const typeOf = {}; const catalogue = (n,era="modern") => typeOf[era+n]||(typeOf[era+n] = (TYPES[era]||TYPES.modern).find(t => t.n===n));
 function drawPlot(l,F){
-  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = dark(l)?100:0; W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = dark(l)?100:0; W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)&&isBig(edge(l.e).k)?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
 }
 // A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
 function site(l,F){
