@@ -11,46 +11,48 @@ class Hull{
   axle(z,w,r,t = .13){ const T = lin("#141517"), H = lin("#a3a7a9"), A = lin("#0c0d0e"), n = 14; for(const s of [-1,1]){ const o = s*(w/2+.008), i = o-s*t, P = (R,x,j) => [x,r+R*sin(j/n*2*PI),z+R*cos(j/n*2*PI)]; for(let j=0;j<n;j++){ this.quad(P(r,o,j),P(r,o,j+1),P(r,i,j+1),P(r,i,j),T,1); this.quad(P(r,o,j),P(r,o,j+1),P(r*.62,o,j+1),P(r*.62,o,j),T,1); this.tri(P(r*.62,o,j),P(r*.62,o,j+1),[o-s*.02,r,z],H,1); if(j<n/2) this.quad(P(r*.98,o-s*.005,j),P(r*1.2,o-s*.005,j),P(r*1.2,o-s*.005,j+1),P(r*.98,o-s*.005,j+1),A,1); } } return this; }
   done(){ const g = new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(this.p,3)); g.setAttribute("aC",new THREE.Float32BufferAttribute(this.c,4)); g.computeVertexNormals(); return g; }
 }
-// A passenger car from the shape of its side. m: bonnet, foot of the windscreen, front and back of the roof, foot of the rear window, boot, all as z; heights of sill, bonnet, belt, boot, roof
-function autoGeo({len = 1.74,w = .74,bon,ws,rf,rb,rw,sill = .15,hb = .4,belt = .46,ht = .45,roof = .71,tail = 0,wheel = .135}){
-  const L = len/2, b = w/2, q = new Hull(), g = b-.035, t = b-.095, glass = "#1c262d";
-  q.loft([[-L,b-.05,b-.07,.22,ht-.1],[-L+.05,b-.01,b-.03,sill,ht],[rw,b,b-.012,sill,lerp(ht,belt,.6)],[lerp(rw,ws,.5),b,b-.012,sill,belt],[ws,b,b-.012,sill,belt-.01],[bon,b-.01,b-.05,sill,hb],[L-.06,b-.03,b-.08,sill+.02,hb-.07],[L,b-.08,b-.11,.21,hb-.13]],"#fff");
-  q.loft([[rw-.01,g,g,belt-.06,belt-.05],[rb,g-.004,t,belt-.06,roof],[rf,g-.004,t,belt-.06,roof],[ws+.01,g,g,belt-.06,belt-.05]],glass,2);
-  q.loft([[rb-.03,t-.03,t-.05,roof-.01,roof+.004],[rb+.03,t+.004,t-.03,roof-.02,roof+.022],[rf-.03,t+.004,t-.03,roof-.02,roof+.022],[rf+.03,t-.03,t-.05,roof-.01,roof+.004]],"#fff");
-  // Pillars, doors, sills, mirrors
-  const P = (z0,z1,d) => { for(const s of [-1,1]) q.quad([s*(g+.006),belt-.03,z0-d],[s*(g+.006),belt-.03,z0+d],[s*(t+.007),roof-.005,z1+d],[s*(t+.007),roof-.005,z1-d],lin("#fff"),0); }; P(ws+.005,rf+.012,.022); P(lerp(rf,rb,.52),lerp(rf,rb,.52),.016); P(tail?rb-.02:rw+.03,rb+.005,tail?.03:.045);
-  for(const s of [-1,1]){ for(const z of [lerp(ws,rf,.45),lerp(rf,rb,.52),lerp(rb,rw,.35)]) q.quad([s*(b+.0015),sill+.05,z-.006],[s*(b+.0015),sill+.05,z+.006],[s*(b-.008),belt-.02,z+.006],[s*(b-.008),belt-.02,z-.006],lin("#1a1c1e"),1); q.box(s*(b+.035),belt-.02,ws-.03,.07,.05,.05,"#fff",0); q.box(s*(b-.012),sill-.03,0,.03,.05,len*.56,"#1b1d1f"); }
-  // Lamps, bumpers, plates
-  for(const s of [-1,1]){ q.box(s*(b-.15),hb-.115,L-.035,.13,.05,.05,"#f3f0e4",3); q.box(s*(b-.13),ht-.13,-L+.02,.13,.06,.05,"#7a120d",3); } q.box(0,.16,L-.03,w-.2,.07,.07,"#1c1e20"); q.box(0,hb-.115,L-.03,w-.46,.035,.05,"#15171a"); q.box(0,.17,-L+.03,w-.16,.07,.07,"#1c1e20"); q.box(0,.235,-L+.005,.2,.05,.02,"#d8d8d2");
-  return q.axle(L-.36,w,wheel).axle(-L+.36,w,wheel).done();
-}
-const AUTOS = {   // saloon, hatchback, estate, off-roader, small van
-  saloon:{bon:.42,ws:.34,rf:.08,rb:-.32,rw:-.58}, hatch:{len:1.58,bon:.46,ws:.38,rf:.12,rb:-.5,rw:-.7,ht:.47,roof:.74,tail:1}, estate:{len:1.8,bon:.42,ws:.34,rf:.08,rb:-.7,rw:-.83,ht:.46,tail:1}, rover:{len:1.74,w:.78,bon:.42,ws:.36,rf:.14,rb:-.68,rw:-.8,sill:.2,hb:.48,belt:.55,ht:.54,roof:.85,tail:1,wheel:.155}, van:{len:1.86,w:.8,bon:.66,ws:.62,rf:.34,rb:-.84,rw:-.89,hb:.47,belt:.56,ht:.6,roof:1.0,tail:1,wheel:.145}};
-const cabin = (q,z,len,w,h,y = .2,col = "#fff",k = 0) => { const b = w/2, L = len/2; q.loft([[z-L,b,b,y,h],[z+L*.5,b,b-.01,y,h],[z+L*.86,b,b-.03,y,h-.02],[z+L,b-.02,b-.05,y+.03,lerp(y,h,.5)]],col,k); q.quad([-b+.06,lerp(y,h,.52),z+L+.004],[b-.06,lerp(y,h,.52),z+L+.004],[b-.09,h-.07,z+L*.87+.012],[-b+.09,h-.07,z+L*.87+.012],lin("#141c22"),2); for(const s of [-1,1]){ q.quad([s*(b+.004),lerp(y,h,.52),z-L*.35],[s*(b+.004),lerp(y,h,.52),z+L*.62],[s*(b-.008),h-.09,z+L*.5],[s*(b+.002),h-.09,z-L*.35],lin("#141c22"),2); q.box(s*(b+.05),lerp(y,h,.6),z+L*.8,.05,.16,.05,"#1b1d1f"); q.box(s*(b-.12),y+.09,z+L-.005,.13,.06,.05,"#f3f0e4",3); } q.box(0,y-.05,z+L-.02,w-.04,.1,.08,"#1c1e20"); q.box(0,y+.09,z+L-.005,w-.5,.06,.04,"#15171a"); };
-const rear = (q,z,w,y) => { for(const s of [-1,1]) q.box(s*(w/2-.1),y,z,.12,.07,.03,"#7a120d",3); q.box(0,y-.03,z+.01,w-.1,.05,.05,"#1c1e20"); };
-function lorryGeo(kind){
-  const q = new Hull(); q.box(0,.22,-.25,.5,.1,2.7,"#1d1f21"); cabin(q,1.13,.82,.86,.98); const F = "#fff";
-  if(kind===0){ q.box(0,.33,-.5,.94,1.06,2.16,"#dcdad2"); q.box(0,1.385,-.5,.96,.02,2.18,"#b9b8b1"); for(const s of [-1,1]){ q.box(s*.473,.33,-.5,.012,.06,2.18,"#8d8f8e"); q.box(s*.473,1.34,-.5,.012,.05,2.18,"#8d8f8e"); } q.box(0,.36,-1.585,.012,1,.012,"#77797a"); q.box(0,.98,.75,.6,.18,.22,F,0); }
-  else if(kind===1){ q.loft([[-1.58,.47,.44,.33,1.36],[.58,.47,.44,.33,1.36]],F,0); q.box(0,.33,-.5,.952,.07,2.18,"#2a2c2e"); for(let i=0;i<6;i++) for(const s of [-1,1]) q.box(s*.462,.4,-1.4+i*.36,.012,.9,.02,"#2a2c2e"); }
-  else { q.box(0,.33,-.5,.94,.05,2.16,"#5b5a55"); for(const s of [-1,1]) q.box(s*.455,.38,-.5,.03,.22,2.16,"#6d5a42"); q.box(0,.38,.56,.94,.5,.04,"#6d5a42"); q.box(0,.38,-1.57,.94,.22,.03,"#6d5a42"); q.box(-.12,.38,-.15,.62,.34,.6,"#a58a62"); q.box(.1,.38,-.95,.6,.28,.8,"#8b8f90"); }
-  rear(q,-1.6,.9,.25); return q.axle(1.1,.86,.17).axle(-.72,.92,.17,.2).axle(-1.16,.92,.17,.2).done();
-}
-function busGeo(){
-  const q = new Hull(), b = .455; q.loft([[-1.76,b-.02,b-.04,.2,1.1],[-1.72,b,b-.02,.16,1.14],[1.66,b,b-.02,.16,1.14],[1.76,b-.03,b-.06,.18,1.08]],"#fff"); const G = lin("#141c22"); for(const s of [-1,1]){ q.quad([s*(b+.004),.55,-1.6],[s*(b+.004),.55,1.62],[s*(b-.008),.98,1.6],[s*(b-.008),.98,-1.6],G,2); for(let i=0;i<7;i++) q.quad([s*(b+.007),.55,-1.2+i*.44],[s*(b+.007),.55,-1.16+i*.44],[s*(b-.005),.98,-1.16+i*.44],[s*(b-.005),.98,-1.2+i*.44],lin("#1b1d1f"),1); q.box(s*(b-.008),.16,0,.03,.07,3.3,"#1b1d1f"); q.box(s*(b+.03),.86,1.7,.05,.17,.05,"#1b1d1f"); q.box(s*.32,.28,1.75,.13,.07,.04,"#f3f0e4",3); }
-  for(const s of [-1,1]) for(const z of [1.3,-.1]) q.box(s*(b-.003),.19,z,.02,.78,.36,"#20282e",2); q.quad([-.39,.5,1.772],[.39,.5,1.772],[.37,.9,1.768],[-.37,.9,1.768],G,2); q.box(0,.94,1.755,.68,.13,.03,"#c98b1e",3); q.box(0,.6,-1.765,.7,.38,.02,"#141c22",2); q.box(0,1.13,0,.84,.03,3.3,"#d6d5cf"); q.box(0,1.15,-.7,.6,.1,.9,"#b4b6b4"); q.box(0,1.15,.7,.46,.07,.5,"#b4b6b4"); q.box(0,.16,1.75,.84,.09,.05,"#1c1e20"); rear(q,-1.77,.86,.3); return q.axle(1.12,.91,.17).axle(-1.08,.91,.17).done();
-}
-function wasteGeo(){
-  const q = new Hull(); q.box(0,.22,-.2,.5,.1,2.4,"#1d1f21"); cabin(q,.98,.7,.86,.94,.2,"#d9d5c8",1); q.loft([[-1.0,.45,.42,.34,1.24],[-.9,.46,.43,.32,1.3],[.52,.46,.43,.32,1.3],[.58,.44,.4,.34,1.24]],"#4f7350",1); for(let i=0;i<5;i++) for(const s of [-1,1]) q.box(s*.455,.36,-.8+i*.3,.02,.86,.03,"#3f5e41"); q.loft([[-1.36,.4,.36,.28,.72],[-1.2,.44,.4,.24,1.14],[-1.0,.44,.42,.26,1.2]],"#3d4a3c",1); q.box(0,.5,-1.33,.6,.24,.1,"#16181a"); q.box(0,1.0,-1.22,.7,.05,.08,"#c9862b",3); rear(q,-1.37,.8,.3); return q.axle(.95,.86,.165).axle(-.55,.9,.165,.2).axle(-.95,.9,.165,.2).done();
-}
-function fireGeo(){
-  const q = new Hull(), R = "#9c241c"; q.box(0,.22,-.1,.5,.1,2.6,"#1d1f21"); cabin(q,.88,1.0,.88,1.02,.2,R,1); q.box(0,.28,-.5,.9,.74,1.74,R); for(const s of [-1,1]){ for(let i=0;i<3;i++) q.box(s*.452,.42,-1.08+i*.56,.014,.5,.48,"#b9bdbe"); for(let i=0;i<3;i++) for(let j=0;j<4;j++) q.box(s*.46,.5+j*.1,-1.08+i*.56,.012,.012,.46,"#8d9293"); q.box(s*.454,.3,-.5,.012,.07,1.72,"#e6e2d6"); } q.box(0,1.02,-.5,.86,.03,1.7,"#8d9293"); for(const s of [-.16,.16]) q.box(s,1.12,-.3,.03,.05,2.3,"#c3c7c8"); for(let i=0;i<11;i++) q.box(0,1.13,-1.35+i*.21,.32,.025,.025,"#c3c7c8"); q.box(-.2,1.05,-1.2,.2,.14,.3,"#33383b"); rear(q,-1.38,.88,.32); return q.axle(.86,.88,.17).axle(-.82,.9,.17,.2).done();
-}
-function aidGeo(){
-  const q = new Hull(), W_ = "#eceae4"; cabin(q,.62,.72,.78,.84,.17,W_,1); q.loft([[-.96,.41,.39,.2,1.0],[-.92,.42,.4,.17,1.04],[.3,.42,.4,.17,1.04],[.42,.4,.36,.17,.96]],W_,1); for(const s of [-1,1]){ q.quad([s*.4215,.42,-.92],[s*.4215,.42,.3],[s*.4195,.53,.3],[s*.4195,.53,-.92],lin("#b8322a"),1); q.quad([s*.4175,.66,-.7],[s*.4175,.66,-.2],[s*.4125,.88,-.2],[s*.4125,.88,-.7],lin("#141c22"),2); } q.box(0,.6,-.962,.6,.26,.012,"#141c22",2); q.box(0,.44,-.965,.76,.08,.012,"#b8322a"); rear(q,-.965,.78,.26); return q.axle(.66,.78,.15).axle(-.58,.82,.15).done();
-}
-const wheelMat = () => { const m = new THREE.MeshStandardMaterial({roughness:.3,metalness:0,side:THREE.DoubleSide,envMapIntensity:1}); m.customProgramCacheKey = () => "wheels"; m.onBeforeCompile = s => { s.uniforms.uLit = U.uLit;
+// Paint under a clear coat, glass, lamps, bare metal, rubber: see the kinds above Skin
+const wheelMat = () => { const m = new THREE.MeshPhysicalMaterial({roughness:.3,metalness:0,clearcoat:1,clearcoatRoughness:.04,side:THREE.DoubleSide,envMapIntensity:1.15}); m.customProgramCacheKey = () => "wheels"; m.onBeforeCompile = s => { s.uniforms.uLit = U.uLit;
   s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 aC;varying vec4 vW;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=vec4(aC.a<.5?instanceColor:aC.rgb,aC.a);");
-  s.fragmentShader = s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec4 vW;uniform float uLit;").replace("#include <color_fragment>","diffuseColor.rgb=vW.rgb;").replace("#include <roughnessmap_fragment>","float roughnessFactor=vW.a<.5?.32:vW.a<1.5?.8:vW.a<2.5?.06:.25;").replace("#include <emissivemap_fragment>","if(vW.a>2.5)totalEmissiveRadiance+=vW.rgb*(.12+uLit*1.6);"); }; return m; };
-const FLEET = {saloon:() => autoGeo(AUTOS.saloon),hatch:() => autoGeo(AUTOS.hatch),estate:() => autoGeo(AUTOS.estate),rover:() => autoGeo(AUTOS.rover),van:() => autoGeo(AUTOS.van),lorry0:() => lorryGeo(0),lorry1:() => lorryGeo(1),lorry2:() => lorryGeo(2),bus:busGeo,waste:wasteGeo,fire:fireGeo,aid:aidGeo};
-const fleetGeo = k => (V.fleet ||= {})[k] ||= FLEET[k]();
-const PAINT = ["#e6e6e2","#191d21","#8f979c","#6f1f1c","#223c62","#c9ccca","#3e5145","#53585c","#b8b6ac","#2b2f33","#6a655c","#2c4a5c"].map(lin), kindOf = id => { const h = hash(id,82); return h<.3?"saloon":h<.58?"hatch":h<.74?"estate":h<.92?"rover":"van"; }, paintOf = id => PAINT[floor(hash(id,81)*PAINT.length)];
+  s.fragmentShader = s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec4 vW;uniform float uLit;").replace("#include <color_fragment>","float vk=vW.a>1.2&&vW.a<1.6?0.:floor(vW.a+.5);diffuseColor.rgb=(vW.a>.2&&vW.a<.5||vW.a>1.25&&vW.a<1.35)&&!gl_FrontFacing?vec3(.05,.048,.044):vW.rgb;")
+    .replace("#include <roughnessmap_fragment>","float roughnessFactor=vk<.5?.42:vk<1.5?.75:vk<2.5?.05:vk<3.5?.16:vk<4.5?.3:.62;").replace("#include <metalnessmap_fragment>","float metalnessFactor=vk<.5?.18:vk>3.5&&vk<4.5?.9:0.;")
+    .replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\nmaterial.clearcoat=vk<.5?1.:vk>2.5&&vk<3.5?.7:0.;")
+    .replace("#include <emissivemap_fragment>","if(vk>2.5&&vk<3.5)totalEmissiveRadiance+=vW.rgb*(.1+uLit*1.6);"); }; return m; };
+
+// Panes and clear covers: they show what is behind them and reflect all the more the flatter one looks at them. aC: tint and how much of it
+const paneMat = () => { const m = new THREE.MeshPhysicalMaterial({roughness:.03,metalness:0,transparent:true,depthWrite:false,premultipliedAlpha:true,side:THREE.DoubleSide,envMapIntensity:.9}); m.customProgramCacheKey = () => "panes"; m.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 aC;varying vec4 vW;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aC;");
+  s.fragmentShader = s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec4 vW;").replace("#include <color_fragment>","diffuseColor=vec4(vW.rgb*vW.a,1.);").replace("#include <opaque_fragment>","vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular;gl_FragColor=vec4(outgoingLight,clamp(vW.a+max(sp.r,max(sp.g,sp.b))*.35,0.,1.));").replace("#include <premultiplied_alpha_fragment>",""); }; return m; };
+
+// What drives, by its name: (fine or not, a skin whose wheels are asked for apart) => skin. AUTOS: how many of a hundred cars are of a kind
+const AUTOS = {hatch:17,saloon:14,rover:14,kei:11,estate:9,ev:8,van:7,suv:7,mini:5,panel:3,coupe:2,classic:2,pickup:1};
+const KIT = {bus:n => busSkin(0,n),bus1:n => busSkin(1,n),bus2:n => busSkin(2,n),waste:wasteSkin,fire:fireSkin,aid:aidSkin}, FLEET = {}; for(const k in AUTOS) KIT[k] = (n,o) => carSkin(AUTO_[k],n,o); for(let i=0;i<7;i++) KIT["lorry"+i] = n => lorrySkin(i,n); for(let i=0;i<5;i++) for(const e of [0,1]) KIT["train"+i+e] = n => trainSkin(i,!!e,n); KIT.loco = locoSkin; KIT.box20 = containerSkin; for(let i=0;i<4;i++) KIT["wagon"+i] = n => wagonSkin(i,n);
+const fleetGeo = k => (V.fleet ||= {})[k] ||= (FLEET[k]||(() => KIT[k](0).done()))();
+// The fine one without its wheels, and where these are: [x,y,z,radius,width,rim,side] in units of the game. Made when the first one comes near
+let looseWheels = null; const fineGeo = (k,n = 1) => (V.fine ||= {})[n>1?k+"+":k] ||= (() => { if(!KIT[k]) return {geo:fleetGeo(k).clone(),wheels:[]}; looseWheels = []; const s = KIT[k](n); const C = AUTO_[k]; const w = looseWheels; looseWheels = null; if(C) for(const z of [C.fa,C.ra]) for(const e of [-1,1]) w.push([e*(C.w/2-.125),C.r,z,C.r,.215,C.rim,e]); return {geo:s.done(),pane:s.pane?.done(),wheels:w.map(q => [q[0]/3,q[1]/3,q[2]/3,q[3]/3,q[4]/3,q[5],q[6]])}; })();
+// Colours as they are seen on a street: white, black and greys first, the others here and there
+const PAINT = [["#eceded",24],["#17191b",18],["#8e9498",13],["#5d6266",9],["#c3c7c9",8],["#34383b",5],["#1f3c66",5],["#7d1a18",4],["#3c6286",3],["#b3a999",2],["#2e4438",2],["#5a4a3e",2],["#a5281f",2],["#6d8288",1],["#c98a1e",1],["#7f9a6d",1]].map(([c,n]) => [lin(c),n]);
+const byShare = (L,h) => { let t = h*sum(L,q => q[1]); for(const q of L) if((t -= q[1])<0) return q[0]; return L[0][0]; }, KINDS_ = Object.entries(AUTOS), kindOf = id => byShare(KINDS_,hash(id,82)), paintOf = id => kindOf(id)==="panel"?PAINT[hash(id,81)<.75?0:4][0]:byShare(PAINT,hash(id,81));
+const underMat = () => { if(V.under_) return V.under_; const n = 64, a = new Uint8Array(n*n*4); for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const u = min(i,n-1-i)/n, v = min(j,n-1-j)/n, k = smooth(0,.2,u)*smooth(0,.09,v); a.set([0,0,0,rint(255*.78*k)],(j*n+i)*4); } const t = new THREE.DataTexture(a,n,n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return V.under_ = new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); };
+// Which vehicles are made out of parts when one stands beside them: PARTS[k] is true
+const PARTS = Object.fromEntries([...Object.keys(AUTOS),"taxi","guard","mend","aid"].map(k => [k,true]));
+// ── A yard of vehicles: near ones fine and with wheels of their own, the others light, the far ones as specks
+const PLAIN_1 = [1,1,1];
+class Garage{
+  constructor(g,cap){ this.g = g; this.cap = cap; this.far = {}; this.fine = {}; this.panes = {}; this.rims = []; }
+  list(k){ return this.far[k] ||= new Inst(this.g,fleetGeo(k).clone(),V.wheelMat ||= wheelMat(),/^lorry|^bus|^train|^wagon|^box/.test(k)?min(400,this.cap):AUTOS[k]?this.cap:120); }
+  // The dark on the ground below a vehicle, which no map of shadows shows
+  shade(k,x,y,z,r,p){ const b = this.sizes ||= {}, [w,l,m] = b[k] ||= (() => { const g = fleetGeo(k); g.computeBoundingBox(); const B = g.boundingBox; return [(AUTO_[k]?AUTO_[k].w/3:min(B.max.x-B.min.x,1.1))+.16,B.max.z-B.min.z+.16,(B.max.z+B.min.z)/2]; })(); (this.dark ||= new Inst(this.g,quad(),underMat(),this.cap+300,false,false)).put(x+sin(r)*m,y+.012+p*m,z+cos(r)*m,r,w,1,l,[1,1,1],0,0,p); }
+  clear(){ if(this.dark) this.dark.n = 0; for(const o of [this.far,this.fine,this.panes]) for(const k in o) o[k].n = 0; for(const w of this.rims) if(w) w.n = 0; this.left = quality>1?70:quality?36:14; this.best = quality>1?26:quality?10:4; this.made = 0; }
+  // run: how far it has rolled, steer: angle of the front wheels, p: slope
+  put(k,x,y,z,r,col,run = 0,steer = 0,p = 0){
+    const c = camera.position, d = hypot(x-c.x,y-c.y,z-c.z); if(d<130&&!/^train|^loco|^wagon|^box/.test(k)) this.shade(k,x,y,z,r,p); if(d>(quality?34:20)||this.left<=0||!KIT[k]) return this.list(k).put(x,y,z,r,1,1,1,col,0,0,p); this.left--;
+    // The closest ones are put together out of parts. One kind is made in a picture, the lighter one stands in until then
+    let K = k; if(PARTS[k]&&d<(quality?14:8)&&this.best>0&&(V.fine?.[k+"+"]||!this.made++)){ K = k+"+"; this.best--; }
+    const G = fineGeo(k,K===k?1:2); (this.fine[K] ||= new Inst(this.g,G.geo.clone(),V.wheelMat ||= wheelMat(),60)).put(x,y,z,r,1,1,1,col,0,0,p); if(G.pane) (this.panes[K] ||= (() => { const I = new Inst(this.g,G.pane.clone(),V.paneMat ||= paneMat(),60,false,false); I.m.renderOrder = 2; return I; })()).put(x,y,z,r,1,1,1,PLAIN_1,0,0,p);
+    const s = sin(r), n = cos(r); for(const [a,b,e,R,w,rim,side] of G.wheels){ const I = this.rims[rim] ||= new Inst(this.g,(() => { const q = new Skin(); wheelSkin(q,0,0,0,1,.65,rim,near_(quality)); return q.done(1); })(),V.wheelMat,700); if(I.n>=I.cap) continue; const i = I.n++, o = i*16, A = I.a, t = r+(e>0?steer:0), S_ = sin(t)*side, C_ = cos(t)*side, f = -run/R*side, sf = sin(f)*R, cf = cos(f)*R, W = w/.65;
+      // turn about the upright, then about the axle: the columns are the axle, the wheel's up and its forwards
+      A[o] = C_*W; A[o+1] = 0; A[o+2] = -S_*W; A[o+3] = 0; A[o+4] = S_*sf; A[o+5] = cf; A[o+6] = C_*sf; A[o+7] = 0; A[o+8] = S_*cf; A[o+9] = -sf; A[o+10] = C_*cf; A[o+11] = 0; A[o+12] = x+n*a+s*e; A[o+13] = y+b+p*e; A[o+14] = z-s*a+n*e; A[o+15] = 1; I.c.set([.5,.5,.5],i*3); } }
+  done(){ this.dark?.done(); for(const o of [this.far,this.fine,this.panes]) for(const k in o) o[k].done(); for(const w of this.rims) if(w) w.done(); }
+}
+const near_ = q => q>1?26:16;

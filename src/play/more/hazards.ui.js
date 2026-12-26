@@ -1,7 +1,7 @@
 // ───────── Heat, cold, snow, storm, flood on the page ─────────
 SIDES.push("hazards"); MAP_GROUPS.place.push("flood"); MAP_GROUPS.roads.push("snow");
-FLEET.plough = () => { const g = fleetGeo("lorry1").clone(), q = new Hull(), c = g.attributes.aC, Y = lin("#d9741e"); for(let i=0;i<c.count;i++) if(c.getW(i)<.5) c.setXYZW(i,...Y,1); g.computeBoundingBox(); const L = g.boundingBox.max.z; for(let i=0;i<5;i++){ const x = -.72+i*.3; q.box(x+.12,.06,L+.12+i*.075,.32,.46,.1,i%2?"#e8b02a":"#d8a322"); } q.box(0,.24,L-.02,.5,.12,.3,"#3a3f42"); const h = q.done(), o = new THREE.BufferGeometry(); for(const [k,n] of [["position",3],["aC",4],["normal",3]]){ const a = new Float32Array(g.attributes[k].count*n+h.attributes[k].count*n); a.set(g.attributes[k].array); a.set(h.attributes[k].array,g.attributes[k].count*n); o.setAttribute(k,new THREE.Float32BufferAttribute(a,n)); } return o; };
-vanLight.plough = [.24,1.5,[3.6,1.6,.12]];
+KIT.plough = n => { const q = lorrySkin(6,n), Y = lin("#e0a41f"); q.sheet([-1.7,-.6,.6,1.7].map(x => [0,.25,.55,.85,1.1].map((y,j) => [x,.1+y,5.35+x*.22-[0,.16,.2,.14,-.02][j]])),[Y,1.4],true); for(const s of [-.5,.5]) q.pipe([[s,.6,4.7],[s,.55,5.2+s*.2]],.07,TINT.dark,5,6); lightBar(q,0,2.68,3.9,1.3,TINT.amber); return inOne(q,lin("#d8701a")); };
+vanLight.plough = [1.3,.94,[3.6,1.6,.12]];
 // The sky while something is on
 SKY_.now = () => { const e = hazOn(); if(!e||S.opts.sky||SHOOT.sky) return null; const v = swell(e), w = weatherAt(S.tick); return e.k==="snow"?{cover:max(w.cover,.6+.4*v),rain:clamp(v*1.6,.25,1),storm:0}:e.k==="storm"?{cover:max(.7,v),rain:clamp(.3+v,0,1),storm:clamp(v*1.3,0,1)}:e.k==="flood"?{cover:max(.75,w.cover),rain:S.tick-e.from<(e.till-e.from)*.5?.85:.25,storm:0}:e.k==="heat"?{cover:.05,rain:0,storm:0}:{cover:w.cover*.5,rain:0,storm:0}; };
 SKY_.snow = () => S.x?.hazards?.snow?ramp(S.x.hazards.snow,.6,7):0;

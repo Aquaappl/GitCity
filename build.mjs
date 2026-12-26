@@ -7,7 +7,7 @@ const parts = [
   "landmarks-europe", "landmarks-asia", "landmarks-americas", "network", "freeway-ends", "world", "sky", "buildings", "play", "main",
 ];
 // The town building game. Its files share one closure of their own, which runs when the game is opened
-const play = ["core", "systems", "map", "nature", "roads", "lots", "place", "streets", "things", "plans", "land", "supply", "sim", "move", "walk", "crossings", "care", "transit", "rail", "environ", "whatif", "scenes", "check", "more/*.js", "names", "lang", "text", "more/*.words.js", "view", "dress", "folk", "wheels", "life", "own", "maps", "green", "catalog", "labels", "council", "trial", "album", "tasks", "traffic", "trains", "adopt", "tools", "panels", "save", "exit", "menu", "more/*.ui.js", "ui"];
+const play = ["core", "systems", "map", "nature", "roads", "lots", "place", "streets", "things", "plans", "land", "supply", "sim", "move", "walk", "crossings", "care", "transit", "rail", "environ", "whatif", "scenes", "check", "more/*.js", "names", "lang", "text", "more/*.words.js", "view", "dress", "folk", "body", "car", "wheels", "life", "own", "maps", "green", "catalog", "labels", "council", "trial", "album", "tasks", "traffic", "trains", "adopt", "tools", "panels", "save", "exit", "menu", "more/*.ui.js", "ui"];
 // Systems of their own (src/play/systems.js): every file of a kind in src/play/more/, by name
 const found = (p, l = readdirSync(new URL("src/play/more/", import.meta.url)).sort()) => l.filter(f => p === "more/*.js" ? /^[^.]+\.js$/.test(f) : f.endsWith(p.slice(6))).map(f => "more/" + f.slice(0, -3));
 const read = f => readFileSync(new URL(`src/${f}`, import.meta.url), "utf8").trimEnd();

@@ -25,7 +25,7 @@ function openView(){
   V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
   for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeYards(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat?.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); for(const k in V.fine) V.fine[k].geo.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
@@ -132,8 +132,8 @@ function site(l,F){
   if(f>3){ const h = f*1.1+4, x = l.w*.42, z = -l.d*.38; B(x,0,z,.28,h,.28,"#d9a62e"); B(x-l.w*.32,h,z,l.w*1.05,.2,.2,"#d9a62e"); B(x+l.w*.17,h-.5,z,.5,.5,.4,"#7c7f80"); B(x-l.w*.6,h-2.2,z,.04,2.2,.04,"#30363a"); }
 }
 function makeLots(i,j){
-  const id = i*99+j, s = shelves(), n_ = shelves(), g = new THREE.Group(), count_ = () => Object.fromEntries(Object.entries(s.got).map(([k,q]) => [k,q[1].length])); free_(V.lots.get(id)); V.near.delete(id); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
-  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else { const was = count_(); drawPlot(l,s.F); if(S.tick>=l.b.done) PLOT_PAINT.forEach(f => f(l,s.got,was)); if(S.tick>=l.b.done&&l.use!=="green"&&l.size!=="M"){ n_.F.C = s.F.C; n_.F.use(); n_.F.y = l.y-.02; n_.F.dark = 0; dress(l,n_.F,piecesOf(l,s.got,was)); } } } bake(g,s.got); V.near.set(id,{got:n_.got,g:null,to:g,x:(i+.5)*BLOCK-SIZE,z:(j+.5)*BLOCK-SIZE}); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
+  const id = i*99+j, s = shelves(), n_ = shelves(), g = new THREE.Group(); let cars_ = 0; const count_ = () => Object.fromEntries(Object.entries(s.got).map(([k,q]) => [k,q[1].length])); free_(V.lots.get(id)); V.near.delete(id); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else { const was = count_(); cars_ = s.F.drives.length; drawPlot(l,s.F); if(S.tick>=l.b.done) PLOT_PAINT.forEach(f => f(l,s.got,was)); if(S.tick>=l.b.done&&l.use!=="green"&&l.size!=="M"){ n_.F.C = s.F.C; n_.F.use(); n_.F.y = l.y-.02; n_.F.dark = 0; dress(l,n_.F,[...piecesOf(l,s.got,was),...s.F.drives.slice(cars_).map(q => [q[0],l.y,q[2],q[3],.8,.6,1.7])]); } } } standing_(id,s.F); bake(g,s.got); V.near.set(id,{got:n_.got,g:null,to:g,x:(i+.5)*BLOCK-SIZE,z:(j+.5)*BLOCK-SIZE}); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
 }
 // Systems that change the colours of a plot once its pieces lie in the lists: (plot,lists,lengths before)
 const PLOT_PAINT = [];
@@ -142,22 +142,24 @@ const PLOT_PAINT = [];
 const AROUND = [];
 function makeYards(i,j){
   const id = i*99+j, s = shelves(), n_ = shelves(), g = new THREE.Group(), lie = grounds_(); free_(V.yards.get(id)); V.near.delete("y"+id); for(const l of S.lots.values()) if(l.b&&S.tick>=l.b.done&&blockOf(l.x)===i&&blockOf(l.z)===j) for(const f of AROUND) f(l,s.F,n_.F,lie);
-  lie.done(g); bake(g,s.got); if(Object.values(n_.got).some(q => q[1].length)) V.near.set("y"+id,{got:n_.got,g:null,to:g,x:(i+.5)*BLOCK-SIZE,z:(j+.5)*BLOCK-SIZE}); V.root.add(g); V.yards.set(id,g);
+  standing_("y"+id,s.F,n_.F); lie.done(g); bake(g,s.got); if(Object.values(n_.got).some(q => q[1].length)) V.near.set("y"+id,{got:n_.got,g:null,to:g,x:(i+.5)*BLOCK-SIZE,z:(j+.5)*BLOCK-SIZE}); V.root.add(g); V.yards.set(id,g);
 }
+// Cars on the ground of the houses of a block. One yard draws them all, see Garage
+const standing_ = (id,...F) => { (V.drives ||= new Map()).set(id,F.flatMap(f => f.drives)); V.drives.at = (V.drives.at||0)+1; };
 // Pieces of ground of a block, drawn as two meshes however many they are
 function grounds_(){ const at = seenFloor(), P = new Paving(), pos = [], col = [], ix = []; let n = 0; const up = () => .02+.004*(n++%7); return {at,y(x,z){ const a = floor(x/STEP)*STEP, b = floor(z/STEP)*STEP, u = (x-a)/STEP, v = (z-b)/STEP, B = at(a+STEP,b), C_ = at(a,b+STEP); if(u+v<=1){ const A = at(a,b); return A+(B-A)*u+(C_-A)*v; } const E_ = at(a+STEP,b+STEP); return E_+(C_-E_)*(1-u)+(B-E_)*(1-v); },turf(p,c){ const k = pos.length; drape(p,at,up(),null,0,pos,ix); for(let i=k;i<pos.length;i+=3) for(let j=0;j<3;j++) col.push(c[j]*(.86+.28*vnoise(pos[i]*.6,pos[i+2]*.6))); },hard(p,kind,more=.03){ drape(p,at,up()+more,P,kind,pos,ix); },
   // Level between two lines of points, from the pavement to a wall
   level(a,b,kind){ P.strip(a,b,kind,0,1); },
   done(g){ P.mesh(g); if(!ix.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); geo.setIndex(ix); geo.computeVertexNormals(); const m = new THREE.Mesh(geo,V.land); m.receiveShadow = true; g.add(m); }}; }
 // What was put down for a plot since the lists had these lengths, as [x,y,z,turn,width,height,depth]
-function piecesOf(l,got,was){ const o = []; for(const k in got){ const q = got[k][1], tree = k.endsWith("lotTrees"), auto = k.startsWith("auto_"); if(k.endsWith("roofs")||k.endsWith("hips")||k.endsWith("east")||k.endsWith("squares")) continue; for(let i=was[k]||0;i<q.length;i++) o.push(tree?[q[i][0],l.y,q[i][2],0,.36,1,.36]:auto?[q[i][0],l.y,q[i][2],q[i][3],.95,.7,1.9]:q[i]); } return o; }
+function piecesOf(l,got,was){ const o = []; for(const k in got){ const q = got[k][1], tree = k.endsWith("lotTrees"); if(k.endsWith("roofs")||k.endsWith("hips")||k.endsWith("east")||k.endsWith("squares")) continue; for(let i=was[k]||0;i<q.length;i++) o.push(tree?[q[i][0],l.y,q[i][2],0,.36,1,.36]:q[i]); } return o; }
 // Small things are made when the camera comes near for the first time, and hidden when it goes
 const NEAR_ = 130;
 function nearby(){ const c = camera.position, far = quality?NEAR_:NEAR_*.55; for(const n of V.near.values()){ const d = hypot(max(0,abs(c.x-n.x)-BLOCK/2),max(0,abs(c.z-n.z)-BLOCK/2),c.y); if(!n.g){ if(d>far) continue; n.g = new THREE.Group(); bake(n.g,n.got); n.got = null; n.to.add(n.g); dirty = true; return; } const v = d<far*(n.g.visible?1.12:1); if(v!==n.g.visible){ n.g.visible = v; dirty = true; } } }
 // Lists that take the pieces buildLot() puts down, and the meshes made of them
 function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
   F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += F.dark; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use();
-  F.autos = v => { if(F.C.era) return null; const k = kindOf(v*1e4), id = "auto_"+k; if(!got[id]){ const l = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; got[id] = [[() => fleetGeo(k).clone(),() => V.wheelMat ||= wheelMat(),0],l]; made[id] = o; } return {list:made[id],col:paintOf(v*1e4)}; }; return {F,got}; }
+F.drives = []; F.autos = v => F.C.era?null:{list:{put(x,y,z,r){ F.drives.push([x,y+F.y,z,r,v*1e4]); }},col:STONE}; return {F,got}; }
 // Egypt and the Wild West have pieces of their own in some of the lists: their towns put them there, and here they do it for an empty one
 const partsOf = era => { const f = {egypt:egyptProps,west:westProps}[era], tree = era&&eraC(era).tree, k = f?era:""; if(!f&&tree!=="palm") return LIST; V.parts ||= {}; if(V.parts[era]) return V.parts[era]; const L = {...LIST}; if(tree==="palm") L.lotTrees = [TREE.palm,() => treeMat];
   if(f){ const none = {children:[],add(){}}, w = {root:none,lofts:[],trees:[],wild:[],wildM:[],poles:{m:{}},C:{hubs:[]},streetTrees:{m:{},n:0,put(){},done(){}}}; f(w); const own = q => [() => q.m.geometry.clone(),() => q.m.material,q.s?1:0]; for(const n in w) if(w[n]?.m?.geometry&&n in LIST) L[n] = own(w[n]); w.lofts.forEach((q,i) => { L["loft"+i] = own(q); }); } return V.parts[era] = L; };

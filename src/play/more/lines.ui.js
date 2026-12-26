@@ -12,18 +12,12 @@ FURNISH.push((g,mine) => {
   if(L.length){ const I = new Inst(g,unitBox(),wallMat,L.length,true,false); for(const p of L) I.put(...p); I.done(); }
 });
 // ── The tram: three parts with joints between them. The last one goes where the middle one was
-function tramGeo(end){
-  const q = new Hull(), b = .47, G = lin("#141c22"), z0 = -1.02, z1 = end?1.0:1.02, S_ = end?[[z0,b,b-.02,.16,1.3],[.62,b,b-.02,.16,1.3],[.9,b-.03,b-.08,.18,1.26],[1.06,b-.1,b-.2,.22,1.02]]:[[z0,b,b-.02,.16,1.3],[z1,b,b-.02,.16,1.3]]; q.loft(S_,"#e8e6df",1); q.loft(S_.map(([z,x,,y]) => [z,x+.006,x+.006,y+.02,.5]),"#fff",0,true);
-  for(const s of [-1,1]){ q.quad([s*(b+.004),.58,z0+.06],[s*(b+.004),.58,end?.66:z1-.06],[s*(b-.006),1.08,end?.62:z1-.06],[s*(b-.006),1.08,z0+.06],G,2); for(let i=0;i<4;i++) q.quad([s*(b+.007),.58,z0+.34+i*.42],[s*(b+.007),.58,z0+.38+i*.42],[s*(b-.003),1.08,z0+.38+i*.42],[s*(b-.003),1.08,z0+.34+i*.42],lin("#d9d7cf"),1); q.box(s*(b-.002),.2,end?-.3:0,.024,.86,.56,"#27323a",2); q.box(s*(b+.004),.2,end?-.3:0,.02,.86,.02,"#c9c7bf"); q.box(s*(b-.03),.1,0,.05,.12,1.9,"#1b1d1f"); if(end) q.box(s*.3,.36,1.0,.12,.07,.06,"#f3f0e4",3); }
-  if(end){ q.quad([-.36,.62,1.068],[.36,.62,1.068],[.29,1.12,.99],[-.29,1.12,.99],G,2); q.box(0,1.12,.93,.5,.09,.05,"#c98b1e",3); q.box(0,.2,1.05,.6,.1,.05,"#1c1e20"); q.box(0,1.3,-.35,.62,.1,.9,"#c3c6c6"); } else { q.box(0,1.3,-.55,.62,.1,.6,"#c3c6c6"); q.box(0,1.3,.55,.62,.1,.6,"#c3c6c6"); }
-  for(const s of [-1,1]) if(!end) q.box(s*.0,.3,s*1.1,.78,.86,.16,"#1d2124"); return q.axle(-.42,.86,.15,.1).axle(.42,.86,.15,.1).done();
-}
-FLEET.tram0 = () => tramGeo(true); FLEET.tram1 = () => tramGeo(false);
+KIT.tram0 = n => tramSkin(true,n); KIT.tram1 = n => tramSkin(false,n);
 const TRAIL = new Map(); CLOSED.push(() => TRAIL.clear());
 MOVES_OF.tram = (c,o,y,lamps) => {
   const [x,z,dx,dz] = o, col = lin(S.lines.get(c.line)?.color||"#8a8f94"), G_ = 2.14; let T_ = TRAIL.get(c.id); if(!T_){ TRAIL.set(c.id,T_ = [[x-dx*3,z-dz*3,y],[x,z,y]]); if(TRAIL.size>200) for(const id of TRAIL.keys()) if(!S.cars.has(id)) TRAIL.delete(id); } const l = T_.at(-1), d = hypot(x-l[0],z-l[1]); if(d>6){ T_.length = 0; T_.push([x-dx*3,z-dz*3,y],[x,z,y]); } else if(d>.18){ T_.push([x,z,y]); if(T_.length>30) T_.shift(); }
   let left = G_, a = [x,z,y], b = null; for(let i=T_.length;i--;){ const q = T_[i], k = hypot(q[0]-a[0],q[1]-a[1]); if(k>=left){ b = [lerp(a[0],q[0],left/k),lerp(a[1],q[1],left/k),lerp(a[2],q[2],left/k)]; break; } left -= k; a = q; } if(!b) b = [x-dx*G_,z-dz*G_,y]; const r = atan2(dx,dz), rb = atan2(x-b[0],z-b[1]), F = [x+dx*G_,z+dz*G_];
-  V.cars.tram1.put(x,y,z,r,1,1,1,col); V.cars.tram0.put(F[0],y,F[1],r,1,1,1,col); V.cars.tram0.put(b[0],b[2],b[1],rb+PI,1,1,1,col); const h = TRAM_W+.24-1.42; V.bits.put(x-dx*.2,y+1.4,z-dz*.2,r,.5,.05,.3,lin("#2b3033"),.3,0); V.bits.put(x-dx*.2,y+1.42,z-dz*.2,r,.03,h,.03,lin("#2b3033"),.3,0); V.bits.put(x-dx*.2,y+1.42+h,z-dz*.2,r,.7,.03,.05,lin("#2b3033"),.3,0);
+  V.cars.tram1.put(x,y,z,r,1,1,1,col); V.cars.tram0.put(F[0],y,F[1],r,1,1,1,col); V.cars.tram0.put(b[0],b[2],b[1],rb+PI,1,1,1,col); const h = TRAM_W+.24-1.3; V.bits.put(x-dx*.2,y+1.28,z-dz*.2,r,.5,.05,.3,lin("#2b3033"),.3,0); V.bits.put(x-dx*.2,y+1.3,z-dz*.2,r,.03,h,.03,lin("#2b3033"),.3,0); V.bits.put(x-dx*.2,y+1.3+h,z-dz*.2,r,.7,.03,.05,lin("#2b3033"),.3,0);
 };
 // ── Choosing the road, drawing a line, the times
 
