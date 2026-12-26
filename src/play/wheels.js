@@ -16,10 +16,10 @@ function autoGeo({len = 1.74,w = .74,bon,ws,rf,rb,rw,sill = .15,hb = .4,belt = .
   const L = len/2, b = w/2, q = new Hull(), g = b-.035, t = b-.095, glass = "#344958";
   // Follow the belt line with a chamfered shoulder and a tucked-in sill.
   const shell = [
-    [-L,b-.088,ht-.075],[-L+.052,b-.029,ht-.018],
+    [-L,b-.088,ht-.075],[min(-L+.052,rw-.008),b-.029,ht-.018],
     [rw,b-.008,lerp(ht,belt,.65)],[(rw+ws)/2,b,belt],
     [ws,b-.008,belt],[bon,b-.018,hb+.016],
-    [L-.105,b-.043,hb-.022],[L,b-.103,hb-.076]
+    [(bon+L-.105)/2,b-.022,hb+.004],[L-.105,b-.043,hb-.022],[L-.04,b-.063,hb-.044],[L,b-.103,hb-.076]
   ].map(([z,x,h]) => [
     [-x+.032,sill,z],[x-.032,sill,z],[x,sill+.045,z],[x,h-.052,z],
     [x-.043,h,z],[-x+.043,h,z],[-x,h-.052,z],[-x,sill+.045,z]
@@ -30,8 +30,26 @@ function autoGeo({len = 1.74,w = .74,bon,ws,rf,rb,rw,sill = .15,hb = .4,belt = .
     for(let j=0;j<8;j++){ const k=(j+1)%8; q.quad(a[j],a[k],b[k],b[j],paint,0); }
   }
   for(const end of [shell[0],shell.at(-1)]) for(let i=1;i<7;i++) q.tri(end[0],end[i],end[i+1],paint,0);
-  q.loft([[rw-.01,g,g,belt-.06,belt-.05],[rb,g-.004,t,belt-.06,roof],[rf,g-.004,t,belt-.06,roof],[ws+.01,g,g,belt-.06,belt-.05]],glass,2);
-  q.loft([[rb-.03,t-.03,t-.05,roof-.01,roof+.004],[rb+.03,t+.004,t-.03,roof-.02,roof+.022],[rf-.03,t+.004,t-.03,roof-.02,roof+.022],[rf+.03,t-.03,t-.05,roof-.01,roof+.004]],"#fff");
+  // Taper the glass towards a crowned roof. Vans keep a level cargo section.
+  const rise = roof>.85?.009:tail?.024:.039;
+  q.loft([[rw-.01,g,g,belt-.06,belt-.05],
+    [lerp(rw,rb,.74),g,t+.018,belt-.06,lerp(belt-.05,roof,.8)],
+    [rb,g-.004,t,belt-.06,roof],[rf,g-.004,t,belt-.06,roof],
+    [lerp(rf,ws,.29),g,t+.018,belt-.06,lerp(roof,belt-.05,.24)],
+    [ws+.01,g,g,belt-.06,belt-.05]],glass,2);
+  q.loft([[rb-.036,t-.01,t-.045,roof-.021,roof-.007],
+    [rb+.034,t+.009,t-.021,roof-.016,roof+.018],
+    [lerp(rb,rf,.54),t+.01,t-.018,roof-.01,roof+.014+rise],
+    [rf-.033,t+.01,t-.018,roof-.012,roof+.017],
+    [rf+.048,t-.014,t-.046,roof-.026,roof-.013]],"#fff");
+  // Raised wheel lips meet the body outside the dark tyre recess.
+  for(const s of [-1,1]) for(const z of [L-.36,-L+.36]){
+    const arch = (i,r,x) => [s*(b+x),wheel+r*sin(i*PI/10),z+r*cos(i*PI/10)];
+    for(let i=0;i<10;i++){
+      const a = j => arch(j,wheel*1.13,.014), c = j => arch(j,wheel*1.28,-.022);
+      q.quad(a(i),a(i+1),c(i+1),c(i),tail&&sill>.18?lin("#303335"):paint,tail&&sill>.18?1:0);
+    }
+  }
   // Pillars, doors, sills, mirrors
   const P = (z0,z1,d) => { for(const s of [-1,1]) q.quad([s*(g+.006),belt-.03,z0-d],[s*(g+.006),belt-.03,z0+d],[s*(t+.007),roof-.005,z1+d],[s*(t+.007),roof-.005,z1-d],lin("#fff"),0); }; P(ws+.005,rf+.012,.022); P(lerp(rf,rb,.52),lerp(rf,rb,.52),.016); P(tail?rb-.02:rw+.03,rb+.005,tail?.03:.045);
   const trim = "#202930";
@@ -55,7 +73,7 @@ function autoGeo({len = 1.74,w = .74,bon,ws,rf,rb,rw,sill = .15,hb = .4,belt = .
   return q.axle(L-.36,w,wheel).axle(-L+.36,w,wheel).done();
 }
 const AUTOS = {   // saloon, hatchback, estate, off-roader, small van
-  saloon:{bon:.42,ws:.34,rf:.08,rb:-.32,rw:-.58}, hatch:{len:1.58,bon:.46,ws:.38,rf:.12,rb:-.5,rw:-.7,ht:.47,roof:.68,tail:1}, estate:{len:1.8,bon:.42,ws:.34,rf:.08,rb:-.7,rw:-.83,ht:.46,tail:1}, rover:{len:1.74,w:.78,bon:.42,ws:.36,rf:.14,rb:-.68,rw:-.8,sill:.2,hb:.48,belt:.55,ht:.54,roof:.77,tail:1,wheel:.155}, van:{len:1.86,w:.8,bon:.66,ws:.62,rf:.34,rb:-.84,rw:-.89,hb:.47,belt:.56,ht:.6,roof:.91,tail:1,wheel:.145}};
+  saloon:{bon:.43,ws:.37,rf:.043,rb:-.24,rw:-.64,roof:.601}, hatch:{len:1.58,bon:.46,ws:.38,rf:.066,rb:-.39,rw:-.72,ht:.47,roof:.68,tail:1}, estate:{len:1.8,bon:.42,ws:.34,rf:.08,rb:-.7,rw:-.83,ht:.46,tail:1}, rover:{len:1.74,w:.78,bon:.42,ws:.36,rf:.192,rb:-.68,rw:-.8,sill:.2,hb:.48,belt:.55,ht:.54,roof:.77,tail:1,wheel:.155}, van:{len:1.86,w:.8,bon:.66,ws:.62,rf:.34,rb:-.84,rw:-.89,hb:.47,belt:.56,ht:.6,roof:.91,tail:1,wheel:.145}};
 const cabin = (q,z,len,w,h,y = .2,col = "#fff",k = 0) => { const b = w/2, L = len/2; q.loft([[z-L,b,b,y,h],[z+L*.5,b,b-.01,y,h],[z+L*.86,b,b-.03,y,h-.02],[z+L,b-.02,b-.05,y+.03,lerp(y,h,.5)]],col,k); q.quad([-b+.06,lerp(y,h,.52),z+L+.004],[b-.06,lerp(y,h,.52),z+L+.004],[b-.09,h-.07,z+L*.87+.012],[-b+.09,h-.07,z+L*.87+.012],lin("#141c22"),2); for(const s of [-1,1]){ q.quad([s*(b+.004),lerp(y,h,.52),z-L*.35],[s*(b+.004),lerp(y,h,.52),z+L*.62],[s*(b-.008),h-.09,z+L*.5],[s*(b+.002),h-.09,z-L*.35],lin("#141c22"),2); q.box(s*(b+.05),lerp(y,h,.6),z+L*.8,.05,.16,.05,"#1b1d1f"); q.box(s*(b-.12),y+.09,z+L-.005,.13,.06,.05,"#f3f0e4",3); } q.box(0,y-.05,z+L-.02,w-.04,.1,.08,"#1c1e20"); q.box(0,y+.09,z+L-.005,w-.5,.06,.04,"#15171a"); };
 const rear = (q,z,w,y) => { for(const s of [-1,1]) q.box(s*(w/2-.1),y,z,.12,.07,.03,"#7a120d",3); q.box(0,y-.03,z+.01,w-.1,.05,.05,"#1c1e20"); };
 function lorryGeo(kind){
