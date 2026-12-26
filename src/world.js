@@ -14,7 +14,25 @@ const hwAt = (h,s) => { arcOf(h); if(h.closed) s = ((s%h.len)+h.len)%h.len; s = 
 // A car, its wheels, and a street lamp of height lh with an arm
 const wheels = () => [-1,1].flatMap(x => [-.52,.52].map(z => paint(new THREE.CylinderGeometry(.16,.16,.1,8).rotateZ(PI/2).translate(x*.37,.16,z),"#101214")));
 const carGeo = neon => mergeGeometries([paint(new THREE.BoxGeometry(.78,.26,1.72).translate(0,.3,0),"#ffffff"),paint(new THREE.CylinderGeometry(.42,.6,.28,4).rotateY(PI/4).scale(.86,1,1.18).translate(0,.57,-.08),"#1a222a"),paint(new THREE.BoxGeometry(.52,.03,.62).translate(0,.72,-.08),"#ffffff"),paint(new THREE.BoxGeometry(.6,.07,.02).translate(0,.34,.87),"#e9eef0"),paint(new THREE.BoxGeometry(.6,.07,.02).translate(0,.34,-.87),"#a01818"),...(neon?[]:wheels())]);
-const lampGeo = (lh,arm) => mergeGeometries([paint(new THREE.CylinderGeometry(.035,.055,lh,5).translate(0,lh/2,0),"#59636b"),paint(new THREE.BoxGeometry(.05,.05,arm).translate(0,lh,arm/2),"#59636b"),paint(new THREE.BoxGeometry(.16,.05,.3).translate(0,lh,arm),"#d9dedc")]);
+// Keep the lens at the light sprite anchor (0,lh,arm).
+function lampGeo(lh,arm){
+  const steel="#59656b", dark="#374550", parts=[];
+  const tube=(y,z,Y,Z,r,R,c=steel)=>{
+    const m=new THREE.CylinderGeometry(R,r,hypot(Y-y,Z-z),8);
+    parts.push(paint(m.rotateX(atan2(Z-z,Y-y)).translate(0,(y+Y)/2,(z+Z)/2),c));
+  };
+  tube(0,0,.11,0,.095,.084,dark);
+  tube(.1,0,.37,0,.071,.057);
+  tube(.35,0,.39,0,.064,.064,dark);
+  tube(.38,0,lh-.26,0,.051,.031);
+  tube(lh-.27,0,lh-.12,arm*.1,.032,.03);
+  tube(lh-.13,arm*.09,lh-.025,arm*.38,.03,.026);
+  tube(lh-.027,arm*.37,lh+.032,arm,.026,.022);
+  const head=(y,x,z,h,c)=>parts.push(paint(new THREE.CylinderGeometry(.5,.46,h,8).scale(x,1,z).translate(0,y,arm),c));
+  head(lh+.027,.185,.34,.055,dark);
+  head(lh-.009,.146,.286,.023,"#fff1cd");
+  return mergeGeometries(parts);
+}
 // The group of meshes of a finished landmark. What shines at night is noted in m: see applyLight() in sky.js
 function raise(k,m){
   const g = new THREE.Group(), inst = (l,geo,mt) => { if(!l.length) return; const q = new Inst(g,geo,mt,l.length,true); l.forEach(b => q.put(...b)); q.done(); }; inst(k.box,unitBox(),wallMat); inst(k.cyl,unitCyl(),cylMat); const tiles = (l,geo) => { if(!l.length) return; const q = new Inst(g,geo,roofMat,l.length); l.forEach(b => q.put(...b)); q.done(); }; tiles(k.east,unitEast()); tiles(k.hip,unitPagoda()); tiles(k.pitch,unitGable()); (k.loft||[]).forEach(([i,...b]) => { const q = new Inst(g,LOFT[i](),cylMat,1,true); q.put(...b); q.done(); });
