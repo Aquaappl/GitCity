@@ -22,7 +22,7 @@ function markGroup(name){ catalogueAll(); const m = markOf.get(name), C = CITY[m
 const sizeOf_ = {}; const markSize = name => { if(sizeOf_[name]) return sizeOf_[name]; const o = markGroup(name), b = new THREE.Box3().setFromObject(o.g), w = clamp(ceil(2*max(-b.min.x,b.max.x)),6,96), d = clamp(ceil(2*max(-b.min.z,b.max.z)),6,56); drop_(o); return sizeOf_[name] = [w,d,b.max.y]; };
 const drop_ = o => { o.g.traverse(q => { if(q.isInstancedMesh) q.dispose(); q.geometry?.dispose(); if(q.isSprite) q.material.dispose(); }); o.mat?.dispose(); o.fire?.dispose(); o.g.removeFromParent(); };
 // One building of an order at the origin, looking along +z
-function modelOf(q){ if(q.thing) return thingModel(q); if(q.size==="M") return markGroup(q.k); const g = new THREE.Group(), s = shelves(); drawPlot({id:q.look,look:q.look,use:q.use,x:0,z:0,y:.02,rot:0,w:q.w,d:q.d,size:q.size,e:0,b:{k:q.k,era:q.era,v:q.v,done:-1}},s.F); bake(g,s.got); return {g}; }
+function modelOf(q){ if(q.thing) return thingModel(q); if(q.size==="M") return markGroup(q.k); const g = new THREE.Group(), s = shelves(); drawPlot({id:q.look,look:q.look,use:q.use,x:0,z:0,y:.02,rot:0,w:q.w,d:q.d,size:q.size,e:0,b:{k:q.k,era:q.era,v:q.v,done:-1}},s.F); bake(g,s.got); for(const [x,y,z,r,id] of s.F.drives){ const m = new Inst(g,fleetGeo(kindOf(id)).clone(),V.wheelMat ||= wheelMat(),1); m.put(x,y,z,r,1,1,1,paintOf(id)); m.done(); } return {g}; }
 
 // ── Small pictures, made when they come into sight
 const shots = new Map(); let studio = null, todo = [];
