@@ -42,6 +42,7 @@ The README explains the rules and lists every file. This is how the parts hand o
 - `rail.js` has the rules of the railway, `trains.js` what is seen of it. Track is a kind of road with nodes of its own: `railNode()` and road nodes never mix. A station is a stop of `S.stops`, so riders use the rules of buses. A train keeps platforms and points for itself in `hold`; run the railway tests after any change there.
 - `scenes.js` builds the towns of the tasks by orders, from fixed seeds. A change of the rules changes them too: play each task again after touching money, traffic or supply. `tasks.js` is their page.
 - `labels` holds the tool for plans, the names on the map and the light and weather chosen by the player (`S.opts`, looks only).
+- A car close by is put together out of parts (`car.js`): plates with a gap between them, lamps with a housing and a clear cover, panes in frames with seats behind. The measures in `AUTO_` come from side views of real cars: glass begins at about 70 % of the height, corners go round over 40 to 50 cm.
 - A new kind of car is a line in `AUTO_` (`body.js`) with its share in `AUTOS` (`wheels.js`). Every line of the railway keeps one kind of train and its colour (`trainKind`); cars on the road are of all kinds and colours.
 - `tools/look/shoot.py` takes pictures of the same places in the same towns (`places.js`), and measures what they cost.
 - A new piece of furniture is one line in `THINGS` (`things.js`), its shape in `PROP` (`green.js`) and its name `t_…` in `text.js`.
