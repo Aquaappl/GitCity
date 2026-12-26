@@ -6,9 +6,20 @@ HOLES.push((x0,z0,n) => { const w_ = n*STEP, L = mouths().filter(m => { const o 
 // The mouth of a tunnel: a wall of concrete with an opening, walls that hold the cutting, a few metres of the inside
 FURNISH.push((g,mine) => {
   const L = [], conc = lin("#a9a498"), cap = lin("#bcb7aa"), dark_ = lin("#4c4a46"), black = lin("#08090a"), turf = lin("#6d8049"); for(const m of mouths()){ const {e,s,d} = m, o = on(e,s); if(!mine(o[0],o[1])) continue; const rail = isRail(e), w = rail?1.75:e.hw+ROADS[e.k].side+.12, tall = rail?2.35:2.15, r = atan2(o[2]*d,o[3]*d), at = (t,v) => { const q = on(e,clamp(s+d*t,0,e.len)), ex = s+d*t-clamp(s+d*t,0,e.len); return [q[0]+q[2]*ex-q[3]*v*d,q[1]+q[3]*ex+q[2]*v*d,q[4],atan2(q[2]*d,q[3]*d)]; }, put = (t,v,y0,W,H,D_,c) => { const p = at(t,v); if(H>.02) L.push([p[0],p[2]+y0,p[1],p[3],W,H,D_,c,.3,0,0]); }, top = t => { const p = at(t,0), q = max(height(p[0],p[1]),...[-1,1].map(k => { const a = at(t,k*(w+.8)); return height(a[0],a[1]); })); return q-p[2]; };
-    const H0 = max(COVER,top(.4))+.35; for(const q of [-1,1]) put(.25,q*(w+1.75),-.5,3.5,H0+.5,.7,conc); put(.25,0,tall,w*2+.05,H0-tall,.7,conc); put(.12,0,H0,w*2+7.4,.22,1,cap); { const h = max(tall+.4,top(1.9)+.04); put(1.9,0,tall,w*2+1.6,h-tall-.12,3,conc); put(1.9,0,h-.12,w*2+1.9,.12,3.1,turf); }
+    const H0 = max(COVER,top(.4))+.18; for(const q of [-1,1]) put(.25,q*(w+1.75),-.5,3.5,H0+.5,.7,conc); put(.25,0,tall,w*2+.05,H0-tall,.7,conc); put(.12,0,H0,w*2+7.4,.22,1,cap); { const h = max(tall+.4,top(1.9)+.04); put(1.9,0,tall,w*2+1.6,h-tall-.12,3,conc); put(1.9,0,h-.12,w*2+1.9,.12,3.1,turf); }
+    // Recessed lining with a projecting reveal, reflectors and a coping.
+    const band = lin("#405057"), stone = lin("#d3cec1"), amber = lin("#e0a84b");
+    put(-.16,0,tall,2*w+.84,.19,.34,band);
+    put(-.19,0,tall+.19,2*w+.96,.095,.38,stone);
+    for(const q of [-1,1]){
+      put(-.16,q*(w+.19),-.2,.38,tall+.2,.34,band);
+      put(-.19,q*(w+.44),-.18,.12,tall+.38,.38,stone);
+      for(let j=0;j<4;j++) put(-.345,q*(w+.19),.29+j*.23,.19,.115,.036,amber);
+      for(let j=0;j<4;j++) put(-.114,q*(w+.8+j*.72),0,.018,H0,.04,dark_);
+      for(let j=0;j<4;j++) put(1+j*2.35,q*(w-.055),tall-.28,.09,.055,.78,lin("#ffeacc"));
+    }
     // walls beside the cutting, lower towards its end
-    for(const q of [-1,1]){ const H = []; for(let i=0;i<22;i++){ const t = -.2-i*.34, p = at(t,0), a = at(t,q*(w+1.8)); H.push(clamp(height(a[0],a[1])-p[2]+.2,.22,H0)*smooth(23,3,i)+.12); } for(let i=1;i<H.length;i++) H[i] = min(H[i],H[i-1]); for(let i=0;i<H.length;i++){ const t = -.2-i*.34, h = (H[max(0,i-1)]+2*H[i]+H[min(H.length-1,i+1)])/4; put(t,q*(w+.5),-.5,.42,h+.4,.36,conc); if(i%4===2){ const yOf = k => H[clamp(k,0,H.length-1)]+at(-.2-k*.34,0)[2], u = yOf(i-2), v = yOf(i+2), p = at(t,q*(w+.5)); L.push([p[0],(u+v)/2-.04,p[1],p[3],.56,.12,1.42,cap,.3,0,(u-v)/1.36]); } } }
+    for(const q of [-1,1]){ const H = []; for(let i=0;i<22;i++){ const t = -.2-i*.34, p = at(t,0), a = at(t,q*(w+1.8)); H.push(clamp(height(a[0],a[1])-p[2]+.2,.22,H0)*smooth(23,3,i)+.12); } for(let i=1;i<H.length;i++) H[i] = min(H[i],H[i-1]); for(let i=0;i<H.length;i++){ const t = -.2-i*.34, h = (H[max(0,i-1)]+2*H[i]+H[min(H.length-1,i+1)])/4; put(t,q*(w+.5),-.5,.46,h+.4,.42,conc); if(i%4===2){ const yOf = k => H[clamp(k,0,H.length-1)]+at(-.2-k*.34,0)[2], u = yOf(i-2), v = yOf(i+2), p = at(t,q*(w+.5)); L.push([p[0],(u+v)/2-.04,p[1],p[3],.56,.12,1.45,cap,.3,0,(u-v)/1.36]); } } }
     // the inside, as far as the ground covers it
     const lid = (t,v) => { const p = at(t,v); return height(p[0],p[1])-p[2]-.12; }; for(let i=0;i<MOUTH.deep;i++){ const t = .9+i, a = lid(t,-(w+.24)), b = lid(t,w+.24); for(const [q,h] of [[-1,a],[1,b]]) if(h>.2) put(t,q*(w+.12),-.3,.24,min(tall,h)+.3,1.04,dark_); if(min(a,b,lid(t,0))>tall+.2) put(t,0,tall-.02,w*2+.4,.2,1.04,dark_); } if(min(lid(MOUTH.deep+.6,-w),lid(MOUTH.deep+.6,w))>tall+.2) put(MOUTH.deep+.6,0,-.2,w*2+.5,tall+.4,.2,black); }
   if(!L.length) return; const I = new Inst(g,unitBox(),wallMat,L.length,true,true); for(const p of L) I.put(...p); I.done(); I.m.computeBoundingSphere(); });

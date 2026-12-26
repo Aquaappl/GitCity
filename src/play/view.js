@@ -17,15 +17,31 @@ class Paving{
   mesh(parent,shadow){ if(!this.ix.length) return null; const g = new THREE.BufferGeometry(), A = (n,a,s) => g.setAttribute(n,new THREE.Float32BufferAttribute(a,s)); A("position",this.p,3); A("normal",this.n,3); A("aU",this.u,2); A("aK",this.k,4); A("aAt",new Float32Array(this.p.length/3),1); g.setIndex(this.ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g,roadMat); m.receiveShadow = true; m.castShadow = !!shadow; parent.add(m); return m; }
 }
 
+// The river follows the original bed, not the lowered surface of a road cutting.
+// Update the mask alongside each rebuilt terrain block, including after a land edit.
+function playWater(C){
+  const mask = V.waterBed = new THREE.DataTexture(new Uint8Array(N1*N1),N1,N1,THREE.RedFormat);
+  mask.minFilter = mask.magFilter = THREE.LinearFilter;
+  const mat = V.waterSurface = waterMat(C), compile = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => "play-water-bed";
+  mat.onBeforeCompile = shader => {
+    compile(shader);
+    shader.uniforms.bed = {value:mask};
+    shader.fragmentShader = "uniform sampler2D bed;\n"+shader.fragmentShader.replace("#include <color_fragment>", `
+      if(max(abs(vW.x),abs(vW.z)) < ${SIZE}.0 && texture2D(bed,(vW.xz+${HALF+.5*STEP}.0)/${N1*STEP}.0).r > .55) discard;
+      #include <color_fragment>`);
+  };
+  return mat;
+}
 function openView(){
   const C = enlarge({...CITY.plains(),clim:S.climate||MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
   V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map(),yards:new Map(),lit:new Map(),near:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
-  V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
+  V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),playWater(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
   for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeYards(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); V.lamps_.m.material.dispose(); V.waterBed.dispose(); V.waterSurface.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
@@ -40,6 +56,12 @@ function makeGround(i,j){
   const n = BLOCK/STEP, m = n+1, x0 = i*BLOCK-SIZE, z0 = j*BLOCK-SIZE, P = new Float32Array(m*m*3), C = new Float32Array(m*m*3), N = new Float32Array(m*m*3), H = new Float32Array((m+2)*(m+2));
   for(let b=-1;b<=m;b++) for(let a=-1;a<=m;a++) H[(b+1)*(m+2)+a+1] = floorAt(x0+a*STEP,z0+b*STEP);
   for(let b=0;b<m;b++) for(let a=0;a<m;a++){ const k = (b*m+a)*3, q = (b+1)*(m+2)+a+1, x = x0+a*STEP, z = z0+b*STEP, y = H[q], nx = H[q-1]-H[q+1], nz = H[q-m-2]-H[q+m+2], l = hypot(nx,STEP*2,nz); P[k] = x; P[k+1] = y; P[k+2] = z; N[k] = nx/l; N[k+1] = STEP*2/l; N[k+2] = nz/l; tint(x,z,y,C,k); }
+  const bed = V.waterBed;
+  for(let b=0;b<m;b++) for(let a=0;a<m;a++){
+    const u=(x0+HALF)/STEP+a, v=(z0+HALF)/STEP+b;
+    bed.image.data[v*N1+u] = clamp(rint(128+64*(grid(u,v)-WATER)),0,255);
+  }
+  bed.needsUpdate = true;
   const cut_ = HOLES.length?HOLES.reduce((q,f) => q||f(x0,z0,n),null):null, old = V.ground.get(i*99+j), ix = cut_?gridIndex(n,cut_):old&&!old.holes?old.geometry.index:gridIndex(n); if(old){ old.geometry.dispose(); V.root.remove(old); } const g = landMesh(P,C,ix); g.geometry.setAttribute("normal",new THREE.BufferAttribute(N,3)); g.holes = !!cut_; V.ground.set(i*99+j,g);
 }
 // Where the ground has to be open: (x0,z0,cells) => (x,z) => true for a place that is left out, or null for a block without any
