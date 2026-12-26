@@ -2,6 +2,7 @@
 // One block a language with the keys of WORDS in text.js, where English and Japanese stand. tools/check compares keys and {places}
 const MORE = {
   "zh-Hans": {
+    pageLeft:"上一组工具", pageRight:"下一组工具",
     title:"建造城镇", when:"{y} {m}", back:"返回我的城镇", road:"道路", doze:"拆除", view:"查看", k_path:"步行道", k_lane:"小巷", k_street:"街道", k_oneway:"单行道", k_avenue:"大道", straight:"直线", curved:"曲线", level:"高度",
     ground_:"地面", high:"抬高 {m} 米", tipStart:"选择道路起点", tipBend:"选择弯曲方向", tipEnd:"选择道路终点", tipDoze:"选择要拆除的对象", build:"建造", cancel:"取消", undo:"撤销", m:"{n} 米", grade:"坡度 {n}%", joins:"{n} 个路口", e_short:"太短",
     e_edge:"超出建设用地", e_bend:"弯道太急", e_water:"不能在水中结束，请把终点放到对岸", e_steep:"太陡（{g}%），请从更远处开始", e_deep:"低于地面太多", e_close:"离路口太近", e_clear:"两条道路之间高度不足，请抬高到 {h} 米", e_angle:"与另一条道路的夹角太小", e_beside:"离另一条道路太近",
@@ -79,6 +80,7 @@ const MORE = {
     speed:"速度 {n}", home:"全镇视图", freeMode:"自由建造", realSpeed:"对这台设备来说城镇太大：实际速度 {n}", keys_:"快捷键", keysText:"方向键与 Enter：不用鼠标建造。W A S D：移动视角，Q E：旋转视角。R：旋转建筑。空格：暂停，1 2 3：速度。Ctrl+Z：撤销，Esc：返回。"
   },
   "zh-Hant": {
+    pageLeft:"上一組工具", pageRight:"下一組工具",
     title:"建造城鎮", when:"{y} {m}", back:"返回我的城鎮", road:"道路", doze:"拆除", view:"檢視", k_path:"步行道", k_lane:"小巷", k_street:"街道", k_oneway:"單行道", k_avenue:"大道", straight:"直線", curved:"曲線", level:"高度",
     ground_:"地面", high:"抬高 {m} 米", tipStart:"選擇道路起點", tipBend:"選擇彎曲方向", tipEnd:"選擇道路終點", tipDoze:"選擇要拆除的物件", build:"建造", cancel:"取消", undo:"撤銷", m:"{n} 米", grade:"坡度 {n}%", joins:"{n} 個路口", e_short:"太短",
     e_edge:"超出建設用地", e_bend:"彎道太急", e_water:"不能在水中結束，請把終點放到對岸", e_steep:"太陡（{g}%），請從更遠處開始", e_deep:"低於地面太多", e_close:"離路口太近", e_clear:"兩條道路之間高度不足，請抬高到 {h} 米", e_angle:"與另一條道路的夾角太小", e_beside:"離另一條道路太近",
@@ -156,6 +158,7 @@ const MORE = {
     speed:"速度 {n}", home:"全鎮檢視", freeMode:"自由建造", realSpeed:"對這臺裝置來說城鎮太大：實際速度 {n}", keys_:"快捷鍵", keysText:"方向鍵與 Enter：不用滑鼠建造。W A S D：移動視角，Q E：旋轉視角。R：旋轉建築。空格：暫停，1 2 3：速度。Ctrl+Z：撤銷，Esc：返回。"
   },
   ko: {
+    pageLeft:"이전 도구", pageRight:"다음 도구",
     title:"도시 만들기", when:"{y}년 {m}", back:"내 도시로 돌아가기", road:"도로", doze:"철거", view:"보기", k_path:"보행로", k_lane:"골목길", k_street:"일반 도로", k_oneway:"일방통행로", k_avenue:"대로", straight:"직선", curved:"곡선",
     level:"높이", ground_:"지면", high:"{m}m 높임", tipStart:"도로의 시작점을 고르세요", tipBend:"휘어질 방향을 고르세요", tipEnd:"도로의 끝점을 고르세요", tipDoze:"철거할 것을 고르세요", build:"건설", cancel:"취소", undo:"되돌리기", m:"{n}m",
     grade:"경사 {n}%", joins:"교차로 {n}개", e_short:"너무 짧습니다", e_edge:"건설 가능한 땅 밖입니다", e_bend:"굽이가 너무 급합니다", e_water:"물속에서 끝날 수 없습니다. 끝점을 건너편에 두세요", e_steep:"너무 가파릅니다({g}%). 더 먼 곳에서 시작하세요",
@@ -248,6 +251,7 @@ const MORE = {
     keysText:"방향키와 Enter: 마우스 없이 건설. W A S D: 시점 이동, Q E: 시점 회전. R: 건물 돌리기. 스페이스: 일시 정지, 1 2 3: 속도. Ctrl+Z: 되돌리기, Esc: 뒤로."
   },
   es: {
+    pageLeft:"Herramientas anteriores", pageRight:"Más herramientas",
     title:"Construir una ciudad", when:"{m}, año {y}", back:"Volver a mi ciudad", road:"Vías", doze:"Quitar", view:"Mirar", k_path:"Senda", k_lane:"Callejón", k_street:"Calle",
     k_oneway:"Calle de sentido único", k_avenue:"Avenida", straight:"Recta", curved:"Curva", level:"Altura", ground_:"Suelo", high:"Elevada {m} m", tipStart:"Elige dónde empieza la vía",
     tipBend:"Elige hacia dónde se curva", tipEnd:"Elige dónde termina", tipDoze:"Elige qué quitar", build:"Construir", cancel:"Cancelar", undo:"Deshacer", m:"{n} m", grade:"pendiente {n}%",
@@ -398,6 +402,7 @@ const MORE = {
     keysText:"Flechas y Intro: construir sin ratón. W A S D: mover la vista, Q E: girarla. R: girar el edificio. Espacio: pausa, 1 2 3: velocidad. Ctrl+Z: deshacer, Esc: atrás."
   },
   fr: {
+    pageLeft:"Outils précédents", pageRight:"Outils suivants",
     title:"Bâtir une ville", when:"{m}, an {y}", back:"Retour à ma ville", road:"Voies", doze:"Supprimer", view:"Regarder", k_path:"Sentier", k_lane:"Ruelle", k_street:"Rue",
     k_oneway:"Rue à sens unique", k_avenue:"Avenue", straight:"Droite", curved:"Courbe", level:"Hauteur", ground_:"Sol", high:"Surélevée de {m} m", tipStart:"Choisissez où commence la voie",
     tipBend:"Choisissez de quel côté elle tourne", tipEnd:"Choisissez où elle finit", tipDoze:"Choisissez ce qu’il faut supprimer", build:"Construire", cancel:"Annuler", undo:"Défaire", m:"{n} m",
@@ -554,6 +559,7 @@ const MORE = {
     keysText:"Flèches et Entrée : bâtir sans souris. W A S D : déplacer la vue, Q E : la tourner. R : tourner le bâtiment. Espace : pause, 1 2 3 : vitesse. Ctrl+Z : défaire, Échap : retour."
   },
   de: {
+    pageLeft:"Vorherige Werkzeuge", pageRight:"Weitere Werkzeuge",
     title:"Eine Stadt bauen", when:"{m}, Jahr {y}", back:"Zurück zu meiner Stadt", road:"Straßen", doze:"Abreißen", view:"Ansehen", k_path:"Fußweg", k_lane:"Gasse", k_street:"Straße",
     k_oneway:"Einbahnstraße", k_avenue:"Allee", straight:"Gerade", curved:"Kurve", level:"Höhe", ground_:"Boden", high:"{m} m erhöht", tipStart:"Wähle, wo die Straße beginnt",
     tipBend:"Wähle, wohin sie sich krümmt", tipEnd:"Wähle, wo sie endet", tipDoze:"Wähle, was weg soll", build:"Bauen", cancel:"Abbrechen", undo:"Rückgängig", m:"{n} m", grade:"Steigung {n} %",
@@ -709,6 +715,7 @@ const MORE = {
     keysText:"Pfeile und Eingabe: ohne Maus bauen. W A S D: Blick bewegen, Q E: Blick drehen. R: Gebäude drehen. Leertaste: Pause, 1 2 3: Tempo. Strg+Z: rückgängig, Esc: zurück."
   },
   pt: {
+    pageLeft:"Ferramentas anteriores", pageRight:"Mais ferramentas",
     title:"Construir uma cidade", when:"{m}, ano {y}", back:"Voltar à minha cidade", road:"Vias", doze:"Remover", view:"Ver", k_path:"Caminho", k_lane:"Viela", k_street:"Rua",
     k_oneway:"Rua de mão única", k_avenue:"Avenida", straight:"Reta", curved:"Curva", level:"Altura", ground_:"Chão", high:"Elevada {m} m", tipStart:"Escolha onde a via começa",
     tipBend:"Escolha para que lado ela curva", tipEnd:"Escolha onde ela termina", tipDoze:"Escolha o que remover", build:"Construir", cancel:"Cancelar", undo:"Desfazer", m:"{n} m",
