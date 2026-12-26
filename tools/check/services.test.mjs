@@ -1,0 +1,37 @@
+// Public services: money, extensions beside a station, and stations with a district of their own
+import test from "node:test"; import assert from "node:assert/strict"; import {rules} from "./play.mjs"; const G = await rules(), run = n => G(`for(let i=0;i<${n};i++) tick()`), DAY = G("DAY"), J = c => JSON.parse(G(`JSON.stringify(${c})`));
+G(`globalThis.base = (o={}) => { newTown({map:"river",seed:1,...o}); S.money = 9e8; S.grace = 1e9; S.opts.calm = true; const [x,z] = S.start, R = (a,b,c,d,k="street") => { const r = buildRoad({a:snap(x+a,z+b,3),b:snap(x+c,z+d,3),c:null,k}); if(!r.ok) throw Error(r.err); }; R(0,0,130,0); R(20,0,20,-60); R(45,0,45,-60); R(20,-60,45,-60); R(20,-30,45,-30);
+  const side = (f,use) => zone([...S.edges.values()].filter(e => !e.lock&&f(on(e,e.len/2)[0]-x,on(e,e.len/2)[1]-z)).flatMap(e => [1,-1].map(q => ({e:e.id,q,s0:0,s1:e.len}))),use); side((a,b) => b<-8&&a<40,"flats"); side((a,b) => b<-8&&a>=40,"shops"); }`);
+G(`globalThis.put = (k,q=1) => { for(let s=60;s<125;s+=2){ const [x,z] = S.start, p = snap(x+s,z,3); if(!p.e) continue; const r = placeLot({use:"civic",k,v:2,look:1,size:"L",w:13,d:9.2,on:{e:p.e,q,s:nearest(edge(p.e),x+s,z).s}}); if(r.ok&&lot(r.id).e){ lot(r.id).b.done = S.tick-1; hourly(); return r.id; } } throw Error("no room for "+k); }`);
+const ready = () => G("for(const l of S.lots.values()) if(l.of) l.b.done = S.tick-1; hourly()");
+test("an extension stands beside its station, gives what it says, costs its keep, and goes with it", () => {
+  G("base()"); const id = G("put('hospital')"), a = J(`[capOf(lot(${id}),"vans"),capOf(lot(${id}),"beds"),monthly().civic,S.money]`); assert.deepEqual(a.slice(0, 2), [4, 4000]); const r = J(`order(() => addAnnex(${id},"Ambulance garage"))`); assert.ok(r.ok, r.err); assert.equal(r.cost, 3400); assert.equal(G(`capOf(lot(${id}),"vans")`), 4, "not while it is being built"); assert.equal(G("S.money"), a[3] - 340000);
+  assert.ok(J(`order(() => addAnnex(${id},"Ward block"))`).ok); ready(); assert.deepEqual(J(`[capOf(lot(${id}),"vans"),capOf(lot(${id}),"beds")]`), [7, 6500]); assert.ok(G("monthly().civic") < a[2] - (3400 + 9800) * 4.4); assert.equal(G(`annexes(${id}).some(q => q.b.bad.road||q.b.n)`), false);
+  const o = J(`annexes(${id}).map(q => [hypot(q.x-lot(${id}).x,q.z-lot(${id}).z),[...S.lots.values()].some(l => l!==q&&overlap(l,q))])`); for(const [d, hit] of o){ assert.ok(d < 19, "" + d); assert.equal(hit, false); }
+  assert.equal(J(`order(() => moveLot(${id},{on:null}))`).err, "annexfix"); G("undo()"); assert.equal(G(`annexes(${id}).length`), 1); G(`order(() => clearLot(${id}))`); assert.equal(G("[...S.lots.values()].some(l => l.of)"), false); G("undo()"); assert.equal(G(`annexes(${id}).length`), 1);
+});
+test("an extension only where it belongs, only as many as are of use, and only with room", () => {
+  G("base()"); const id = G("put('fire station')"); assert.equal(J(`order(() => addAnnex(${id},"Ward block"))`).err, "gone"); assert.ok(J(`order(() => addAnnex(${id},"Drill yard"))`).ok); assert.equal(J(`order(() => addAnnex(${id},"Drill yard"))`).err, "annexmost");
+  G(`(() => { const l = lot(${id}); for(let i=0;i<40;i++) for(const [w,d] of [[8,6]]){ const a = i%8*PI/4, r = 9+floor(i/8)*3; placeLot({use:"civic",k:"Terrace school",v:1,look:1,size:"S",w:5,d:5,x:l.x+cos(a)*r,z:l.z+sin(a)*r,rot:0}); } })()`); const r = J(`order(() => addAnnex(${id},"Engine bay"))`); assert.ok(!r.ok && r.err === "annexroom", JSON.stringify(r));
+});
+test("money does more or less with the same buildings, and the accounts show it", () => {
+  G("base()"); G("put('hospital')"); G("put('school with a yard')"); const f = v => J(`(() => { order(() => setFund("aid",${v})); order(() => setFund("school",${v})); return [capOf(stations("aid")[0],"beds"),capOf(stations("school")[0],"places"),-monthly().civic]; })()`), a = f(100), b = f(50), c = f(150); for(const i of [0, 1, 2]) assert.ok(b[i] < a[i] && a[i] < c[i], [a, b, c].join(" ")); assert.ok(b[0] > a[0] / 2, "half the money is more than half the work"); assert.ok(c[0] < a[0] * 1.5); G("undo()"); assert.equal(G("fund('school')"), 50 + 0); assert.equal(G("fund('aid')"), 150);
+  assert.equal(G("setFund('aid',7); fund('aid')"), 50); assert.equal(J("setFund('nothing',90)").ok, false);
+});
+test("a station with a district goes there and nowhere else; without the district it is there for all again", () => {
+  G("base()"); run(DAY * 3); const id = G("put('fire station')"); G("(() => { const [x,z] = S.start; S.parts.set(7001,{id:7001,name:'North',p:[[x+10,z-70],[x+60,z-70],[x+60,z-40],[x+10,z-40]],rules:{}}); })()"); G(`setDuty(${id},7001)`); const L = J("[[...S.lots.values()].find(l => l.b&&l.e&&within(l.x,l.z,S.parts.get(7001).p)).id,[...S.lots.values()].find(l => l.b&&l.e&&l.use!=='civic'&&!within(l.x,l.z,S.parts.get(7001).p)).id]");
+  const who = i => G(`nearestFree("fire",lot(${i}),new Map())?.id`); assert.equal(who(L[0]), id); assert.equal(who(L[1]), 0); G("S.parts.delete(7001)"); assert.equal(who(L[1]), id);
+});
+test("sorting brings money, a drill yard puts fires out sooner, a health centre keeps people well", () => {
+  G("base()"); run(DAY * 5); const w = G("put('recycling yard')"); assert.ok(J(`addAnnex(${w},"Sorting hall")`).ok); ready(); run(DAY * 3); assert.ok(G("its('services').was") > 0 && G("S.books.at(-1).recycle") > 0);
+  const f = G("put('fire station',-1)"); assert.equal(G(`gain("fight",{base:${f}})`), 1); addDrill(f); assert.ok(G(`gain("fight",{base:${f}})`) < .7); function addDrill(id){ assert.ok(J(`addAnnex(${id},"Drill yard")`).ok); ready(); }
+  const l = G("[...S.lots.values()].find(l => l.b?.r).id"), a = G(`gain("ill",lot(${l}))`); G(`(() => { const p = lot(${l}); S.lots.set(9e6,{id:9e6,x:p.x+30,z:p.z,use:"annex",of:1,b:{k:"Health centre",done:0}}); })()`); assert.ok(G(`gain("ill",lot(${l}))`) < a * .8); G("S.lots.delete(9e6)");
+});
+test("saved and opened, extensions stay with their station; a file that lies about them does no harm", () => {
+  G("base()"); const id = G("put('hospital')"); G(`addAnnex(${id},"Ward block"); addAnnex(${id},"Health centre"); setFund("fire",130)`); run(DAY); const t = G("packed()"); G(`unpack(verify(${t}).d)`); assert.equal(G("packed()"), t); assert.equal(G(`annexes(${id}).length`), 2);
+  for(const [w, n] of [["d.lots.find(l => l.of).of = 999999", 1], ["d.lots.find(l => l.of).b.k = 'hospital'", 1], ["d.x.services.fund.aid = 'much'", 2], ["d.x.services = 3", 2], [`d.lots.find(l => l.id===${id}).b.part = {}`, 2]]){ assert.ok(G(`(() => { const d = ${t}; ${w}; const r = verify(d); if(!r.ok) return false; unpack(r.d); for(let i=0;i<400;i++) tick(); return true; })()`), w); assert.equal(G(`annexes(${id}).length`), n, w); }
+});
+test("a budget set, a moment passes, taken back: the budget is the old one, and nothing else moved", () => {
+  G("newTown({seed:1}); past = []"); assert.equal(G('fund("aid")'), 100); assert.ok(J('order(() => setFund("aid",55))').ok); run(1); assert.equal(G('fund("aid")'), 55); const m = G("S.money"); G('its("services").sold += 7'); assert.ok(J("undo()").ok); assert.equal(G('fund("aid")'), 100); assert.equal(G("S.money"), m); assert.equal(G("S.x.services.sold"), 7);
+  G('order(() => setFund("fire",120)); tick(); order(() => setFund("aid",80)); tick(); undo()'); assert.deepEqual(J('[fund("fire"),fund("aid")]'), [120, 100]); G("undo()"); assert.equal(G('fund("fire")'), 100); const t = J("verify(pack()).ok"); assert.equal(t, true);
+});

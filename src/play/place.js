@@ -1,6 +1,6 @@
 // ───────── Buildings set by hand ─────────
 // A building of the catalogue goes beside a road like any plot, or anywhere at any angle. q: {use,k,era,v,look,size,w,d} and either on: {e,q,s} (road, side, middle of the front) or x,z,rot
-const priceOf = q => GEAR[q.k]?.price??CARE[q.k]?.price??rint(q.w*q.d*(q.use==="green"?5+q.v*3:q.use==="mark"?70:16+q.v*q.v*6));
+const priceOf = q => GEAR[q.k]?.price??CARE[q.k]?.price??PRICE_[q.k]??rint(q.w*q.d*(q.use==="green"?5+q.v*3:q.use==="mark"?70:16+q.v*q.v*6));
 const spotOf = q => { if(q.on){ const e = edge(q.on.e); return e&&frontage(e,q.on.q)?{...plotAt(e,q.on.q,q.on.s-q.w/2,q.size,q.w,q.d),use:q.use}:null; }
   const l = {x:q.x,z:q.z,rot:q.rot,w:q.w,d:q.d,size:q.size,use:q.use,e:0,s:0,q:1}, H = [...corners(l),[l.x,l.z]].map(p => height(...p)); l.y = rint((sum(H,h => h)/H.length+.1)*100)/100; return l; };
 // not: the plot that is being moved. room: whether the spot is free, with the reason if it is not
@@ -17,7 +17,7 @@ function placeLot(q){
 }
 // The same building at another place. Those who live and work there stay with it
 const orderOf = l => ({use:l.use,k:l.b.k,era:l.b.era,v:l.b.v,look:l.look??l.id,size:l.size,w:l.w,d:l.d});
-function moveLot(id,q){ if(STATIONS[lot(id)?.b?.k]) return no("stationfix");
+function moveLot(id,q){ if(STATIONS[lot(id)?.b?.k]) return no("stationfix"); if(lot(id)?.of||[...S.lots.values()].some(l => l.of===id)) return no("annexfix");
   const l = lot(id); if(!l?.b) return no("gone"); const p = planPlace({...orderOf(l),...q},id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const i of p.hit) dropLot(i); touch("l",l.x,l.z,max(l.w,l.d)); const look = l.look??l.id; Object.assign(l,p.l,{look,hand:true}); if(q.on===undefined&&!p.l.e) l.e = 0; enter(l); fellPlot(l); touch("l",l.x,l.z,max(l.w,l.d)); D.count++; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,id,cost:p.cost};
 }
 // The same building again and again along the sides of roads. strokes: [{e,q,s0,s1}]. Places that are taken are left out

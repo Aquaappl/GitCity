@@ -11,9 +11,9 @@ class Disk{ constructor(){ this.stores = {towns:new Map(), data:new Map()}; this
     t.objectStore = n => ({get:k => act(() => copy(work[n].get(key(k)))), getAll:() => act(() => [...work[n].values()].map(copy)), delete:k => act(() => { work[n].delete(key(k)); }), put:(v,k) => act(() => { if(d.full&&n==="data") throw Object.assign(new Error("QuotaExceededError"),{name:"QuotaExceededError",code:22}); work[n].set(key(k??v.id),copy(v)); })}); return t; }
 }
 // One page: the rules with the saving part and a stand-in for what is on the screen
-async function page(disk){
+async function page(disk, real){
   const G = await rules(); globalThis.indexedDB_ = disk; const said = []; globalThis.said_ = said;
-  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}}}; let trial = null; const trialSame = () => sameTown(trial.base); let answers = [];
+  G(`(() => { const indexedDB = indexedDB_, said = said_, toast = s => said.push(s), say = (k,v) => k+(v?.n?":"+v.n:""), savedNote = () => {}, hud = () => {}, setSpeed = () => {}, svg = () => "", el = () => ({}), keys = new Set(), tool = {cancel(){}}; let P = {veil:{hidden:true,replaceChildren(){}},trial:{hidden:true}}; let speed = 1; const nf = v => v, cash = nf, bar = nf, document = {}; ${real?src("trial").replace(/function drawTrial\(\)\{[\s\S]*?\n(?=async function compare)/,"function drawTrial(){}\n"):"let trial = null; const trialSame = () => sameTown(trial.base);"} let answers = [];
     ${src("save")}\n${src("exit").replace(/function askWhat\(tried_\)\{[\s\S]*?\n\}\); \}/,"function askWhat(tried_){ said.push(tried_?'tried':'ask:'+trouble_); const a = answers.shift(); if(a==='drop'){ dropped = true; return Promise.resolve(true); } return Promise.resolve(a==='copy'?save_('copy'):false); }")}
     globalThis.page_ = {save_,parting,instead,fetchTown,rawTown,removeTown,towns,unsaved,said,answers,run:c => eval(c),slot:() => slot,open:async id => { const r = await fetchTown(id); if(!r.ok) return r; unpack(r.d); era++; slot = {id,rev:r.card.rev}; dirtyAt = 0; savedTick = S.tick; return r; },fresh:o => { newTown(o); era++; slot = null; dropped = killed = false; dirtyAt = 0; savedTick = -1; trouble_ = ""; }}; })()`);
   return globalThis.page_;
@@ -85,4 +85,11 @@ test("a town at its limits: four saves, opened again, out to a file and in", asy
 });
 test("leaving while something is tried out: the saved town is safe, and the change is not dropped without a word", async () => {
   const {a, id} = await setup(); a.run("trial = {base:JSON.stringify(pack()),card:cardOf()}"); const money = a.run("S.money"); assert.equal(await a.parting(), true); a.run("S.money = 5; changed()"); assert.equal(await a.parting(), false); assert.ok(a.said.includes("tried")); assert.equal((await a.fetchTown(id)).d.money, money); a.answers.push("drop"); assert.equal(await a.parting(), true);
+});
+test("What if with nothing but a budget: it is a change, both futures run, and it is not left without a question", async () => {
+  const disk = new Disk(), a = await page(disk, true); a.fresh({seed:1,name:"Mill"}); await a.save_("copy"); const id = a.slot().id; a.run("for(let i=0;i<50;i++) tick()"); await a.run("startTrial()"); assert.ok(a.run("trial")); assert.equal(a.run("trialSame()"), true); await a.run("compare(1)"); assert.equal(a.run("trial.res"), undefined); assert.ok(a.said.includes("tr_same"));
+  assert.ok(a.run('order(() => setFund("aid",55)).ok')); assert.equal(a.run("trialSame()"), false); await a.run("compare(1)"); assert.equal(a.run("trial.res.length"), 2); assert.equal(a.run('fund("aid")'), 55);
+  assert.equal(await a.parting(), false, "left without a question"); assert.ok(a.said.includes("tried")); const disk_ = await a.fetchTown(id); assert.equal(disk_.d.x.services?.fund.aid ?? 100, 100, "the saved town is the one from before");
+  a.run("undo()"); assert.equal(a.run('fund("aid")'), 100); assert.equal(a.run("trialSame()"), true); assert.equal(await a.parting(), true, "taken back: nothing to ask");
+  a.run('order(() => setFund("aid",55))'); await a.run("keepTrial()"); assert.equal(a.run("trial"), null); const l = await a.towns(); assert.equal(l.length, 2); assert.equal((await a.fetchTown(a.slot().id)).d.x.services.fund.aid, 55); assert.equal((await a.fetchTown(id)).d.x.services?.fund.aid ?? 100, 100);
 });

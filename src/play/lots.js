@@ -32,7 +32,7 @@ const FLOORS_ = [0,2,3,5,8,12,17,23,30,38,46];
 const BIG = {N:.7,S:1,L:2.4,M:8};       // M: the size of a landmark
 // People and jobs in a finished building
 const roomFor = (use,size,v) => use==="low"?(v<2?4:6)-(size==="N"?1:0):use==="flats"?rint(FLOORS_[v]*4.2*BIG[size]):use==="towers"?rint(FLOORS_[v]*4.6*BIG[size]):use==="mixed"?rint(FLOORS_[v]*2.6*BIG[size]):use==="old"?rint((1.5+v*2)*BIG[size]):0;
-const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:0;
+const jobsIn = (use,size,v) => use==="mixed"?rint(3*BIG[size]):use==="shops"?rint((2+3*v)*BIG[size]):use==="office"?rint(FLOORS_[v]*3.4*BIG[size]):use==="works"?rint((4+3*v)*BIG[size]):use==="depot"?rint((2+1.5*v)*BIG[size]):use==="civic"?rint((3+2*v)*BIG[size]):use==="mark"?20:JOBS_[use]?rint(JOBS_[use]*(.6+.4*v)):0, JOBS_ = {};   // JOBS_: uses that systems add
 
 const lot = id => S.lots.get(id);
 const corners = (l,m=0) => { const c = cos(l.rot), s = sin(l.rot), a = l.w/2+m, b = l.d/2+m; return [[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v]) => [l.x+c*u+s*v,l.z-s*u+c*v]); };
@@ -65,11 +65,11 @@ function planLots(e,q,s0,s1,use,redo){
 function planZone(strokes,use,redo){ const add = [], turn = new Set(); for(const t of strokes){ const e = edge(t.e); if(!e) continue; const p = planLots(e,t.q,t.s0,t.s1,use,redo); for(const l of p.add) if(!add.some(o => overlap(l,o))) add.push(l); p.turn.forEach(i => turn.add(i)); } const homes = [...turn].filter(id => lot(id).b); return {ok:add.length+turn.size>0,err:"noplot",add,turn:[...turn],homes:homes.length,people:sum(homes,id => lot(id).b.r),cost:rint(sum(homes,id => clearing(lot(id))))}; }
 function zone(strokes,use,redo){
   const p = planZone(strokes,use,redo); if(!p.ok) return no("noplot"); if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const l of p.add){ const n = {id:newId(),...l,b:null}; S.lots.set(n.id,n); enter(n); touch("l",n.x,n.z,n.w); }
-  for(const id of p.turn){ const l = lot(id); if(l.b){ S.waiting = (S.waiting||0)+l.b.r; empty(l); l.b = null; delete l.hand; delete l.look; } l.use = use; touch("l",l.x,l.z,l.w); } D.count++; if(p.homes){ D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); } return {ok:true,n:p.add.length+p.turn.length,cost:p.cost};
+  for(const id of p.turn){ const l = lot(id); if(l.b){ S.waiting = (S.waiting||0)+l.b.r; if(l.b.r) event("torn",l.b.r); empty(l); l.b = null; delete l.hand; delete l.look; } l.use = use; touch("l",l.x,l.z,l.w); } D.count++; if(p.homes){ D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); } return {ok:true,n:p.add.length+p.turn.length,cost:p.cost};
 }
 // Take the use away: empty plots vanish, buildings stay as they are and nothing new follows them
 function unzone(strokes){ let n = 0; for(const t of strokes) for(const l of [...S.lots.values()]) if(l.e===t.e&&l.q===t.q&&!l.b&&!l.pin&&l.s>=t.s0-l.w/2&&l.s<=t.s1+l.w/2){ dropLot(l.id); n++; } return n?{ok:true,n}:no("noplot"); }
-function dropLot(id){ const l = lot(id); if(!l) return; if(l.b) empty(l); const st = S.stops.size&&stationAt(id); S.lots.delete(id); D.lots.delete(id); if(st) dropStop(st.id); D.count++; touch("l",l.x,l.z,l.w+4); }
+function dropLot(id){ const l = lot(id); if(!l) return; if(!l.of) for(const q of [...S.lots.values()]) if(q.of===id) dropLot(q.id); if(l.b) empty(l); const st = S.stops.size&&stationAt(id); S.lots.delete(id); D.lots.delete(id); if(st) dropStop(st.id); D.count++; touch("l",l.x,l.z,l.w+4); }
 // Buildings and plots on the ground of a planned road
 function lotsUnder(l,w,ys){ const o = new Set(), P = l.p.flatMap((p,i) => i?[mix2(l.p[i-1],p,.33),mix2(l.p[i-1],p,.67),p]:[p]); P.forEach(([x,z],j) => { const i = ceil(j/3); for(const id of D.lots.near(x,z,w+1)){ if(o.has(id)) continue; const t = lot(id); if(ys&&ys(i)-t.y>6) continue; const c = cos(t.rot), s = sin(t.rot), a = x-t.x, b = z-t.z, u = max(0,abs(c*a-s*b)-t.w/2), v = max(0,abs(s*a+c*b)-t.d/2); if(hypot(u,v)<w) o.add(id); } }); return [...o]; }
 // After a road has changed: every plot looks for its road again. One that finds none keeps its building, but nobody gets there
@@ -81,4 +81,4 @@ const kindsFor = (use,size,v) => KINDS[use].filter(k => k[1].includes(size)&&v>=
 function pickKind(use,size,v,r){ let l = kindsFor(use,size,v); if(!l.length) l = KINDS[use].filter(k => k[1].includes(size)&&v>=k[2]&&v<=k[3]); if(!l.length) return null; let q = r*sum(l,k => k[4]); for(const k of l) if((q -= k[4])<0) return k[0]; return l.at(-1)[0]; }
 function planClear(id){ const l = lot(id); return !l?no("gone"):!l.b?no("none"):l.pin&&!free()?no("pinned"):{ok:true,cost:l.b?clearing(l):0}; }
 // The building goes, its plot stays and may be built on again
-function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; if(USES[l.use].hand) dropLot(id); else{ delete l.pin; delete l.hand; delete l.look; } D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,cost:p.cost}; }
+function clearLot(id){ const p = planClear(id); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); const l = lot(id); if(l.b.r&&isHome(l)){ S.waiting = (S.waiting||0)+l.b.r; event("torn",l.b.r); } empty(l); l.b = null; touch("l",l.x,l.z,l.w+4); D.count++; if(USES[l.use].hand) dropLot(id); else{ delete l.pin; delete l.hand; delete l.look; } D.homes = D.shops = null; pay(p.cost,"build"); hourly(); startTraffic(); return {ok:true,cost:p.cost}; }

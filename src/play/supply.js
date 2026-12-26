@@ -11,7 +11,7 @@ const gear = l => l?.b&&GEAR[l.b.k], runs = l => up(l)&&!l.b.off&&l.e;
 const setOff = (id,on_) => { const l = lot(id); if(!l?.b||!USES[l.use].hand) return no("gone"); on_?l.b.off = true:delete l.b.off; hourly(); return {ok:true}; };
 MINE_B.push("off");
 const DAYTIME = [.55,.5,.48,.48,.5,.6,.8,.95,1,1.05,1.05,1.1,1.1,1.05,1.05,1.05,1.1,1.2,1.35,1.4,1.35,1.2,.95,.7], hourNow = () => floor(S.tick%DAY/HOUR);
-const needOf = (l,k) => { if(!up(l)) return 0; const w = min(l.b.n,jobs(l)); return k==="power"?(l.b.r+w*1.6+(USES[l.use].hand&&l.use!=="old"?3:0))*DAYTIME[hourNow()]:l.b.r+w*.5; };
+const needOf = (l,k) => { if(!up(l)||l.of) return 0; const w = min(l.b.n,jobs(l)); return k==="power"?(l.b.r+w*1.6+(USES[l.use].hand&&l.use!=="old"?3:0))*DAYTIME[hourNow()]:l.b.r+w*.5; };
 const sunNow = () => { const h = S.tick%DAY/HOUR; return max(0,sin((h-5.5)/13*PI))*(1-.65*weatherAt(S.tick).cover); }, windNow = () => .45+.75*vnoise(S.tick/HOUR/9+S.seed%50,7);
 // How much a source gives right now
 const givesOf = (l,g) => g.sun?g.cap*sunNow():g.wind?g.cap*windNow():g.cap;

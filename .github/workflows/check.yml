@@ -10,7 +10,7 @@ concurrency:
 jobs:
   quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -18,7 +18,7 @@ jobs:
       - run: node tools/check/check.mjs .
       - run: |
           for tz in UTC Asia/Tokyo America/Los_Angeles; do
-            TZ=$tz GITCITY=. node --test tools/check/rules.test.mjs tools/check/load.test.mjs tools/check/visit.test.mjs tools/check/save.test.mjs tools/check/play.test.mjs
+            TZ=$tz GITCITY=. node --test tools/check/*.test.mjs
           done
   # The layout of every town is the same as before, so that nobody's town is rebuilt
   layout:

@@ -6,7 +6,7 @@ import {join, resolve} from "node:path"; import {tmpdir} from "node:os"; import 
 const repo = resolve(process.argv[2] || "."), read = f => readFileSync(join(repo, f), "utf8");
 const bad = []; let done = 0;
 const check = (name, f) => { const n = bad.length; try{ f(m => bad.push(`${name}: ${m}`)); }catch(e){ bad.push(`${name}: ${(e.stderr?.toString() || e.message).trim().slice(0, 600)}`); } done++; console.log(bad.length === n ? "ok  " : "FAIL", name); };
-const sources = ["src", "src/eras"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`));
+const sources = ["src", "src/eras", "src/play/more"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`));
 
 check("build", () => { execFileSync("node", [join(repo, "build.mjs")]); });
 const html = read("dist/index.html"), script = [...html.matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
@@ -20,6 +20,9 @@ check("syntax of the joined module", fail => {
   catch(e){ const m = e.stderr.toString(), name = m.match(/Identifier '([^']+)' has already/)?.[1]; const where = name ? sources.filter(s => new RegExp(`^(?:let|const|class|function\\*?|async function)\\b.*?\\b${name.replace("$", "\\$")}\\b`, "m").test(read(s))) : []; fail(name ? `the name "${name}" is declared twice (look in ${where.join(", ")})` : m.split("\n").slice(1, 6).join("\n")); }
   finally{ rmSync(dir, {recursive: true}); }
 });
+
+// The files of the game are one function: a second function of the same name takes the place of the first without a word
+check("names of functions in the game", fail => { const seen = new Map(); for(const f of ["src/play", "src/play/more"].flatMap(d => readdirSync(join(repo, d)).filter(f => f.endsWith(".js")).map(f => `${d}/${f}`))) for(const m of read(f).matchAll(/^(?:async )?function\*? (\w+)/gm)){ if(seen.has(m[1])) fail(`${m[1]} in ${f} is already the name of a function in ${seen.get(m[1])}`); seen.set(m[1], f); } });
 
 check("translations", fail => {
   const {TEXT, CITY_NAME, LANGS} = vm.runInNewContext(read("src/i18n.js") + "\n;({TEXT, CITY_NAME, LANGS})", {navigator: {languages: ["en"]}, localStorage: {getItem: () => null}});

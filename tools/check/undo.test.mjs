@@ -7,6 +7,7 @@ G(`globalThis.uStart = () => { newTown({map:"river",seed:1}); S.money = 2e8; S.m
 globalThis.uAt = (x,z,r=3) => snap(S.start[0]+x,S.start[1]+z,r); globalThis.uHouse = (use="low") => [...S.lots.values()].find(l => l.b&&l.use===use&&!l.pin); globalThis.uEmpty = () => [...S.lots.values()].find(l => !l.b);
 globalThis.uStops = () => [...S.stops.keys()].filter((id,i) => i%2===0); globalThis.uLine = () => { for(const [x,z] of [[15,-30],[45,-30],[75,-30]]) putStop(S.start[0]+x,S.start[1]+z,true); const r = makeLine(uStops(),false); if(!r.ok) throw Error(r.err); };
 globalThis.uTrack = () => { const r = buildRoad({a:snap(S.start[0]-25,S.start[1]-107,3,true),b:snap(S.start[0]+268,S.start[1]-107,3,true),c:null,k:"rail"}); if(!r.ok) throw Error(r.err); };
+globalThis.uPut = (k,w=13,d=9.2) => { const z = S.start[1]; if(!snap(S.start[0]+150,z,3).e) for(const r of [buildRoad({a:snap(S.start[0]+90,z,3),b:snap(S.start[0]+180,z,3),c:null,k:"street"})]) if(!r.ok) throw Error(r.err); for(const q of [1,-1]) for(let s=8;s<86;s+=2){ const p = snap(S.start[0]+90+s,z,3); if(!p.e) continue; const r = placeLot({use:"civic",k,v:2,look:1,size:"L",w,d,on:{e:p.e,q,s:nearest(edge(p.e),S.start[0]+90+s,z).s}}); if(r.ok&&lot(r.id).e){ lot(r.id).b.done = S.tick-1; hourly(); return r.id; } } throw Error("no room for "+k); };
 globalThis.uOwn = () => Object.fromEntries(ownNow()); globalThis.uPicture = () => JSON.stringify([...KEEP.map(k => [...S[k]||[]].map(([id,o]) => [id,Object.entries(bare[k](o)).sort((a,b) => a[0]<b[0]?-1:1)]).sort((a,b) => a[0]-b[0])),Object.entries(uOwn()).sort(),[...S.felled].sort((a,b) => a-b),S.land&&[...S.land].some(v => v)?[...S.land]:null]);
 globalThis.uLedger = () => Object.fromEntries(Object.entries(S.month).filter(([k,v]) => v)); globalThis.uText = () => JSON.stringify(pack());`);
 G("uStart()"); run(2880 * 2 + 1261); G("globalThis.uTown = uText(); globalThis.uBack = () => { unpack(JSON.parse(uTown)); past = []; }");
@@ -50,10 +51,17 @@ const site = `{use:'shops',k:'cinema',v:2,look:3,size:'S',w:7,d:5.2}`, CASES = {
   dropLine:["dropLine([...S.lines.keys()][0])", {before:"uLine()"}],
   buildStation:["buildStation(S.start[0]+15,S.start[1]-100,'Town station')", {before:"uTrack()", pays:"build"}],
   buildRegion:["buildRegion(S.start[0]+268,S.start[1]-107)", {before:"uTrack()", pays:"build"}],
+  setAid:["setAid(uHouse().id,true)"],
+  setKindTax:["setKindTax('shop',14)"],
+  setFund:["setFund('aid',55)"],
+  setDuty:["setDuty(uW,uD)", {before:"globalThis.uW = uPut('hospital'); globalThis.uD = setPart([[-10,-100],[100,-100],[100,10],[-10,10]].map(([x,z]) => [S.start[0]+x,S.start[1]+z]),'North').id"}],
+  addAnnex:["addAnnex(uW,'Ambulance garage')", {before:"globalThis.uW = uPut('hospital')", pays:"build"}],
+  layGrid:["layGrid({a:uAt(90,-90),b:uAt(150,-90),c:{x:S.start[0]+150,z:S.start[1]-30},k:'street',u:30,v:30})", {pays:"build"}],
+  layTwin:["layTwin({a:uAt(90,-90),b:uAt(140,-90),c:null,k:'street',lift:[0,0],gap:15.7,sides:[1]})", {pays:"build"}],
   // more commands
 };
 // What stands inside order(…) in the files of the page and only looks or works things out
-const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
+const HELPERS = new Set(["lot", "node", "edge", "snap", "clamp", "rint", "maxTrains", "gridNow", "pick_", "min", "max", "no", "free", "hourly", "tileOf"]);
 for(const [name, [call, {before = "0", final = false, pays = null} = {}]] of Object.entries(CASES)){
   test(`${name}: seen by What if; taken back at once, the town is the same to the last number`, () => { G(`uBack(); ${before}`); const a = G("uText()"), r = J(`order(() => ${call})`); assert.ok(r.ok, r.err); assert.notEqual(G("uText()"), a); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false, "What if has to see it"); assert.ok(J("undo()").ok); assert.equal(G("uText()"), a); assert.equal(G("sameTown(uWas)"), true); assert.equal(J("undo()").ok, false); });
   test(`${name}: ${final ? "a fact as soon as the clock has moved: no money back, nothing half undone, no older order in its place" : "taken back later, exactly what it did goes back"}`, () => {
@@ -78,6 +86,14 @@ test("the name of the town, its light and its weather are no orders: taking a ro
 });
 test("people whose house was cleared wait for a home; when it stands again they do not wait as well", () => {
   G("uBack(); globalThis.uPop = () => sum([...S.lots.values()],l => l.b&&isHome(l)?l.b.r:0)"); const n = G("uPop()"), w = G("S.waiting||0"), line = "[...S.edges.values()].filter(e => ROADS[e.k].lanes&&!e.lock).flatMap(e => [1,-1].map(q => ({e:e.id,q,s0:0,s1:1e3})))"; assert.ok(J(`order(() => zone(${line},'flats',true))`).ok); assert.ok(G("S.waiting") > w); run(3); assert.ok(J("undo()").ok); assert.equal(G("uPop()"), n); assert.equal(G("S.waiting||0"), w);
+});
+test("a system says what the player owns of it: that goes back, a sum by its difference, what the system did itself stays", () => {
+  G("if(!SYS.some(q => q.k==='trial_')) system({k:'trial_',own:['rate','set','+points'],fresh:() => ({v:1,rate:100,set:{a:1},points:3,day:0})}); uBack()"); const a = G("uText()"); assert.equal(G("S.x?.trial_"), undefined);
+  G("order(() => { const X = its('trial_'); X.rate = 55; X.set.b = 2; X.set['1.5,2'] = 1; X.points -= 2; return {ok:true}; }); tick(); its('trial_').points += 4; its('trial_').day = 9; its('trial_').set.a = 7"); assert.ok(J("undo()").ok); assert.deepEqual(J("S.x.trial_"), {v:1,rate:100,set:{a:7},points:7,day:9});
+  G("uBack(); order(() => { its('trial_').rate = 55; return {ok:true}; })"); G(`globalThis.uWas = ${JSON.stringify(a)}`); assert.equal(G("sameTown(uWas)"), false); G("undo()"); assert.equal(G("uText()"), a); G("its('trial_')"); assert.equal(G("sameTown(uWas)"), true, "being asked for is no change");
+});
+test("a house cleared by itself: its people come back once, and are not counted as driven out", () => {
+  G("uBack(); its('well'); globalThis.uW = [...S.lots.values()].find(l => up(l)&&isHome(l)&&l.b.r>0).id"); const n = G("lot(uW).b.r"), w = G("S.waiting||0"), t = G("S.x.well.torn"); assert.ok(J("order(() => clearLot(uW))").ok); assert.equal(G("S.waiting"), w + n); assert.equal(G("S.x.well.torn"), t + n); run(3); assert.ok(J("undo()").ok); assert.equal(G("lot(uW).b.r"), n); assert.equal(G("S.waiting||0"), w); assert.equal(G("S.x.well.torn"), t);
 });
 test("money that goes out under several headings comes back under the same ones", () => {
   G("uBack()"); const l = J("uLedger()"), m = G("S.money"); G("order(() => { pay(100,'build'); pay(20,'roads'); S.tax.home = 3; return {ok:true}; }); tick(); tick(); undo()"); assert.deepEqual(J("uLedger()"), l); assert.equal(G("S.money"), m); assert.equal(G("S.tax.home"), 9);

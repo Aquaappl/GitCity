@@ -19,8 +19,10 @@ const ROADS = {
   street:{hw:1.65,lanes:1,v:.4,r:4.5,cost:14,care:.2,side:.75,noise:1, kind:1,grade:.13},
   oneway:{hw:1.65,lanes:2,v:.45,r:4.5,cost:15,care:.22,side:.75,noise:1.1,kind:1,grade:.13,dir:1},
   rail:  {hw:1.75,lanes:0,v:0,  r:17, cost:30,care:.26,side:.3,noise:0, kind:4,grade:.045,rail:1},
-  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.5, side:.95,noise:2, kind:8,grade:.11}
+  avenue:{hw:3.15,lanes:2,v:.55,r:9, cost:34,care:.5, side:.95,noise:2, kind:8,grade:.11,big:1}
 };
+// big: a main road, with lights at its junctions, zebra crossings and two rows of trees. More types stand in more/ways.js. Further marks: at: middle of each lane, rank: who gives way, bus: the lane at the kerb is for buses, bays: cars stand along both kerbs, trees: a row on both sides, median: trees in the middle
+const isBig = k => !!ROADS[k].big;
 const CLEAR = 2.7;                        // height between a road and the one it passes over
 
 const rint = v => Math.round(v), sum = (l,f) => l.reduce((n,x) => n+f(x),0);
@@ -32,7 +34,7 @@ let D = null;                             // worked out from S when a town is op
 const newId = () => S.next++;
 
 function newTown({map="river",seed=1,mode="city",name="",style="mix",side=1} = {}){
-  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,calls:[],soon:[],care:freshCare(),air:[],worth:40,parts:new Map(),stops:new Map(),lines:new Map(),trains:new Map(),wait:[],loans:[],story:[],goals:[],tax:{...TAX0},turn:0,books:[],side,guide:0,cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
+  S = {v:VERSION,map,seed:seed>>>0,mode,name,tick:9*HOUR,money:mode==="free"?0:START_MONEY*100,rng:(seed*2654435761)|0,next:1,nodes:new Map(),edges:new Map(),lots:new Map(),land:null,felled:new Set(),things:new Map(),areas:new Map(),opts:{},bat:0,calls:[],soon:[],care:freshCare(),air:[],worth:40,parts:new Map(),stops:new Map(),lines:new Map(),trains:new Map(),wait:[],loans:[],story:[],goals:[],tax:{...TAX0},turn:0,books:[],side,guide:0,x:{},cars:new Map(),walks:new Map(),plan:[],queue:[],move:{now:{made:0,done:0,lost:0,none:0,foot:0,time:[],stood:0,ran:0}},style}; S.month = freshMonth();
   D = null; derive(); firstRoad(); hourly(); return S;
 }
 const START_MONEY = 40000;
@@ -77,8 +79,9 @@ const pickNode = ({ext,lock,rule}) => ({...(ext&&{ext}),...(lock&&{lock}),...(ru
 // An order that changes anything else has to answer final:true: it can be taken back in its own moment only. One that forgets both is treated like that, see order()
 const MINE = ["tax","+waiting"], MINE_B = [], SOFT = new Set(["pin","look","name"]);
 const ownB = b => { const o = {}; for(const k of MINE_B) if(b[k]!==undefined) o[k] = b[k]; return o; };
-const wayTo = path => (path[0]==="+"?path.slice(1):path).split("."), ownAt = path => wayTo(path).reduce((o,k) => o?.[k],S);
-const ownNow = () => { const o = new Map(); for(const p of MINE){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"."+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
+const wayTo = path => { const [p,k] = (path[0]==="+"?path.slice(1):path).split("\n"); return k===undefined?p.split("."):[...p.split("."),k]; }, ownAt = path => { const w = wayTo(path); return w[0]==="x"&&!S.x?.[w[1]]?w.slice(2).reduce((o,k) => o?.[k],blank(w[1])):w.reduce((o,k) => o?.[k],S); };
+let blank = () => undefined;              // the state of a system that is not there yet, see systems.js
+const ownNow = () => { const o = new Map(); for(const p of MINE){ const v = ownAt(p); if(v&&typeof v==="object"&&!Array.isArray(v)) for(const k in v) o.set(p+"\n"+k,JSON.stringify(v[k])); else if(v!==undefined) o.set(p,JSON.stringify(v)); } return o; };
 function putOwn([p,old,now]){ const w = wayTo(p), k = w.pop(), o = w.reduce((q,j) => q?.[j],S); if(!o) return; if(p[0]==="+"){ o[k] = max(0,(o[k]||0)+JSON.parse(old||"0")-JSON.parse(now||"0")); if(!o[k]&&old===undefined) delete o[k]; } else if(old===undefined) delete o[k]; else o[k] = JSON.parse(old); }
 // The keys in which two plain things differ
 const unlike = (a,b) => [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k => JSON.stringify(a[k])!==JSON.stringify(b[k]));
