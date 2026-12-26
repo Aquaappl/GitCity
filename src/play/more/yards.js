@@ -12,9 +12,17 @@ function freeBehind(l,u,most,N){
     for(const q of N.lots){ const d = toLot(q,x,z); if(d<t-.2||d<.12) return q.id; } return N.areas.some(a => within(x,z,a.p))?-1:0; };
   let t = 0, by = 0; while(t<most){ const n = min(most,t+.7); by = shut_(n); if(by){ let a = t, b = n; for(let i=0;i<4;i++){ const m = (a+b)/2, q = shut_(m); q?(b = m,by = q):a = m; } return [a,by]; } t = n; } return [most,0];
 }
-// Beside the end of a garden: as far as the middle between this plot and the next one, if there is one
-function wider(l,q,t,N){ const c = cos(l.rot), s = sin(l.rot), v = -l.d/2-t; for(let k=0;k<=3;k+=.1){ const u = q*(l.w/2+k), x = l.x+c*u+s*v, z = l.z-s*u+c*v, own = hypot(k,t); if(!inside(x,z,2)||isWet(x,z)||N.areas.some(a => within(x,z,a.p))) return [0,0]; for(const e of N.roads) if(nearest(e,x,z).d<e.hw+ROADS[e.k].side+.5) return [0,0]; for(const o of N.lots) if(toLot(o,x,z)<=own+.02) return [max(0,k-.04),o.id]; } return [0,0]; }
-// The land behind a plot: {a,b: how deep it is at the left and at the right end,l,r: how much further than the plot it reaches there to either side, where houses stand in a bow,right: the plot next to it on the right, by: the plot behind it, 0 none} or null. The rear line is straight and nowhere deeper than the land is free
+// Keep both fences parallel to the house, even on a bend. Leave wedges
+// between neighbouring plots as common grass instead of stretching the fences.
 function yardOf(l){
-  const most = BEHIND[l.use]; if(!most||!l.b||l.of||l.size==="M") return null; const N = around_(l,most), n = max(3,min(7,ceil(l.w/1.6)+1)), U_ = Array.from({length:n},(_,i) => -l.w/2+.12+(l.w-.24)*i/(n-1)), R = U_.map(u => freeBehind(l,u,most,N)); const k = clamp((R.at(-1)[0]-R[0][0])/l.w,-.6,.6); const base = min(...R.map((q,i) => q[0]-k*U_[i])); let a = base-k*l.w/2, b = base+k*l.w/2; if(min(a,b)<1.1){ const m = min(...R.map(q => q[0])); if(m<1.4) return null; a = b = m; } const [r,right] = wider(l,1,b,N); return {a,b,l:wider(l,-1,a,N)[0],r,right,by:max(0,R[n>>1][1])};
+  const most = BEHIND[l.use];
+  if(!most||!l.b||l.of||l.size==="M") return null;
+  const N = around_(l,most), n = max(4,ceil(l.w/.8));
+  let depth = most;
+  for(let i=0;i<=n;i++){
+    const u = (l.w-.08)*(i/n-.5);
+    depth = min(depth,freeBehind(l,u,depth,N)[0]);
+    if(depth<1.1) return null;
+  }
+  return {a:depth,b:depth,l:0,r:0};
 }
