@@ -39,6 +39,7 @@ const TEXT = {
   savePic:["Save picture","画像を保存","保存图片","儲存圖片","이미지 저장","Guardar imagen","Enregistrer l’image","Bild speichern","Salvar imagem"],
   withName:["Show my name","名前を入れる","显示名字","顯示名字","이름 표시","Mostrar mi nombre","Afficher mon nom","Name zeigen","Mostrar meu nome"],
   photoEnd:["Close","閉じる","关闭","關閉","닫기","Cerrar","Fermer","Schließen","Fechar"],
+  play:["Build","つくる","建造","建造","만들기","Construir","Construire","Bauen","Construir"],
   compare:["Compare with","比べる日","对比","對比","비교할 날","Comparar con","Comparer avec","Vergleichen mit","Comparar com"],
   now_:["Today only","今日だけ","仅今天","僅今天","오늘만","Solo hoy","Aujourd’hui seulement","Nur heute","Só hoje"],
   ago30:["A month ago","1か月前","一个月前","一個月前","한 달 전","Hace un mes","Il y a un mois","Vor einem Monat","Há um mês"],

@@ -26,7 +26,7 @@ function buildLot(l,N,w,head){
         DM:(lx,y,lz,dia,h,col,st=0,sd=seed) => put(W.domes,lx,y,lz,0,dia,h,dia,H(col),sd,st,0),
         VT:(lx,y,lz,span,h,len,col,st=0,turn) => put(W.vaults,lx,y,lz,turn?PI/2:0,span,h,len,H(col),seed,st,0),   // turn: the vault runs along x
         T:(lx,lz,k=0,sc=1) => { if(C.world) return; const h = hash(id*9+k,33), g = (.7+h*.45)*sc*(v>1?1:ease); W.lotTrees.put(x+c*lx+s*lz,.1,z-s*lx+c*lz,h*6,g,g*1.15,g,C.sakura&&h<C.sakura?SAKURA[k%3]:LEAF[floor(h*5)]); },
-        car:(lx,lz,a=0,i=0) => { const p = W.C.world?ROVER:CAR, k = pick(p,rnd(id,260+i)); put(W.boxes,lx,.28,lz,a,.76,.27,1.66,k,0,0); put(W.boxes,lx,.55,lz-.06*cos(a),a,.62,.24,.86,hex("#1a222a"),0,0); }
+        car:(lx,lz,a=0,i=0) => { const q = W.autos?.(rnd(id,260+i)); if(q) return put(q.list,lx,.1,lz,a,1,1,1,q.col,0,0); const p = W.C.world?ROVER:CAR, k = pick(p,rnd(id,260+i)); put(W.boxes,lx,.28,lz,a,.76,.27,1.66,k,0,0); put(W.boxes,lx,.55,lz-.06*cos(a),a,.62,.24,.86,hex("#1a222a"),0,0); }
       }); return; } }
   // No entry fits: a plain block, so that a lot never stays empty
   const h = min(FLOORS[v],4)*FH*ease; if(l.park){ built--; B(0,0,0,w0*.9,.12,l.d*.9,GRASS); T(0,0,1); } else { B(0,0,0,w0*.86,h,l.d*.76,pick(C.flat,q),1); B(0,h,0,w0*.4,.5,1.2,STONE); }

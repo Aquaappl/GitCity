@@ -11,10 +11,10 @@ const ctl = new OrbitControls(camera,renderer.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:14,maxDistance:760,minPolarAngle:.12,maxPolarAngle:1.5,screenSpacePanning:false,autoRotateSpeed:.22,autoRotate:!still});
 renderer.domElement.addEventListener("webglcontextrestored",() => { envKey = ""; dirty = true; });   // the sky light and the shadows were lost with the context
 let fly = null; ctl.addEventListener("start",() => { ctl.autoRotate = false; fly = null; });
-const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
+const U = {uN:{value:0},uLit:{value:0},uLate:{value:0},uWet:{value:0},uTime:{value:0},uNeon:{value:0},uSnow:{value:0},uWind:{value:0},uSigns:{value:1},uTown:{value:0},uCalm:{value:1},uRoof:{value:0},uDirt:{value:new THREE.Color(1,1,1)},uLand:{value:new THREE.Color(.15,.22,.07)}};
 const lampU = {value:0};
 
-// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way
+// Road shader. kind 0 sidewalk, 1 street, 2 freeway, 3 ramp, 4 concrete, 5 rails, 6 dirt road, 7 junction, 8 avenue, 9 cobbles, 10 grass bank, 11 freeway with one lane each way, 12 ballast and sleepers of two tracks, 13 steel rail
 const NOISE = "float nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1,0)),f.x),mix(nh(i+vec2(0,1)),nh(i+1.),f.x),f.y);}";
 const roadMat = new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,envMapIntensity:.7});
 roadMat.onBeforeCompile = s => {
@@ -36,6 +36,8 @@ roadMat.onBeforeCompile = s => {
     else if(kd==11.){mk=max(ln(ax-.12,.045),ln(ax-2.42,.05));rc*=1.-.12*ln(ax-1.35,.3);}
     else if(kd==4.)rc=vec3(.44,.435,.42)*(.72+.4*nz);
     else if(kd==5.){rc=mix(vec3(.2,.19,.18),vec3(.32,.3,.28),step(.45,fract(v*1.6)))*(.8+.3*nz);mk=ln(ax-.46,.05)*.8;}
+    else if(kd==12.){float sl=mix(step(.52,fract(v*2.1)),.48,clamp(fwidth(v)*3.4,0.,1.))*step(abs(ax-.82),.43);rc=mix(vec3(.245,.228,.205)*(.45+.95*nn(vQ*11.)+.25*nz),vec3(.4,.385,.355)*(.78+.3*nz),sl);}
+    else if(kd==13.)rc=vec3(.3,.275,.255);
     else if(kd==6.){rc=mix(vec3(.4,.31,.2),vec3(.52,.42,.29),nz)*uDirt;rc*=1.-.22*ln(ax-.55,.16);}
     else if(kd==10.)rc=uLand*(.7+.6*nz);
     else if(kd==9.)rc=vec3(.34,.33,.31)*(.65+.6*nz);
@@ -103,10 +105,10 @@ class Inst{
 const FH = 1.1;
 const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughness:.88}); m.customProgramCacheKey = () => "wall"+cyl; m.onBeforeCompile = s => {
   Object.assign(s.uniforms,U);
-  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;")
-   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;");
+  s.vertexShader = s.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aS;varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nmat4 mi=modelMatrix*instanceMatrix;vAx=normalize(mi[0].xyz);vAz=normalize(mi[2].xyz);vV=(mi*vec4(position,1.)).xyz-cameraPosition;vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=position*vSc;vNn=normal;vS=aS;vDk=step(99.,aS.x);vS.x-=100.*vDk;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>",`#include <common>
-    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns;${NOISE}
+    varying vec3 vP,vNn;flat varying vec3 vSc;flat varying vec2 vS;flat varying float vDk;flat varying vec3 vAx,vAz;varying vec3 vV;uniform float uLit,uLate,uTime,uSnow,uSigns,uRoof;${NOISE}
     // Interior mapping: the box-shaped room behind a window
     float room(vec2 p,vec2 sz,vec3 d,float h){float D=1.35;d.z=max(d.z,.02);float tx=d.x>0.?(sz.x-p.x)/d.x:-p.x/min(d.x,-1e-4),ty=d.y>0.?(sz.y-p.y)/d.y:-p.y/min(d.y,-1e-4),tz=D/d.z,t=min(tz,min(tx,ty));vec3 q=vec3(p,0.)+d*t;float dep=clamp(q.z/D,0.,1.),c;
       if(t==tz)c=.62-.3*step(q.y,sz.y*(.25+.3*h))*step(.3,fract(q.x*1.7+h*5.));else if(t==tx)c=.5;else if(d.y>0.)c=.75+.6*step(abs(fract(q.z*1.4)-.5),.16);else c=.26;return c*(1.-.35*dep);}
@@ -171,10 +173,12 @@ const wallMaterial = cyl => { const m = new THREE.MeshStandardMaterial({roughnes
         }
       }
     }
-    if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
+    ${cyl?"":`// Flat roofs seen from above (in the game): sheets with seams, stains towards the edge, a parapet. Thin slabs are pavement and stay as they are
+    if(uRoof>.5&&vNn.y>.5&&st!=5.&&st!=8.&&min(vSc.x,vSc.z)>2.&&(st>.5||vSc.y>.13)){float sd=fract(vSc.x*3.17+vSc.z*7.31+vS.x*5.);vec2 e=vSc.xz*.5-abs(vP.xz);float m=min(e.x,e.y),ed=1.-smoothstep(.13,.17,m);vec3 rf=sd<.4?vec3(.2,.205,.21):sd<.7?vec3(.31,.3,.28):sd<.9?vec3(.25,.265,.27):vec3(.4,.41,.41);vec2 q=vSc.x>vSc.z?vP.zx:vP.xz;float fw=fwidth(q.x);rf*=.72+.42*nn(vP.xz*.9+sd*40.)+.16*nn(vP.xz*7.);rf*=1.-.22*(1.-smoothstep(.02,.035+fw,abs(fract(q.x/1.2)-.5)*1.2))*clamp(1.-fw*9.,0.,1.);rf*=1.-.3*smoothstep(.75,.17,m)*nn(vP.xz*2.3+sd*9.);diffuseColor.rgb=mix(rf,diffuseColor.rgb*(st>.5?1.:.86),ed);}
+    `}if(vNn.y>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.75),uSnow*.92);`)
   .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,win);")
   .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.6,win);")
-  .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=em;");
+  .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=em*(1.-vDk);");
 }; return m; };
 const wallMat = wallMaterial(false), cylMat = wallMaterial(true);
 const unitBox = () => new THREE.BoxGeometry(1,1,1).translate(0,.5,0), unitCyl = () => new THREE.CylinderGeometry(.5,.5,1,24,1).translate(0,.5,0);

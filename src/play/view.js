@@ -16,14 +16,14 @@ class Paving{
 }
 
 function openView(){
-  const C = enlarge(CITY.plains()); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
-  V = {C,root,clima:clima_,ground:new Map(),roads:new Map(),lots:new Map()};
+  const C = enlarge({...CITY.plains(),clim:S.climate||MAPS[S.map].clim}); C.types = C.types||C.era||"modern"; for(const k of ["house","tile","flat","office"]) C[k] = C[k].map(lin); C.dis = []; C.limit = SIZE; const root = new THREE.Group(), clima_ = climate(C,seasonDay()); LEAF = clima_.leaf;
+  V = {C,root,clima:clima_,season:seasonKey(clima_),straw:{value:clima_.straw},lines:{value:0},ground:new Map(),woods:new Map(),marks:new Map(),roads:new Map(),lots:new Map()};
   // What the light, the weather and the sky of GitCity ask of the current town
   W = {C,type:"play",seed:S.seed,root,clima:clima_,marks:[],lots:[],ground:(x,z) => max(floorAt(x,z),WATER)}; SEED = S.seed; scene.add(root);
-  V.land = landMat({...C,fields:.7},clima_,"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
-  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); } openLife(); D.dirty.clear();
+  V.land = landMat({...C,fields:.7},{...clima_,live:V.straw,lines:V.lines},"play"); U.uLand.value.setRGB(...lin("#687f47").map(v => v*.8)); V.far = farLand(); const w = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800).rotateX(-PI/2),waterMat(C)); w.position.y = WATER; w.receiveShadow = true; root.add(w);
+  for(let i=0;i<NB;i++) for(let j=0;j<NB;j++){ makeGround(i,j); makeRoads(i,j); makeLots(i,j); makeWoods(i,j); } farWoods(); openLife(); D.dirty.clear();
 }
-function closeView(){ if(!V) return; scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.m.material.dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
+function closeView(){ if(!V) return; for(const m of V.marks.values()) drop_(m); scene.remove(V.root); V.root.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); V.cars.speck.m.material.dispose(); V.wheelMat.dispose(); for(const k in V.fleet) V.fleet[k].dispose(); V.lamps_.m.material.dispose(); V.land.dispose(); V = null; }
 
 const SOIL = ["#687f47","#808f52","#4c653a","#8f8566"].map(lin);
 const tint = (x,z,y,o,k) => { const a = vnoise(x/55,z/55), b = vnoise(x/17,z/17+40), q = smooth(.35,.75,a); for(let c=0;c<3;c++) o[k+c] = y<-.6?SOIL[3][c]:lerp(lerp(SOIL[0][c],SOIL[1][c],b),SOIL[2][c],q); };
@@ -52,6 +52,7 @@ function farLand(){
 const TOP = .1, KERB = .17;               // height of the carriageway and of the pavement above the line of the road
 const side = (e,s,o,up,flip) => { const q = on(e,s,TMP), g = flip?-1:1; return [q[0]-q[3]*o*g,q[4]+up,q[1]+q[2]*o*g]; }, TMP = [];
 function paveEdge(P,B,e){
+  if(isRail(e)) return paveTrack(P,B,e);
   const R = ROADS[e.k], b0 = backOf(e,e.a), b1 = backOf(e,e.b), n = max(1,ceil((e.len-b0-b1)/2)), ss = Array.from({length:n+1},(_,i) => lerp(b0,e.len-b1,i/n)), L = ss.map(s => s-b0), len = L[n], line = (o,up) => ss.map(s => side(e,s,o,up)), hw = R.hw, w = hw+R.side;
   const zebra = id => { const J = joint(id); return R.lanes&&J.list.length>2&&len>9&&(e.k==="avenue"||J.wide>3||hash(id,7)<.3)?0:-1; };
   if(!R.lanes) P.strip(line(-w,TOP+.02),line(w,TOP+.02),9,-1,1,L,len); else { P.strip(line(-hw,TOP),line(hw,TOP),R.kind,-hw*(e.k==="lane"?1.2:1),hw*(e.k==="lane"?1.2:1),L,len,zebra(e.a),zebra(e.b)); for(const q of [-1,1]){ P.strip(line(hw*q,TOP),line(hw*q,KERB),4,0,0,L,len); P.strip(line(hw*q,KERB),line(w*q,KERB),0,0,1,L,len); P.strip(line(w*q,KERB),line(w*q,-.35),4,0,0,L,len); } }
@@ -59,13 +60,14 @@ function paveEdge(P,B,e){
   let run = []; const flush = () => { if(run.length>1) deck(B,e,run,w); run = []; }; for(const s of ss){ const o = on(e,s), g = height(o[0],o[1]); if(o[4]-g>1.6||isWet(o[0],o[1])) run.push(s); else flush(); } flush();
 }
 function deck(B,e,run,w){
-  const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)], l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
+  const d = 1.2, S_ = [max(0,run[0]-d),...run,min(e.len,run.at(-1)+d)].filter((s,i,l) => !i||s-l[i-1]>.05), l = (o,up) => S_.map(s => side(e,s,o,up)), L = S_, len = 0; B.strip(l(-w-.2,-.75),l(w+.2,-.75),4,0,0,L,len);
   for(const q of [-1,1]){ B.strip(l((w+.2)*q,-.75),l((w+.2)*q,.75),4,0,0,L,len); B.strip(l((w+.2)*q,.75),l((w+.02)*q,.75),4,0,0,L,len); B.strip(l((w+.02)*q,.75),l((w+.02)*q,.1),4,0,0,L,len); }
   const a = run[0], b = run.at(-1), n = floor((b-a)/11); for(let i=0;i<=n;i++){ const s = n?lerp(a+2,b-2,i/n):(a+b)/2, o = on(e,s), g = height(o[0],o[1]), y = o[4]-.7; if(y-g<.9) continue; const under = [...D.roads.near(o[0],o[1],w+1)].some(id => id!==e.id&&abs(on(edge(id),nearest(edge(id),o[0],o[1]).s)[4]-o[4])>1.6&&nearest(edge(id),o[0],o[1]).d<edge(id).hw+1.4); if(under) continue; V.piers.push([o[0],g-.4,o[1],atan2(o[2],o[3]),w,y-g+.4]); }
 }
 function paveNode(P,n){
+  if(railNode(n.id)) return paveRailNode(P,n);
   const J = joint(n.id), y = n.y; if(!J.list.length||J.smooth) return; const l = J.list, at = (a,o,up) => side(edge(a.e),edge(a.e).a===n.id?a.back:edge(a.e).len-a.back,o,up,edge(a.e).a!==n.id), k = l[0].car?7:9;
-  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); P.strip(ring(r+w,KERB),ring(r+w,-.35),4,0,0); } return; }
+  if(l.length===1){ const a = l[0], w = l[0].car?a.side:0, r = a.car?bulb(a):a.hw+a.side, ring = (R,up) => { const f = Math.asin(min(1,(R===r?a.hw:a.hw+w)/R)), o = []; for(let i=0;i<=16;i++){ const g = a.ang+f+(2*PI-2*f)*i/16; o.push([n.x+cos(g)*R,y+up,n.z+sin(g)*R]); } return o; }, A = ring(r,a.car?TOP:TOP+.02); P.fan([n.x,y+(a.car?TOP:TOP+.02),n.z],[...A,A[0]],k); if(a.car){ P.strip(A,ring(r,KERB),4,0,0); P.strip(ring(r,KERB),ring(r+w,KERB),0,0,1); const air = isWet(n.x,n.z)||y-height(n.x,n.z)>1.6; P.strip(ring(r+w,KERB),ring(r+w,air?-.9:-.35),4,0,0); if(air) P.fan([n.x,y-.9,n.z],[...ring(r+w,-.9),ring(r+w,-.9)[0]].reverse(),4); } return; }
   const out = [], bend = (A,da,B,db) => { const q = da[0]*db[1]-da[1]*db[0], t = abs(q)<.12?null:((B[0]-A[0])*db[1]-(B[2]-A[2])*db[0])/q, m = t===null||t>0||t<-14?[(A[0]+B[0])/2,(A[2]+B[2])/2]:[A[0]+da[0]*t,A[2]+da[1]*t]; return Array.from({length:7},(_,i) => { const p = bezAt([A[0],A[2]],m,[B[0],B[2]],i/6); return [p[0],lerp(A[1],B[1],i/6),p[1]]; }); };
   l.forEach((a,i) => { const b = l[(i+1)%l.length], c = (up,extra) => bend(at(a,a.hw+(extra?a.side:0),up),a.d,at(b,-b.hw-(extra?b.side:0),up),b.d), up = a.car?TOP:TOP+.02, I = c(up,!a.car); out.push(at(a,a.car?-a.hw:-a.hw-a.side,up),...I); if(a.car){ const K = c(KERB), O = c(KERB,true); P.strip(I,K,4,0,0); P.strip(K,O,0,0,1); P.strip(O,c(-.35,true),4,0,0); } });
   P.fan([n.x,sum(out,p => p[1])/out.length,n.z],[...out,out[0]],k);
@@ -75,19 +77,34 @@ function makeRoads(i,j){
   const g = new THREE.Group(), P = new Paving(), B = new Paving(); V.piers = []; for(const e of S.edges.values()){ const c = e.p[e.p.length>>1]; if(blockOf(c[0])===i&&blockOf(c[1])===j) paveEdge(P,B,e); } for(const n of S.nodes.values()) if(blockOf(n.x)===i&&blockOf(n.z)===j) paveNode(P,n);
   P.mesh(g); B.mesh(g,true); if(V.piers.length){ const I = new Inst(g,unitBox(),wallMat,V.piers.length*2,true); for(const [x,y,z,r,w,h] of V.piers){ I.put(x,y,z,r,w*1.1,h,.9,STONE); I.put(x,y+h-.45,z,r,w*2,.45,1.1,STONE); } I.done(); } furnish(g,i,j); V.root.add(g); V.roads.set(id,g);
 }
+// ── Trees that nobody planted
+const seasonKey = c => [LEAF===AUTUMN,LEAF===BARK,c.bare].join();
+const treesOf = (parent,l,far) => { const o = {}; for(const t of l) (o[t[3]?"fir":V.clima.bare?"bare":"wild"] ||= []).push(t); for(const k in o){ const I = new Inst(parent,TREE[k](),treeMat,o[k].length,false,!far); for(const [x,y,z,fir,q] of o[k]){ const s = 1.05+hash(q,14)*.8; I.put(x,y-.12,z,hash(q,15)*6,s,s*(.95+hash(q,16)*.35),s,fir?FIR[q%3]:LEAF[q%5]); } I.done(); I.m.computeBoundingSphere(); I.m.frustumCulled = true; } };
+function makeWoods(i,j){
+  const id = i*99+j, l = [], g = new THREE.Group(), x0 = i*BLOCK, z0 = j*BLOCK; free_(V.woods.get(id)); for(let b=floor(z0/CELL);b<=min(WOOD-1,floor((z0+BLOCK)/CELL));b++) for(let a=floor(x0/CELL);a<=min(WOOD-1,floor((x0+BLOCK)/CELL));a++){ const n = b*WOOD+a, t = !S.felled.has(n)&&wildTree(n); if(!t||blockOf(t.x)!==i||blockOf(t.z)!==j) continue; const y = floorAt(t.x,t.z); if(y>-.3) l.push([t.x,y,t.z,t.fir,t.q]); }
+  treesOf(g,l); drawThings(g,i,j); V.root.add(g); V.woods.set(id,g);
+}
+// Beyond the building land: woods on the hills, thinner with the distance
+function farWoods(){ free_(V.farWoods); const g = V.farWoods = new THREE.Group(), l = []; for(let i=0;i<(innerWidth<700?9000:20000);i++){ const a = hash(i,11)*2*PI, r = SIZE+(hash(i,12)**1.4)*420, x = cos(a)*r*1.05, z = sin(a)*r*1.05; if(abs(x)<=SIZE&&abs(z)<=SIZE||vnoise(x/52+20+S.seed%61,z/52)*.7+vnoise(x/15,z/15+8)*.3<.5+hash(i,13)*.1||D.wetFar(x,z)>-4||[...D.roads.near(x,z,5)].some(id => nearest(edge(id),x,z).d<6)) continue; const y = D.high(x,z); l.push([x,y,z,vnoise(x/60+S.seed%13,z/60+70)+y*.012>.54,i]); } treesOf(g,l,true); V.root.add(g); }
+// The look of the month: meadow, leaves and snow. Everything with leaves is drawn again when they turn
+let monthSeen = -1;
+function drawSeason(){
+  const m = month(); if(m!==monthSeen){ monthSeen = m; const c = climate(V.C,seasonDay()); V.clima = W.clima = clima = c; LEAF = c.leaf; if(seasonKey(c)!==V.season){ V.season = seasonKey(c); for(let i=0;i<NB;i++) for(let j=0;j<NB;j++) for(const k of "rlw") wait[k].add(i*99+j); farWoods(); } }
+  V.straw.value += (V.clima.straw-V.straw.value)*.02; const pick_ = S.opts.sky&&SKIES[S.opts.sky], w = pick_?{cover:0,rain:0,storm:0,...pick_}:weatherAt(S.tick), cold = V.clima.temp<1.5; goal.cover = w.cover; goal.rain = cold?0:w.rain; goal.storm = cold?0:w.storm; goal.snow = pick_?w.snow||0:cold?w.rain:0; if(pick_){ goal.rain = w.rain; goal.storm = w.storm; } goal.dust = 0;
+}
 // Make the marked blocks again, not more than a few milliseconds of them in one frame
-let wait = {g:new Set(),r:new Set(),l:new Set()};
+let wait = {g:new Set(),r:new Set(),l:new Set(),w:new Set()};
 function flushView(all){
-  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s") wait.g.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size) return;
-  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
+  for(const [what,x,z,r] of D.dirty){ for(let i=blockOf(x-r);i<=blockOf(x+r);i++) for(let j=blockOf(z-r);j<=blockOf(z+r);j++){ const k = i*99+j; if(what!=="s"&&what!=="w") wait.g.add(k); if(what!=="s"&&what!=="t") wait.w.add(k); if(what==="r") wait.r.add(k); if(what==="l"||what==="s") wait.l.add(k); } } D.dirty.clear(); if(!wait.g.size&&!wait.r.size&&!wait.l.size&&!wait.w.size) return;
+  const t = performance.now(); for(const [set,f] of [[wait.r,makeRoads],[wait.l,makeLots],[wait.g,makeGround],[wait.w,makeWoods]]) for(const k of set){ if(!all&&performance.now()-t>9) return; set.delete(k); f(floor(k/99),k%99); } renderer.shadowMap.needsUpdate = true;
 }
 
 // ── Buildings, by the catalogue of GitCity: buildLot() draws a plot into whatever W offers, here into lists that become instances of exactly that size
 const LIST = {boxes:[unitBox,() => wallMat,1],cyls:[unitCyl,() => cylMat,1],posts:[() => new THREE.CylinderGeometry(.5,.5,1,7,1).translate(0,.5,0),() => wallMat,1],roofs:[unitGable,() => roofMat],hips:[unitHip,() => roofMat],squares:[unitPagoda,() => roofMat],east:[unitEast,() => roofMat],domes:[unitDome,() => shellMat,1],vaults:[unitVault,() => shellMat,1],lotTrees:[() => TREE[V.C.tree==="leaf"&&V.clima.bare?"bare":V.C.tree](),() => treeMat]};
 LOFT.forEach((f,i) => LIST["loft"+i] = [f,() => cylMat,1]);
-const typeOf = {}; const catalogue = n => typeOf[n]||(typeOf[n] = TYPES.modern.find(t => t.n===n));
+const typeOf = {}; const catalogue = (n,era="modern") => typeOf[era+n]||(typeOf[era+n] = (TYPES[era]||TYPES.modern).find(t => t.n===n));
 function drawPlot(l,F){
-  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; W = F; if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k); buildLot({id:l.id,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t}},0,1,0); } W = W0;
+  F.y = l.y-.02; const b = l.b, W0 = W; if(!b) return; F.C = eraC(b.era); F.use(b.era); F.dark = dark(l)?100:0; W = F; try{ if(S.tick<b.done) site(l,F); else { const v = b.v, t = catalogue(b.k,b.era); buildLot({id:l.look??l.id,park:!!t?.park,x:l.x,z:l.z,rot:l.rot,w:l.w,d:l.d,size:l.size,c:clamp(.1+v*.08,0,1),com:USES[l.use]?.of!=="home",ind:USES[l.use]?.of==="work",e:{w:edge(l.e)?.k==="avenue"?2:1},ev:Array.from({length:12},(_,i) => i<=v?0:Infinity),kind:{[v]:t||null}},0,1,0); } }finally{ W = W0; }
 }
 // A building site: levelled soil, a fence, then floor after floor on posts, with a crane beside a tall one
 function site(l,F){
@@ -97,9 +114,17 @@ function site(l,F){
   if(f>3){ const h = f*1.1+4, x = l.w*.42, z = -l.d*.38; B(x,0,z,.28,h,.28,"#d9a62e"); B(x-l.w*.32,h,z,l.w*1.05,.2,.2,"#d9a62e"); B(x+l.w*.17,h-.5,z,.5,.5,.4,"#7c7f80"); B(x-l.w*.6,h-2.2,z,.04,2.2,.04,"#30363a"); }
 }
 function makeLots(i,j){
-  const id = i*99+j; free_(V.lots.get(id)); const g = new THREE.Group(), F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}; for(const k in LIST){ const l = got[k] = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; if(k.startsWith("loft")) F.lofts.push(o); else F[k] = o; }
-  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j) drawPlot(l,F); for(const k in got) if(got[k].length){ const [geo,mat,st] = LIST[k], q = new Inst(g,geo(),mat(),got[k].length,!!st); for(const a of got[k]) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } V.root.add(g); V.lots.set(id,g);
+  const id = i*99+j, s = shelves(), g = new THREE.Group(); free_(V.lots.get(id)); for(const [k,m] of V.marks) if(m.block===id){ drop_(m); V.marks.delete(k); }
+  for(const l of S.lots.values()) if(l.b&&blockOf(l.x)===i&&blockOf(l.z)===j){ if(l.size==="M"&&S.tick>=l.b.done&&(catalogueAll(),markOf.has(l.b.k))){ const m = markGroup(l.b.k); m.block = id; m.g.position.set(l.x,l.y,l.z); m.g.rotation.y = l.rot; V.root.add(m.g); V.marks.set(l.id,m); } else drawPlot(l,s.F); } bake(g,s.got); V.root.add(g); V.lots.set(id,g); W.marks = [...V.marks.values()]; if(W.marks.length) dirty = true;
 }
+// Lists that take the pieces buildLot() puts down, and the meshes made of them
+function shelves(){ const F = {C:V.C,type:"play",y:0,lofts:[]}, got = {}, made = {};
+  F.use = era => { const L = partsOf(era), id = L===LIST?"":era; if(!made[id]){ const m = made[id] = {lofts:[]}; for(const k in L){ const l = [], o = {n:0,put(x,y,z,...a){ if(F.dark&&a.length>5) a[5] += 100; l.push([x,y+F.y,z,...a]); }}; got[id+k] = [L[k],l]; if(k.startsWith("loft")) m.lofts[+k.slice(4)] = o; else m[k] = o; } } Object.assign(F,made[id]); }; F.use();
+  F.autos = v => { if(F.C.era) return null; const k = kindOf(v*1e4), id = "auto_"+k; if(!got[id]){ const l = [], o = {n:0,put(x,y,z,...a){ l.push([x,y+F.y,z,...a]); }}; got[id] = [[() => fleetGeo(k).clone(),() => V.wheelMat ||= wheelMat(),0],l]; made[id] = o; } return {list:made[id],col:paintOf(v*1e4)}; }; return {F,got}; }
+// Egypt and the Wild West have pieces of their own in some of the lists: their towns put them there, and here they do it for an empty one
+const partsOf = era => { const f = {egypt:egyptProps,west:westProps}[era], tree = era&&eraC(era).tree, k = f?era:""; if(!f&&tree!=="palm") return LIST; V.parts ||= {}; if(V.parts[era]) return V.parts[era]; const L = {...LIST}; if(tree==="palm") L.lotTrees = [TREE.palm,() => treeMat];
+  if(f){ const none = {children:[],add(){}}, w = {root:none,lofts:[],trees:[],wild:[],wildM:[],poles:{m:{}},C:{hubs:[]},streetTrees:{m:{},n:0,put(){},done(){}}}; f(w); const own = q => [() => q.m.geometry.clone(),() => q.m.material,q.s?1:0]; for(const n in w) if(w[n]?.m?.geometry&&n in LIST) L[n] = own(w[n]); w.lofts.forEach((q,i) => { L["loft"+i] = own(q); }); } return V.parts[era] = L; };
+function bake(g,got){ for(const k in got) if(got[k][1].length){ const [[geo,mat,st],list] = got[k], q = new Inst(g,geo(),mat(),list.length,!!st); for(const a of list) q.put(...a); q.done(); q.m.computeBoundingSphere(); q.m.frustumCulled = true; } }
 const free_ = g => { if(!g) return; g.traverse(o => { if(o.isInstancedMesh) o.dispose(); if(o.geometry) o.geometry.dispose(); }); g.removeFromParent(); };
 // How tall a plot is, for pointing at it
-const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.use==="low"?3:FLOORS_[l.b.v]*1.15+2;
+const tallness = l => !l.b?.v?0:S.tick<l.b.done?3:l.size==="M"?markSize(l.b.k)[2]:l.use==="green"?1.2:l.use==="low"||l.use==="old"&&l.b.v<3?3:FLOORS_[l.b.v]*1.15+2;

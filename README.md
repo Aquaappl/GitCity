@@ -15,6 +15,37 @@ A 3D town in your browser that grows with every commit you make on GitHub.
 - Fifteen phases of daylight, seasons that follow the local climate, and nine languages.
 - **Pictures.** Settings → Take a picture hides the controls and saves the view as a large image on your device. *Compare with* puts the same view a month or a year ago beside it, as your commits had built it by then, and *Same place as last time* takes you back to where you took the last picture of this town.
 
+## Build a town yourself
+
+**Build** at the top of the page opens a game of its own. No account is needed, and the town that grows with your commits is not touched.
+
+1. Choose the land and press **Begin**.
+2. **Roads:** click where a road starts, then where it ends. New roads join the ones they meet.
+3. **Zones:** drag along the side of a road, first for houses, then for workshops and shops. People move in by themselves if there is work and a way to it.
+4. **Look:** click a building or a road to see how it is doing and what it is missing.
+
+| | Mouse and keys | Touch |
+|---|---|---|
+| Move, turn, zoom | Drag, right drag, wheel. Or W A S D, Q E | One finger, two fingers |
+| Take back | Ctrl + Z | The arrow at the top |
+| Drop a tool | Esc or right click | **Look** |
+| Pause, speed | Space, 1 2 3 | The buttons at the top |
+| Build without a mouse | Arrow keys lead a cross, Enter clicks | |
+
+The game speaks the nine languages of the page. Buildings of other times and places keep their English names outside Japanese.
+
+**Tasks** in the start menu are towns with a problem: one bridge for everybody, a quarter that was cut off, lorries among homes, a station to build, a village in debt, a blackout. Solve them, or just go on building.
+
+**The town that is on the page can come along.** *Look what comes along* in the start menu makes a copy of it: land, roads, houses and most landmarks. It says beforehand what is left out, such as freeways and the railway. The copy knows nothing of your GitHub name or history, and the original stays as it is. For its first year the region supplies power and water.
+
+**Railway:** lay track, put stations beside straight pieces near a road, choose the stations of a line in order. Track crosses roads on level crossings with gates, or above them. Lead the track to the edge of the land and *Link to the region*: commuters and visitors then come and go by train.
+
+**What if there were a bridge here?** *Menu → What if…* stops the clock and lets you change the town. Then the town with and without the change is run for 3 or 12 months and compared. Going on with the change makes a new saved town.
+
+**Menu → Chronicle** keeps pictures from one fixed place, by hand or every few months, and puts two of them side by side.
+
+Towns are kept in this browser only, with two older copies of each in case one is damaged. Clearing the site data removes them, so use **Menu → Save as a file** for the ones you care about. The file can be opened on another computer.
+
 ## Put your own town online
 
 1. Fork or copy this repository to your account. The repository has to be public unless your plan allows GitHub Pages for private ones.
@@ -119,6 +150,7 @@ npx serve dist
 | `src/junctions.js` | How cars cross a junction: lanes, curves, who goes first |
 | `src/render.js`, `src/shapes.js` | Materials for walls, windows, roofs and roads, trees, basic shapes |
 | `src/sky.js` | Daylight, seasons, weather, disasters |
+| `src/play/` | The game: rules (`core`, `map`, `roads`, `lots`, `sim`, `move`, `walk`, `check`) and what you see of it |
 | `tools/geo/` | Scripts that turned OpenStreetMap roads into `src/geodata.js` |
 
 To add a building, a town or a landmark, read [agent.md](agent.md). Add `?city=paris&seed=7` to the address to open a certain town. Please send changes as pull requests.
