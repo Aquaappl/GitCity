@@ -4,12 +4,14 @@ const priceOf = q => GEAR[q.k]?.price??CARE[q.k]?.price??PRICE_[q.k]??rint(q.w*q
 const spotOf = q => { if(q.on){ const e = edge(q.on.e); return e&&frontage(e,q.on.q)?{...plotAt(e,q.on.q,q.on.s-q.w/2,q.size,q.w,q.d),use:q.use}:null; }
   const l = {x:q.x,z:q.z,rot:q.rot,w:q.w,d:q.d,size:q.size,use:q.use,e:0,s:0,q:1}, H = [...corners(l),[l.x,l.z]].map(p => height(...p)); l.y = rint((sum(H,h => h)/H.length+.1)*100)/100; return l; };
 // not: the plot that is being moved. room: whether the spot is free, with the reason if it is not
+// What a building needs around it, by name: (plot,order) => the reason why not, or nothing
+const SITE = {};
 function planPlace(q,not=0){
   const l = spotOf(q); if(!l) return no("gone"); const bad = err => no(err,{l}); if(q.on){ const F = frontage(edge(q.on.e),q.on.q), a = q.on.s-q.w/2, b = q.on.s+q.w/2; if(a<F[0]-.01||b>F[1]+.01||!onGround(edge(q.on.e),q.on.s)) return bad("noplot"); }
   const c = cos(l.rot), s = sin(l.rot), n = max(2,ceil(max(l.w,l.d)/3)), steep = q.size==="M"?5:2.6, near = [...D.roads.near(l.x,l.z,hypot(l.w,l.d)/2+1)].map(edge); for(let i=0;i<=n;i++) for(let j=0;j<=n;j++){ const a = (i/n-.5)*l.w, b = (j/n-.5)*l.d, x = l.x+c*a+s*b, z = l.z-s*a+c*b; if(!inside(x,z,2)) return bad("edge"); if(isWet(x,z)) return bad("wet"); if(abs(height(x,z)-l.y)>steep) return bad("slope"); for(const e of near) if(nearest(e,x,z).d<e.hw+ROADS[e.k].side+.05) return bad("onroad"); }
   for(const e of near) for(const p of e.p){ const x = p[0]-l.x, z = p[1]-l.z; if(abs(c*x-s*z)<l.w/2+e.hw&&abs(s*x+c*z)<l.d/2+e.hw) return bad("onroad"); }
   const hit = []; for(const id of D.lots.near(l.x,l.z,hypot(l.w,l.d)/2+.3)){ const t = lot(id); if(id===not||!overlap(l,t)) continue; if(t.b||t.pin) return bad("taken"); hit.push(id); }
-  if(!q.on) findRoad(l); return {ok:true,l,hit,cost:not?rint(priceOf(q)*.4):priceOf(q),far:!l.e};
+  const wrong = SITE[q.k]?.(l,q); if(wrong) return bad(wrong); if(!q.on) findRoad(l); return {ok:true,l,hit,cost:not?rint(priceOf(q)*.4):priceOf(q),far:!l.e};
 }
 function placeLot(q){
   const p = planPlace(q); if(!p.ok) return p; if(!canPay(p.cost)) return no("money",{cost:p.cost}); for(const id of p.hit) dropLot(id); const l = {id:newId(),...p.l,b:{k:q.k,...(q.era&&{era:q.era}),v:q.v,from:S.tick,done:free()?S.tick:S.tick+rint((q.size==="M"?14:q.size==="L"?5:3.2)*HOUR*(1+q.v*.25)),r:0,to:[],n:0,bad:{}},hand:true,look:q.look};

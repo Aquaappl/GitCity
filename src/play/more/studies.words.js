@@ -1,0 +1,19 @@
+words({
+  map_study:["Upper schools","高校・大学","高中与大学","高中與大學","고교·대학","Instituto y universidad","Lycées et université","Oberschulen und Uni","Ensino médio e superior"],
+  st_after:["After the first school","卒業後の進学先","升学去向","升學去向","진학하는 학교","Tras la escuela","Après l’école","Nach der ersten Schule","Depois da escola"],
+  st_uni:["University","大学","大学","大學","대학","Universidad","Université","Universität","Universidade"],
+  st_none:["away from here","街の外","外地","外地","도시 밖","fuera de la ciudad","hors de la ville","auswärts","fora da cidade"],
+  st_young:["Young people at school in town","街の高校に通う若者","在本市就读的青少年","在本市就讀的青少年","시내 학교에 다니는 청소년","Jóvenes que estudian aquí","Jeunes scolarisés en ville","Jugendliche an Schulen der Stadt","Jovens estudando na cidade"],
+  st_students:["Students at the university","大学生","大学生","大學生","대학생","Estudiantes universitarios","Étudiants à l’université","Studierende","Estudantes universitários"],
+  st_room:["Places after the first school","高校・大学の定員","高中与大学名额","高中與大學名額","고교·대학 정원","Plazas tras la escuela","Places après l’école","Plätze nach der ersten Schule","Vagas depois da escola"],
+  st_both:["upper school and university","高校も大学も通える","高中和大学均可就读","高中和大學均可就讀","고교와 대학 모두","instituto y universidad","lycée et université","Oberschule und Universität","ensino médio e universidade"],
+  st_one:["one of the two","どちらか一方","其中之一","其中之一","둘 중 하나","uno de los dos","l’un des deux","eines von beiden","um dos dois"],
+  st_away:["has to study elsewhere","街の外で学ぶ","只能去外地求学","只能去外地求學","밖에서 배워야 함","estudia fuera","doit étudier ailleurs","muss auswärts lernen","estuda fora"],
+  st_near:["can study in town","街の中で進学できる","可在本市升学","可在本市升學","시내에서 진학 가능","puede estudiar aquí","peut étudier sur place","kann hier weiterlernen","pode estudar aqui"],
+  st_was:["Six months ago {n}% had a degree.","6か月前の大学卒は {n}% でした。","六个月前大学学历占 {n}%。","六個月前大學學歷佔 {n}%。","6개월 전 대졸 비율은 {n}%였습니다.","Hace seis meses, el {n} % tenía título.","Il y a six mois, {n} % étaient diplômés.","Vor sechs Monaten hatten {n} % ein Studium.","Há seis meses, {n}% tinham diploma."],
+  st_about:["It takes years until those who study here work here. Offices earn more where many have a degree.","ここで学んだ人が働き始めるまでには年月がかかります。大学卒が多いとオフィスの収入が増えます。","在此求学的人要多年后才工作。大学学历者多，办公企业收入更高。","在此求學的人要多年後才工作。大學學歷者多，辦公企業收入更高。","이곳에서 배운 사람이 일하기까지는 몇 해가 걸립니다. 대졸자가 많으면 사무실 수입이 늘어납니다.","Pasan años hasta que quienes estudian aquí trabajan aquí. Las oficinas ganan más donde hay muchos titulados.","Il faut des années avant que ceux qui étudient ici y travaillent. Les bureaux gagnent plus là où les diplômés sont nombreux.","Es dauert Jahre, bis wer hier lernt auch hier arbeitet. Büros verdienen mehr, wo viele studiert haben.","Leva anos até que quem estuda aqui trabalhe aqui. Escritórios ganham mais onde há muitos diplomados."],
+  sv_books:["more students finish with a degree","卒業まで進む学生が増える","更多学生取得学位","更多學生取得學位","학위를 마치는 학생이 늘어남","más estudiantes acaban la carrera","plus d’étudiants vont au diplôme","mehr Studierende schließen ab","mais estudantes concluem o curso"],
+  wl_future:["Chances for the young","若者の進学先","青年升学机会","青年升學機會","청년의 진학 기회","Futuro de los jóvenes","Avenir des jeunes","Chancen der Jugend","Futuro dos jovens"],
+  vo_future:["“Our daughter has to move away to go on with school.”","「娘は進学のために街を出るしかありません」","“女儿想继续念书，只能搬去外地。”","「女兒想繼續唸書，只能搬去外地。」","“딸아이가 진학하려면 이사를 가야 해요.”","«Nuestra hija tiene que irse para seguir estudiando.»","« Notre fille doit partir pour poursuivre ses études. »","„Unsere Tochter muss wegziehen, um weiter zur Schule zu gehen.“","“Nossa filha precisa se mudar para continuar os estudos.”"],
+  vg_future:["“She can study here and live at home.”","「家から通って進学できるようになりました」","“她能在这里念书，还住在家里。”","「她能在這裡唸書，還住在家裡。」","“집에서 다니며 진학할 수 있게 됐어요.”","«Puede estudiar aquí y vivir en casa.»","« Elle peut étudier ici et habiter à la maison. »","„Sie kann hier studieren und zu Hause wohnen.“","“Ela pode estudar aqui e morar em casa.”"]
+});

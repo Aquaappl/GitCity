@@ -2,7 +2,7 @@
 // They keep to the pavements and footpaths, cross at junctions when it is safe, and cars give way to those who have waited.
 // Saved of a walker: {id,r: route of edges,i,s: place on it,q: side in the direction of walking,from,to,n,k,t,legs: the way round a junction [[x,z,x,z,arm or 0],...],j: which one,f: way done on it,w: ticks waited}
 const PACE = .088, FAR = 95;
-const paceOf = c => PACE*(.88+.24*hash(c.id,73));
+const paceOf = c => (c.bike?PACE*3.1:PACE)*(.88+.24*hash(c.id,73));
 const footSide = e => ROADS[e.k].lanes?e.hw+ROADS[e.k].side*.55:e.hw*.45;
 function footAt(r,s,q,o){ const e = edge(abs(r)), f = r>0; on(e,f?s:e.len-s,o); if(!f){ o[2] = -o[2]; o[3] = -o[3]; } const w = footSide(e)*q; o[0] -= o[3]*w; o[1] += o[2]*w; o[4] += ROADS[e.k].lanes?KERB_:.12; return o; }
 const KERB_ = .17;
@@ -38,7 +38,7 @@ function walkTick(){
       let ok = c.w>120; if(!ok){ ok = true; for(const d of [1,-1]) for(let l=0;l<lanesOf(e);l++) for(const o of D.lanes.get(laneKey(d*e.id,l))||[]){ const s = d>0?o.s:e.len-o.s, me = r>0?c.s:e.len-c.s, z = (me-s)*d; if(z>-2.4&&z<2.4+o.v*34) ok = false; } } if(!ok){ c.w++; continue; } c.over = 1; } if(c.over){ c.over += v; if(c.over<footSide(e)*2) continue; }
     if(c.bus){ S.walks.delete(c.id); joinQueue(c); continue; }
     if(c.to<0){ const o = footAt(r,c.s,c.q,[]); c.st = [r2(o[0]),r2(o[1]),B.x,B.z,2+floor(rand()*5),0]; c.way = [[c.st[0],c.st[1]]]; delete c.legs; continue; }
-    S.walks.delete(c.id); const now = S.move.now; now.done++; now.time.push(S.tick-c.t); event("trip",c); if(c.k==="shop"||c.k==="park") insertPlan([S.tick+rint(HOUR*(.4+hash(c.id,72))),c.to,c.from,c.n,"home"]); }
+    S.walks.delete(c.id); if(c.quiet) continue; const now = S.move.now; now.done++; now.time.push(S.tick-c.t); event("trip",c); if(c.k==="shop"||c.k==="park") insertPlan([S.tick+rint(HOUR*(.4+hash(c.id,72))),c.to,c.from,c.n,"home"]); }
 }
 // After a change of the roads
 function mendWalks(same){       // same: the town as it was saved, those who are crossing go on

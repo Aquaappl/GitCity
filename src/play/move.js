@@ -5,7 +5,7 @@
 const GAP = .75, PULL = 14;                              // room between cars, ticks to leave or enter a plot
 // People one car or group on the screen stands for: more in a larger town, so that streets of true size are not asked to carry every single person
 const crowd = () => clamp(rint(3+D.sum.pop/450),3,16);
-const LONG = {goods:3.2,bus:3.6,waste:2.7,fire:2.8,aid:2}, long = c => LONG[c.k]||1.75;
+const LONG = {goods:3.2,bus:3.6,tram:6.4,waste:2.7,fire:2.8,aid:2}, long = c => c.tram?LONG.tram:LONG[c.k]||1.75;
 const laneSide = (k,n) => ROADS[k].at?ROADS[k].at[n]:k==="avenue"?[.85,2.28][n]:k==="oneway"?[-.76,.76][n]:k==="lane"?.6:.74;
 const lanesOf = e => ROADS[e.k].lanes, laneKey = (r,l) => r*4+l;
 const endOf = r => { const e = edge(abs(r)); return r>0?e.b:e.a; }, startOf = r => { const e = edge(abs(r)); return r>0?e.a:e.b; };
@@ -29,7 +29,7 @@ function meet(a,b){ const k = a.key+"|"+b.key; let m = D.meets.get(k); if(m!==un
 const LIGHT = 300, AMBER = 20;
 // Four households in ten have no car of their own. They take a bus where one goes; without one they ride along with somebody, as before
 const ownsCar = l => hash(l.id,81)>.4;
-const target_ = c => c.k==="bus"?c.stop?stopPlace(c.stop):0:c.to?lot(c.to):0;
+const target_ = c => c.k==="bus"?c.stop?stopPlace(c.stop):c.dep?lot(c.dep):0:c.to?lot(c.to):0;
 const control = n => n.ctl||(joint(n.id).list.length>2&&joint(n.id).list.some(a => isBig(a.k))?"light":"yield");
 function phases(id){ let p = D.phase.get(id); if(p) return p; const g = []; for(const a of joint(id).list){ const q = g.find(l => l.some(b => { const d = angleOf(a.d,b.d); return d>PI-.75; })&&l.length<2); q?q.push(a):g.push([a]); } p = new Map(); g.forEach((l,i) => l.forEach(a => p.set(a.e,i))); p.n = g.length; D.phase.set(id,p); return p; }
 // The lights see who is waiting: a direction without cars is passed over, a busy one gets more time. Saved at the node: lit [phase, tick it turned]
@@ -41,24 +41,28 @@ function changeLights(){ for(const id of D.lights ||= [...S.nodes.keys()].filter
 // A road without room for one more car right now: worth a way round
 const full = r => { const e = edge(abs(r)); for(let l=0;l<lanesOf(e);l++) if(roomOn(r,l)>=4) return false; return true; };
 const slow = (e,d) => { const t = e.tr?.t?.[d>0?0:1]; return max(e.len/topSpeed(e),t||0); };
+const wayKind = c => c.tram?"tram":c.k==="goods";       // goods: true keeps away from quiet streets, "tram" needs tracks and may turn back at any crossing
 function route(a,b,salt=0,goods=false){                 // from plot a to plot b, 0 is the way out of the map. Answers signed edges, or null
-  const ext = D.ext, goal = b?edge(b.e):null, from = a?edge(a.e):null, O = new Map(), H = new Heap(); if(a&&!from||b&&!goal) return null; const push = (n,c,v) => { const o = O.get(n); if(o&&c>=o.c) return; O.set(n,{c,v}); H.push(c,n); };
+  const ext = D.ext, goal = b?edge(b.e):null, from = a?edge(a.e):null, O = new Map(), H = new Heap(); const tram = goods==="tram"; if(a&&!from||b&&!goal||tram&&(!a||!b||!ROADS[from.k].tram||!ROADS[goal.k].tram)) return null; const push = (n,c,v) => { const o = O.get(n); if(o&&c>=o.c) return; O.set(n,{c,v}); H.push(c,n); };
   if(from&&from===goal){ const d = b.s>a.s?1:-1; if(may(from,d)&&abs(b.s-a.s)>1&&(a.dir||d)===d&&(b.dir||d)===d) return [d*from.id]; }
   if(from){ const f = a.s/from.len; if(may(from,-1)&&a.dir!==1) push(from.a,slow(from,-1)*f,-from.id); if(may(from,1)&&a.dir!==-1) push(from.b,slow(from,1)*(1-f),from.id); } else for(const n of ext) push(n,0,0);
   let end = null, best = 1e9; const tail = goal&&{a:may(goal,1)&&b.dir!==-1?slow(goal,1)*b.s/goal.len:1e9,b:may(goal,-1)&&b.dir!==1?slow(goal,-1)*(1-b.s/goal.len):1e9};
   while(H.n){ const c = H.top(), n = H.pop(); if(c>=best) break; const o = O.get(n); if(c>o.c) continue;
     if(goal){ if(n===goal.a&&tail.a<1e9&&c+tail.a<best){ best = c+tail.a; end = [n,goal.id]; } if(n===goal.b&&tail.b<1e9&&c+tail.b<best){ best = c+tail.b; end = [n,-goal.id]; } } else if(D.ext.includes(n)&&o.v){ best = c; end = [n,0]; break; }
-    const Q = goods?quietRoads():null, deg = arms(n).length, J = deg>2?8+(control(node(n))==="light"?22:0):0; for(const id of arms(n)){ const e = edge(id); if(!ROADS[e.k].lanes) continue; const d = e.a===n?1:-1; if(!may(e,d)||d*id===-o.v&&deg>1) continue; push(other(e,n),c+slow(e,d)*(1+.16*hash(id*7+salt,51))+J+(full(d*id)?260:0)+(Q?.has(id)?500:0),d*id); } }
+    const Q = goods===true?quietRoads():null, deg = arms(n).length, J = deg>2?8+(control(node(n))==="light"?22:0):0; for(const id of arms(n)){ const e = edge(id); if(!ROADS[e.k].lanes||tram&&!ROADS[e.k].tram) continue; const d = e.a===n?1:-1; if(!may(e,d)||d*id===-o.v&&deg>1&&!tram) continue; push(other(e,n),c+slow(e,d)*(1+.16*hash(id*7+salt,51))+J+(full(d*id)?260:0)+(Q?.has(id)?500:0),d*id); } }
   if(!end) return null; const r = end[1]?[end[1]]:[]; for(let n=end[0];;){ const v = O.get(n).v; if(!v) break; r.unshift(v); if(from&&abs(v)===from.id&&n===(v>0?from.b:from.a)&&(O.get(startOf(v))?.c??1e9)>=O.get(n).c-slow(from,sign_(v))*.999) break; n = startOf(v); if(r.length>400) return null; } return r;
 }
 
 // ── The day's journeys. Drawn up at three in the morning; [tick, from, to, people, errand]
 const SHIFT = {works:[5.4,2.6,14.8],depot:[4.8,2.8,13.8],office:[6.9,2.8,16.2],shops:[8,2.4,17.6],mixed:[8.2,2.4,17.8],civic:[6.4,2.8,15.4],mark:[8.4,2.4,17.4]};
+// Journeys that systems add: (home or other plot,add(hour,from,to,people,errand),some,day,people in a car)
+const TRIPS = [];
 function planDay(){
   const PER_CAR = crowd(), base = S.tick-S.tick%DAY, P = [], add = (h,...x) => P.push([rint(base+h*HOUR),...x]), day = floor(S.tick/DAY), some = (v,i,k) => floor(v)+(hash(i*31+day*7,k)<v%1?1:0); for(const l of S.lots.values()){ if(!up(l)) continue; const b = l.b;
     if(b.r){ for(const [w,n] of b.to){ const T = SHIFT[w?lot(w).use:"works"]||SHIFT.works; for(let i=0,k=some(n/PER_CAR,l.id+w*13,61);i<k;i++){ const h = hash(l.id*17+w*3+i,62), g = hash(l.id*17+w*3+i,63), q = min(PER_CAR,n); add(T[0]+T[1]*h-(w?0:.6),l.id,w,q,"work"); add(T[2]+3*g,w,l.id,q,"home"); } }
       for(let i=0,k=some(b.r*.085,l.id,64);i<k;i++) add(9.5+9*hash(l.id*5+i+day,65),l.id,-1,min(b.r,2),"shop"); }
     if(b.sc&&b.r) for(let i=0,k=min(4,some(b.r*PUPILS/PER_CAR,l.id,75));i<k;i++){ const h = hash(l.id*7+i,76); const n = max(1,min(PER_CAR,rint(b.r*PUPILS))); add(6.8+1.9*h,l.id,b.sc,n,"school"); add(13.6+2.6*h,b.sc,l.id,n,"home"); }
+    for(const f of TRIPS) f(l,add,some,day,PER_CAR);
     if(b.r) for(let i=0,k=some(b.r*(weekend_(day)?.09:.05),l.id,77);i<k;i++) add(9+8*hash(l.id*3+i+day,78),l.id,-2,min(b.r,1+floor(hash(l.id+i,79)*2)),"park");
     if(b.n&&(l.use==="works"||l.use==="depot")) for(let i=0,k=some((b.n*.03+(l.use==="depot"?.6:0))*3/PER_CAR,l.id,66);i<k;i++){ const h = 5+14*hash(l.id+i*3+day,67); add(h,l.id,0,1,"goods"); add(h+2+3*hash(l.id+i,68),0,l.id,1,"goods"); }
     if(b.n&&jobs(l)&&USES[l.use].of==="shop"&&hash(l.id+day,69)<1.05/PER_CAR) add(4+4*hash(l.id+day,70),0,l.id,1,"goods"); }
@@ -75,11 +79,12 @@ function setOut([,a,b,n,k]){
   if(b===-2){ B = byWay(A,[...[...spotsNow().values()].filter(p => hypot(p.x-A.x,p.z-A.z)<FAR*1.3),...(D.greens ||= [...S.lots.values()].filter(l => up(l)&&l.e&&(l.use==="green"||l.use==="mark")))]); if(!B||hypot(B.x-A.x,B.z-A.z)>FAR*1.6) return void event("none",{from:a,k,n}); if(B.id<0){ const f = footRoute(A,B); return f?setWalk(A,B,n,k,f):0; } }
   // To and from the world outside: who takes the train in the morning also comes back by it
   if(k!=="goods"&&(!A||!B)&&S.lines.size){ const X = A||B, bus = byBus(A,B); if(bus){ const r = route(A,B,0), t = r?.length?sum(r,q => slow(edge(abs(q)),q))+620:1e6, w = isHome(X)&&!ownsCar(X)?500:0; if(hash(X.id,87)<1/(1+Math.exp((bus.c-t-w)/170))&&setBus(A,B,n,k,bus)) return; } }
-  const r = route(A,B,S.tick%997,k==="goods"); if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?sum(r,q => slow(edge(abs(q)),q)):1e6,n); if(f) return setWalk(A,B,n,k,f); const bus = byBus(A,B); if(bus){ const t = r?.length?sum(r,q => slow(edge(abs(q)),q))+190+arms_(B)*14:1e6, walk = hypot(A.x-B.x,A.z-B.z)*1.25/PACE; if((ownsCar(isHome(A)?A:B)?walk>bus.c*1.1&&hash(A.id*3+B.id+S.tick%7,80)<1/(1+Math.exp((bus.c-t-330)/190)):bus.c<walk*1.25+150&&(A.x-B.x)**2+(A.z-B.z)**2>3600)&&setBus(A,B,n,k,bus)) return; } } if(!r?.length){ S.move.now.none++; return void event("none",{from:a,to:B?B.id:0,k,n}); } const c = {id:newId(),r,i:0,s:0,v:0,l:0,u:-1,go:0,out:0,from:a,to:B?B.id:0,n,k,t:S.tick,at:S.tick,w:0,p:A?PULL:0}; S.queue.push(c);
+  if(k!=="goods"&&PARK.ride?.(A,B,n,k)) return; let r = route(A,B,S.tick%997,k==="goods"); const extra = k!=="goods"&&PARK.cost?PARK.cost(B||A):0; if(A&&B&&k!=="goods"){ const f = prefersFeet(A,B,r?extra+sum(r,q => slow(edge(abs(q)),q)):1e6,n); const by_ = r?extra+sum(r,q => slow(edge(abs(q)),q)):1e6; if(f) return setWalk(A,B,n,k,f); for(const w of WHEELS) if(w.soon&&w.go(A,B,n,k,by_)) return; const bus = byBus(A,B); if(bus){ const t = r?.length?sum(r,q => slow(edge(abs(q)),q))+190+arms_(B)*14+extra:1e6, walk = hypot(A.x-B.x,A.z-B.z)*1.25/PACE; if((ownsCar(isHome(A)?A:B)?walk>bus.c*1.1&&hash(A.id*3+B.id+S.tick%7,80)<1/(1+Math.exp((bus.c-t-330)/190)):bus.c<walk*1.25+150&&(A.x-B.x)**2+(A.z-B.z)**2>3600)&&setBus(A,B,n,k,bus)) return; } } if(k!=="goods"&&A&&B) for(const w of WHEELS) if(!w.soon&&w.go(A,B,n,k,r?.length?sum(r,q => slow(edge(abs(q)),q)):1e6)) return; if(!r?.length){ S.move.now.none++; return void event("none",{from:a,to:B?B.id:0,k,n}); } let from = A, to = B; const more = {}; if(k!=="goods"&&PARK.spot){ const P = B&&PARK.spot(A,B,k), Q = A&&PARK.spot(null,A,"from"); if(Q&&Q!==B){ from = Q; more.src = a; } if(P&&P!==from){ to = P; more.goal = B.id; } if(from!==A||to!==B){ const r1 = route(from,to,S.tick%997); if(r1?.length) r = r1; else{ from = A; to = B; delete more.src; delete more.goal; } } }
+  const c = {id:newId(),r,i:0,s:0,v:0,l:0,u:-1,go:0,out:0,from:from?from.id:0,to:to?to.id:0,n,k,t:S.tick,at:S.tick,w:0,p:A?PULL:0,...more}; S.queue.push(c);
 }
 const enterLane = (c,s) => { const e = edge(abs(c.r[c.i])), n = lanesOf(e), first = pickLane(c,c.i,n); for(const l of n>1?ROADS[e.k].bus&&c.k!=="bus"&&!siren(c)?[first]:[first,1-first]:[0]){ const L = D.lanes.get(laneKey(c.r[c.i],l))||[], half = long(c)/2; let k = 0; while(k<L.length&&L[k].s>s) k++; const f = L[k-1], b = L[k]; if(b?.go||f&&f.s-long(f)/2-half-s<GAP||b&&s-half-(b.s+long(b)/2)<GAP+b.v*9) continue; c.l = l; c.s = s; if(!D.lanes.has(laneKey(c.r[c.i],l))) D.lanes.set(laneKey(c.r[c.i],l),L); L.splice(k,0,c); return true; } return false; };
 // The lane that suits the turn after this road: kerb side for a turn that way, the inner one for the other
-function pickLane(c,i,n){ if(n<2) return 0; const r = c.r[i], r2 = c.r[i+1]; if(c.k==="bus") return 1; if(ROADS[edge(abs(r)).k].bus) return 0; if(!r2) return 1; const t = turnOf(r,0,r2,0); if(t.back||t.side<0) return 0; if(t.side>0) return 1; const q = l => (D.lanes.get(laneKey(r,l))||[]).length; return q(0)<=q(1)?0:1; }
+function pickLane(c,i,n){ if(n<2) return 0; const r = c.r[i], r2 = c.r[i+1]; if(c.k==="bus") return c.tram?0:1; if(ROADS[edge(abs(r)).k].bus) return 0; if(!r2) return 1; const t = turnOf(r,0,r2,0); if(t.back||t.side<0) return 0; if(t.side>0) return 1; const q = l => (D.lanes.get(laneKey(r,l))||[]).length; return q(0)<=q(1)?0:1; }
 // Sixty a tick look for a gap, in a long line by turns, so that one full street does not hold up the rest. Who finds none in three hours stays where they are
 const PATIENCE = 3*HOUR;
 function release(){ for(let i=S.queue.length>60?S.tick*60%S.queue.length:0,k=0;i<S.queue.length&&k<60;k++){ const c = S.queue[i], a = c.from&&lot(c.from), e = edge(abs(c.r[0])); if(!e||a===undefined||a&&!a.b||S.tick-c.t>PATIENCE&&!isVan(c)&&c.k!=="bus"){ S.queue.splice(i,1); S.move.now.none++; if(a?.b) event("none",c); continue; } const s = c.s0!==undefined?c.s0:a?clamp(c.r[0]>0?a.s:e.len-a.s,backOf(e,startOf(c.r[0]))+.1,lineAt(c.r[0])-.1):1.5; if(enterLane(c,s)){ S.queue.splice(i,1); c.at = S.tick; S.cars.set(c.id,c); if(!isVan(c)) S.move.now.made++; } else i++; } }
@@ -117,22 +122,29 @@ function driveCars(){
 }
 function passed(c){ const e = edge(abs(c.r[c.i])), d = c.r[c.i]>0?0:1, T = e.tr ||= {t:[0,0],n:[0,0],m:[0,0]}, x = S.tick-c.at; T.t[d] = rint((T.t[d]||e.len/topSpeed(e))*8.4+x*1.6)/10; T.n[d]++; }
 function arrive(c){ const L = D.lanes.get(laneKey(c.r[c.i],c.l)); L.splice(L.indexOf(c),1); passed(c); finish(c); }
-function finish(c){ const now = S.move.now; S.cars.delete(c.id); if(vanDone(c)) return; now.done++; now.time.push(S.tick-c.t); event("trip",c); if((c.k==="shop"||c.k==="park")&&c.to){ const h = rint(HOUR*(.5+1.2*hash(c.id,72))); insertPlan([S.tick+h,c.to,c.from,c.n,"home"]); } }
+// Where cars stand, see more/parking.js. cost(B): time lost looking for a place at B, spot(A,B,k): the car park a car goes to instead, from(A): the one it stands on, ride: over a car park to a bus, arrive(c): true if it has to look on
+// A car that goes to a car park: c.goal is where its people go, c.src where they came from
+const PARK = {};
+function finish(c){ S.cars.delete(c.id); if(!vanDone(c)&&!PARK.arrive?.(c)) arrived(c); }
+// People are where they wanted to be: {from,to,n,k,t,id}
+function arrived(c){ const now = S.move.now; now.done++; now.time.push(S.tick-c.t+(c.was||0)); const t = c.goal||c.src!==undefined?{...c,t:c.t-(c.was||0),to:c.goal||c.to,from:c.src??c.from}:c; event("trip",t); if((t.k==="shop"||t.k==="park")&&t.to){ const h = rint(HOUR*(.5+1.2*hash(t.id,72))); insertPlan([S.tick+h,t.to,t.from,t.n,"home"]); } }
+// Further ways to get about that systems add: (A,B,n,errand,time by car) => true if somebody was taken care of. Asked after walking and buses
+const WHEELS = [];
 function insertPlan(p){ let i = 0; while(i<S.plan.length&&S.plan[i][0]<=p[0]) i++; S.plan.splice(i,0,p); }
 // A car that has stood for long looks for another way from the end of its road
-function reroute(c){ if(c.go||c.u>=0||c.i>=c.r.length-1) return; const n = endOf(c.r[c.i]), B = target_(c); const r = routeFrom(n,B,c.id+S.tick,abs(c.r[c.i]),c.k==="goods"); if(r&&r[0]!==c.r[c.i+1]) c.r = [c.r[c.i],...r], c.i = 0; }
+function reroute(c){ if(c.go||c.u>=0||c.i>=c.r.length-1) return; const n = endOf(c.r[c.i]), B = target_(c); const r = routeFrom(n,B,c.id+S.tick,abs(c.r[c.i]),wayKind(c)); if(r&&r[0]!==c.r[c.i+1]) c.r = [c.r[c.i],...r], c.i = 0; }
 function routeFrom(n,B,salt,not,goods){ const e = [...arms(n)].map(edge).find(e => e.id===not); if(!e) return null; const s = {e:e.id,s:e.a===n?0:e.len}, r = route(s,B,salt,goods); if(!r) return null; while(r.length&&abs(r[0])===not) r.shift(); return r.length&&startOf(r[0])===n?r:null; }
 
 // ── Orders of the player and the traffic that is on its way
 function startTraffic(same){ levels(); if(!same) mendTrains(); D.turns = new Map(); D.meets = new Map(); D.phase = new Map(); D.lanes = new Map(); D.held = new Map(); D.inside = new Map(); D.shops = D.greens = D.lights = null; D.ext = [...S.nodes.values()].filter(n => n.ext).map(n => n.id);
-  for(const c of [...S.cars.values()]){ if(!mendRoute(c)){ S.cars.delete(c.id); S.move.now.lost++; if(c.k==="goods") event("spilt",c); continue; } forget(c); if(c.u>=0||c.go){ hold(c,1); const id = endOf(c.r[c.i]); if(!D.inside.has(id)) D.inside.set(id,new Set()); D.inside.get(id).add(c); } if(c.u<0){ const k = laneKey(c.r[c.i],c.l); if(!D.lanes.has(k)) D.lanes.set(k,[]); D.lanes.get(k).push(c); } } S.queue = S.queue.filter(c => { if(c.r.every((r,i) => edge(abs(r))&&(!i||edge(abs(c.r[i-1]))&&startOf(r)===endOf(c.r[i-1])))) return true; if(c.s0!==undefined) return false; const r = route(c.from?lot(c.from):0,target_(c),c.id); if(!r?.length||c.from&&!lot(c.from)?.b||c.to&&!lot(c.to)?.b){ S.move.now.none++; return false; } c.r = r; c.i = 0; return true; });
+  for(const c of [...S.cars.values()]){ if(!mendRoute(c)){ S.cars.delete(c.id); S.move.now.lost++; if(c.k==="goods") event("spilt",c); continue; } forget(c); if(c.u>=0||c.go){ hold(c,1); const id = endOf(c.r[c.i]); if(!D.inside.has(id)) D.inside.set(id,new Set()); D.inside.get(id).add(c); } if(c.u<0){ const k = laneKey(c.r[c.i],c.l); if(!D.lanes.has(k)) D.lanes.set(k,[]); D.lanes.get(k).push(c); } } S.queue = S.queue.filter(c => { if(c.r.every((r,i) => edge(abs(r))&&(!i||edge(abs(c.r[i-1]))&&startOf(r)===endOf(c.r[i-1])))) return true; if(c.s0!==undefined) return false; const r = route(c.from?lot(c.from):0,target_(c),c.id,c.tram?"tram":false); if(!r?.length||c.from&&!lot(c.from)?.b||c.to&&!lot(c.to)?.b){ S.move.now.none++; return false; } c.r = r; c.i = 0; return true; });
   mendWalks(same); for(const c of S.walks.values()) forget(c); for(const L of D.lanes.values()) L.sort((a,b) => b.s-a.s||a.id-b.id); }
 // Roads behind somebody that are gone would make a saved journey look damaged
 const forget = c => { if(c.i&&c.r.slice(0,c.i).some(r => !edge(abs(r)))){ c.r = c.r.slice(c.i); c.i = 0; } };
 // After a change of the roads: is the rest of the way still there? If not, look for another one
 function mendRoute(c){
   const good = i => { const r = c.r[i], e = edge(abs(r)); return e&&lanesOf(e)&&may(e,sign_(r))&&(!i||i<=c.i||edge(abs(c.r[i-1]))&&startOf(r)===endOf(c.r[i-1])); }; if(!good(c.i)) return false; const e = edge(abs(c.r[c.i])); if(c.l>=lanesOf(e)) c.l = 0; if(c.to&&!lot(c.to)?.b||c.k==="bus"&&c.stop&&!stopPlace(c.stop)) return false;
-  let ok = true; for(let i=c.i+1;i<c.r.length;i++) if(!good(i)) ok = false; const B = target_(c); if(ok&&B&&!c.r.slice(c.i).some(r => abs(r)===B.e)) ok = false; if(!ok){ if(c.u>=0||c.go){ c.u = -1; c.go = 0; c.s = min(c.s,lineAt(c.r[c.i])-long(c)/2); } const r = routeFrom(endOf(c.r[c.i]),B,c.id,abs(c.r[c.i]),c.k==="goods"); if(!r) return false; c.r = [c.r[c.i],...r]; c.i = 0; }
+  let ok = true; for(let i=c.i+1;i<c.r.length;i++) if(!good(i)) ok = false; const B = target_(c); if(ok&&B&&!c.r.slice(c.i).some(r => abs(r)===B.e)) ok = false; if(!ok){ if(c.u>=0||c.go){ c.u = -1; c.go = 0; c.s = min(c.s,lineAt(c.r[c.i])-long(c)/2); } const r = routeFrom(endOf(c.r[c.i]),B,c.id,abs(c.r[c.i]),wayKind(c)); if(!r) return false; c.r = [c.r[c.i],...r]; c.i = 0; }
   if(c.u>=0){ const n = endOf(c.r[c.i]); if(startOf(c.r[c.i+1])!==n) return false; c.u = min(c.u,turnOf(c.r[c.i],c.l,c.r[c.i+1],min(c.out,lanesOf(edge(abs(c.r[c.i+1])))-1)).len); c.out = min(c.out,lanesOf(edge(abs(c.r[c.i+1])))-1); } else c.s = clamp(c.s,0,e.len); return true;
 }
 function carsSplit(id,s,id2,len){ for(const c of [...S.cars.values(),...S.queue]) if(c.r.some(r => abs(r)===id)) splitWay(c,id,s,id2,len); walksSplit(id,s,id2,len); }
