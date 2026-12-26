@@ -34,7 +34,7 @@ const PLANT = {
   flowers:() => treeGeo([],crown(9,0,.1,0,.52,.05,.46,0,3),.02), petals:() => treeGeo([],Array.from({length:12},(_,i) => { const a = i*2.4, r = .52*Math.sqrt((i+.5)/12); return [r*cos(a),.2+.05*hash(i,4),r*sin(a),.2,.2,-1.1,a,0,0]; }),.1), reeds:() => TREE.reed(), boulder:() => mergeGeometries([blob(.42,1,0,.1,0,.6,3),blob(.24,1,.42,.06,.2,.65,8)])
 };
 const BLOOM_ = ["#d9596b","#e8c24a","#e9e4ee","#8f6fc0","#e88a4a"].map(lin);
-const isTree = k => THINGS[k].tree;
+const isTree = k => !!THINGS[k]?.tree;
 // What a plant looks like now: [geometry, material, colour]
 function leafOf(t){ const i = t.id%5, k = t.k, C = V.clima, T = THINGS[k].tree; if(T==="palm") return ["palm",lin("#7c8f45")]; if(T==="fir"||T==="pine") return [T,FIR[t.id%3]]; if(k==="cherry"&&C.bloom) return ["leaf",SAKURA[t.id%3]]; if(k==="maple"&&LEAF===AUTUMN) return ["leaf",lin(["#a93a26","#c2512a","#b9702c"][t.id%3])]; return [C.bare?"bare":T,k==="plane"?LEAF[i].map(v => v*.92):LEAF[i]]; }
 function putThings(g,list,far){
