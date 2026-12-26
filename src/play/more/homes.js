@@ -8,15 +8,15 @@ const chance = v => floor(v)+(rand()<v%1?1:0);
 function groups(l){
   const b = l.b; if(!(b.r>0)){ delete b.f; return null; } let f = b.f; if(!f){ const edu = S.care.edu/100; f = b.f = {k:0,y:0,a:0,s:0,e:[0,0,0],c:rint(900+rand()*1600)}; } let n = b.r-sumF(f);
   while(n>0){ let q = rand(), i = 0; while(i<3&&q>=COMERS[i]) q -= COMERS[i++]; if(f.a===0&&i<2) i = 2; const g = AGES[i]; f[g]++; if(g==="a") f.e[rand()<.34?0:rand()<.74?1:2]++; n--; }
-  while(n<0){ let q = rand()*sumF(f), g = AGES.find(k => (q -= f[k])<0)||"a"; if(!f[g]) g = AGES.find(k => f[k]); f[g]--; if(g==="a") lessEdu(f); n++; } while(gone(l)>able(l)) quit(l,b.to.length-1,1); return f;
+  while(n<0){ let q = rand()*sumF(f), g = AGES.find(k => (q -= f[k])<0)||"a"; if(!f[g]) g = AGES.find(k => f[k]); fate("gone",l,{g,n:1,of:f[g]}); f[g]--; if(g==="a") lessEdu(f); n++; } while(gone(l)>able(l)) quit(l,b.to.length-1,1); return f;
 }
 const lessEdu = f => { let q = rand()*sum(f.e,v => v), i = 0; while(i<2&&(q -= f.e[i])>=0) i++; if(!f.e[i]) i = f.e.findIndex(v => v); if(i>=0) f.e[i]--; };
 ableOf = l => { const f = l.b.f, r = l.b.r; if(!f) return floor(r*.55); const n = sumF(f); return min(r,floor(f.a*(n?r/n:1)*.8+.35)); };
-MOVES.push((l,q,k) => { const f = groups(l), g = groups(q)||(q.b.f = {k:0,y:0,a:0,s:0,e:[0,0,0],c:f.c}); for(let i=0;i<k;i++){ let t = rand()*sumF(f), w = AGES.find(x => (t -= f[x])<0)||"a"; if(!f[w]) w = AGES.find(x => f[x]); if(!w) return; f[w]--; g[w]++; if(w==="a"){ const at = f.e.findIndex(v => v); if(at>=0){ const was = [...f.e]; lessEdu(f); g.e[f.e.findIndex((v,j) => v!==was[j])]++; } } } });
+MOVES.push((l,q,k) => { const f = groups(l), g = groups(q)||(q.b.f = {k:0,y:0,a:0,s:0,e:[0,0,0],c:f.c}); for(let i=0;i<k;i++){ let t = rand()*sumF(f), w = AGES.find(x => (t -= f[x])<0)||"a"; if(!f[w]) w = AGES.find(x => f[x]); if(!w) return; fate("move",l,{g:w,n:1,of:f[w],q,why:(f.p||0)>=3?"rent":""}); f[w]--; g[w]++; if(w==="a"){ const at = f.e.findIndex(v => v); if(at>=0){ const was = [...f.e]; lessEdu(f); g.e[f.e.findIndex((v,j) => v!==was[j])]++; } } } });
 
 // ── Rents: more where the place is worth more, for all more when hardly a flat is free. Dollars a month for each who lives there
-const RENT = {low:18,flats:14.5,towers:16.5,mixed:15,old:14};
-const rentOf = l => RENT[l.use]*(.55+valueOf(l)/75)*its("homes").rent/100*(l.b.aid?.55:1);
+const RENT = {low:18,rows:16,flats:14.5,towers:16.5,mixed:15,old:14};
+const rentOf = l => RENT[l.use]*(.55+valueOf(l)/75)*its("homes").rent/100*(l.b.aid?.55:1)*gain("rent");
 const PAY_ = {works:.96,depot:.92,shops:.8,mixed:.8,office:1.34,civic:1.12,mark:.85};
 // Income and spending of a home for a month, in dollars
 function purse(l){
@@ -27,8 +27,8 @@ function purse(l){
 function homesMonth(){
   const X = its("homes"), H = lived(); let born = 0, dead = 0, grad = 0, heavy = 0, n = 0; if(free()) return; for(const l of H){
     const f = groups(l), b = l.b, m = LIFE/12, h = (b.w?.h??70), P_ = purse(l); f.c = clamp(rint(f.c+P_.head),-600,60000); if(P_.share>.42&&f.c<250) f.p = (f.p||0)+1; else delete f.p; n += b.r; if(P_.share>.4) heavy += b.r;
-    let d = min(f.s,chance(f.s*m/YEARS.s*clamp(1.9-h/80,.7,1.9))); f.s -= d; const old = min(f.a,chance(f.a*m/YEARS.a)); for(let i=0;i<old;i++) lessEdu(f); f.a -= old; f.s += old;
-    const up_ = min(f.y,chance(f.y*m/YEARS.y)); f.y -= up_; f.a += up_; for(let i=0;i<up_;i++){ const q = schoolingOf(l); f.e[rand()<q[1]?2:rand()<q[0]?1:0]++; } grad += up_; const y = min(f.k,chance(f.k*m/YEARS.k)); f.k -= y; f.y += y;
+    let d = min(f.s,chance(f.s*m/YEARS.s*clamp(1.9-h/80,.7,1.9))); if(d) fate("dead",l,{g:"s",n:d,of:f.s}); f.s -= d; const old = min(f.a,chance(f.a*m/YEARS.a)); if(old) fate("old",l,{g:"a",n:old,of:f.a}); for(let i=0;i<old;i++) lessEdu(f); f.a -= old; f.s += old;
+    const up_ = min(f.y,chance(f.y*m/YEARS.y)); for(let i=0;i<up_;i++){ const q = schoolingOf(l), e = rand()<q[1]?2:rand()<q[0]?1:0; fate("grown",l,{g:"y",n:1,of:f.y-i,e}); f.e[e]++; } f.y -= up_; f.a += up_; grad += up_; const y = min(f.k,chance(f.k*m/YEARS.k)); if(y) fate("school",l,{g:"k",n:y,of:f.k}); f.k -= y; f.y += y;
     let kids = chance(f.a*m*.034*clamp(.4+(b.w?whole(b.w):60)/100,.6,1.3)); kids = min(kids,max(0,room(l)-b.r+d)); f.k += kids; born += kids; dead += d; b.r += kids-d; if(!b.r) delete b.f; while(gone(l)>able(l)) quit(l,b.to.length-1,1); if(!b.f) continue;
     // Too much rent for too long: a cheaper home in the same town, if there is one
     if((f.p||0)>=3){ const q = cheaper(l); if(q){ const k = min(b.r,room(q)-q.b.r,1+floor(rand()*3)); shift_(l,q,k); its("well").moved += k; groups(l); groups(q); } else if((f.p||0)>=6&&rand()<.35){ const k = min(b.r,1+floor(rand()*2)); leave_(l,k); its("well").left += k; groups(l); X.priced = (X.priced||0)+k; } } }
@@ -37,7 +37,7 @@ function homesMonth(){
 }
 // Shares of those who leave school with a trade and with a degree. Services may know more: see SCHOOLING
 const SCHOOLING = []; const schoolingOf = l => { let q = [l.b.sc?.72:.38,l.b.sc?.16:.05]; for(const f of SCHOOLING) q = f(l,q); return q; };
-function cheaper(l){ const now = rentOf(l); let best = null, k = 0; const L = D.homes ||= [...S.lots.values()].filter(q => up(q)&&isHome(q)).map(q => q.id), at = floor(rand()*L.length); for(let i=0;i<L.length&&k<30;i++){ const q = lot(L[(at+i)%L.length]); if(!q?.b||q===l||room(q)<=q.b.r||q.b.bad.road||shut(q)||!q.e) continue; k++; const r = rentOf(q); if(r<now*.84&&(!best||r<best.r)) best = {r,q}; } return best?.q; }
+function cheaper(l){ const now = rentOf(l); let best = null, k = 0; const L = homeIds(), at = floor(rand()*L.length); for(let i=0;i<L.length&&k<30;i++){ const q = lot(L[(at+i)%L.length]); if(!q?.b||q===l||room(q)<=q.b.r||q.b.bad.road||shut(q)||!q.e) continue; k++; const r = rentOf(q); if(r<now*.84&&(!best||r<best.r)) best = {r,q}; } return best?.q; }
 // ── How this meets the other rules
 onGain("wages",() => { const X = S.x?.homes; return X?.wage?clamp(X.wage/100,.7,1.5):1; });
 FEELS.push((l,add) => { if(free()||!l.b.f) return; const q = purse(l); add("m","rent",-15*ramp(q.share,.3,.6)+(q.share<.2?2:0),q.share*100,"%"); add("m","money",q.in<=0?-6:-8*ramp(-q.head,0,14)+4*ramp(q.head,4,22),q.head,"cash"); });

@@ -4,7 +4,7 @@ const LOWEST = -6.5, HIGHEST = 42, STEEPEST = 2.3;     // the last: between neig
 const slot_ = v => (v+HALF)/STEP;
 // How freely a point may move (0 to 1), and the highest it may reach under a bridge
 function loose(x,z){
-  let m = smooth(SIZE-2,SIZE-16,max(abs(x),abs(z))), cap = HIGHEST; if(m<=0) return [0,cap]; const h = height(x,z); for(const id of D.roads.near(x,z,9)){ const e = edge(id), n = nearest(e,x,z), d = n.d-e.hw-ROADS[e.k].side; if(d>7) continue; const y = on(e,n.s)[4]; if(y-h>2.3||isWet(x,z)&&y-h>1.2){ if(d<1.5) cap = min(cap,y-2.3); } else m = min(m,smooth(1.2,7,d)); }
+  let m = smooth(SIZE-2,SIZE-16,max(abs(x),abs(z))), cap = HIGHEST; if(m<=0||PERMIT.of&&!PERMIT.of(x,z)) return [0,cap]; const h = height(x,z); for(const id of D.roads.near(x,z,9)){ const e = edge(id), n = nearest(e,x,z), d = n.d-e.hw-ROADS[e.k].side; if(d>7) continue; const y = on(e,n.s)[4]; if(y-h>2.3||isWet(x,z)&&y-h>1.2){ if(d<1.5) cap = min(cap,y-2.3); } else m = min(m,smooth(1.2,7,d)); }
   for(const id of D.lots.near(x,z,7)){ const l = lot(id); if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), a = x-l.x, b = z-l.z, d = hypot(max(0,abs(c*a-s*b)-l.w/2),max(0,abs(s*a+c*b)-l.d/2)); m = min(m,smooth(.9,6,d)); } return [m,cap];
 }
 // One touch of the brush. mode: up, down, level (towards the height `to`), smooth. free_: what loose() said, kept for the length of a stroke

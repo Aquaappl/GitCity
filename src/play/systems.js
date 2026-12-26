@@ -16,6 +16,12 @@ const GAINS = {}, onGain = (name,f) => (GAINS[name] ||= []).push(f), gain = (nam
 const BILLS = [];
 // What people feel, see more/wellbeing.js: (l,add,E) => add("m" for the mind or "h" for health,key,points,what was measured,unit). MOVES: (l,q,n) n people go from home l to home q, asked before they are counted there
 const FEELS = [], MOVES = [];
+// Something about the whole town that many ask for in the same moment: found once for each step of the clock and each change of roads or buildings
+const once = (k,f) => { const O = D.once, at = S.tick; if(!O||O.at!==at||O.n!==D.count||O.v!==D.ver||O.l!==S.lots.size||O.env!==D.env) D.once = {at,n:D.count,v:D.ver,l:S.lots.size,env:D.env,m:new Map()}; const M = D.once.m; let v = M.get(k); if(v===undefined) M.set(k,v = f()); return v; };
+// The buildings of the town by the name of their kind
+const byKind = () => once("kinds",() => { const M = new Map(); for(const l of S.lots.values()) if(l.b) M.has(l.b.k)?M.get(l.b.k).push(l):M.set(l.b.k,[l]); return M; });
+// What happens to people of a home, told just before it is counted: (what,home,{n: how many,of: out of how many,…}). Whoever follows somebody asks here whether it was them. Nobody who listens may use rand() or change the town
+const FATES = [], fate = (k,l,o) => { for(const f of FATES) f(k,l,o); };
 // What makes a town ask for more or less of homes, shops, works, offices: (kind,T) => [[key of the text w_key,people or jobs],…]
 const WANTS = [];
 // Prices of buildings that systems add, by name, and the service each belongs to

@@ -11,7 +11,7 @@ const needAt = l => min(1,readAt(watchField().need,l.x,l.z)), eyeAt = l => min(1
 // The share of thieves that were found in the last months: whoever expects to be caught stays at home
 const foundShare = () => { const H = its("watch").hist.slice(-6), n = sum(H,h => h.n); return n>3?sum(H,h => h.caught+h.solved)/n:.3; };
 // How often something happens at a plot, a month
-function riskOf(l){ if(!up(l)||!l.e||USES[l.use].of==="green"||l.of) return 0; const of = USES[l.use].of, bait = of==="shop"||l.use==="mixed"?.05*BIG[l.size]:of==="home"?.0032*Math.sqrt(l.b.r):of==="office"?.022*BIG[l.size]:of==="work"?.026*BIG[l.size]:.008; return bait*(.35+1.9*needAt(l))*(1-.82*eyeAt(l))*(1.25-.75*foundShare())*(l.b.void?.4:1); }
+function riskOf(l){ if(!up(l)||!l.e||USES[l.use].of==="green"||l.of) return 0; const of = USES[l.use].of, bait = of==="shop"||l.use==="mixed"?.05*BIG[l.size]:of==="home"?.0032*Math.sqrt(l.b.r):of==="office"?.022*BIG[l.size]:of==="work"?.026*BIG[l.size]:.008; return gain("crime",l)*bait*(.35+1.9*needAt(l))*(1-.82*eyeAt(l))*(1.25-.75*foundShare())*(l.b.void?.4:1); }
 function watchDay(){
   const X = its("watch"); X.seen = X.seen.filter(q => S.tick-q[2]<FRESH); X.list = X.list.filter(q => S.tick-q[0]<DAY*12).slice(-400); if(free()||S.opts.calm||D.sum.pop<260) return; const at = () => rint((rand()<.6?14+rand()*9.5:rand()*18)*HOUR); for(const l of S.lots.values()) if(rand()<riskOf(l)&&!S.calls.some(c => c.lot===l.id)) S.soon.push([S.tick+at(),"guard",l.id]);
   // Detectives work at the open cases, the oldest first

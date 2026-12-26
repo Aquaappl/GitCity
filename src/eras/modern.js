@@ -13,10 +13,12 @@ const POST = `
     win=glass*bx(fy,mix(.14,.025,door),.68,wy);
     win*=1.-.87*max(bx(fy,.51,.54,wy),door*bx(pane,.476,.524,aa))*(1.-far);
     avg=.51; shade=.5*bx(fy,.6,.68,wy); shop=1.;
-    float sg=bx(fy,.74,.93,wy)*bx(fx,.035,.965,wx);
+    // One board for every shop, three to five metres wide, with its word (src/signs.js)
+    float ns=max(1.,floor(w/3.2)),su=(u/w+.5)*ns,sf=fract(su),sg=bx(fy,.735,.945,wy)*bx(sf,.018,.982,wx*ns/cols);
     vec3 s3=.5+.5*cos(6.283*(sr*3.7+vec3(0.,.33,.67)));
     s3=mix(vec3(dot(s3,vec3(.33))),s3,.26)*.26+.03;
     diffuseColor.rgb=mix(dc*mix(.32,.72,glass),s3,sg);
+    {float wk=floor(fract(sr*97.3+floor(su)*.377)*24.),wh=.2*fh;vec2 wq=vec2((sf-.5)*(face==1.||face==4.?-1.:1.)*w/ns/(4.*wh),(.838-fy)*fh/wh)+.5;float wm=texture2D(uWords,vec2(mod(wk,4.),floor(wk/4.))*vec2(.25,.0625)+clamp(wq,.01,.99)*vec2(.25,.0625)).r*step(abs(wq.x-.5),.5)*step(abs(wq.y-.5),.5)*(1.-far);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.66,.56),wm*uSigns);em+=vec3(1.,.86,.62)*wm*uSigns*uLit*.55*(1.-uLate);}
     diffuseColor.rgb*=1.-.48*bx(fy,.65,.74,wy);
     em+=s3*sg*1.2*uLit;
   }`;
@@ -101,7 +103,7 @@ const R = (k,o,_=0,x) => (l,C) => { const t = tags(C); let p = _; for(const q in
 const TM = TYPES.modern = [], add = (n,s,v,p,f) => TM.push({n,s,v,p,f}), park = (n,s,p,f) => TM.push({n,s,v:[1,1],p,f,park:true});
 
 // ── Materials and small parts shared by many buildings
-const BRK = ["#865849","#7a4f43","#966b55","#a07f66","#6a4a40","#a88f74"], CON = ["#aeaaa0","#9d9c96","#bab5a8","#8f918f","#c2bdb0"], SST = ["#cfc4ac","#c4b698","#d3cab6","#b9ad95"], SLA = ["#4d555c","#5a6066","#474c4f","#655d56"], MET = ["#8d979c","#828f8c","#a39a86","#76858d","#8f9488","#8f6f60"], AWN = ["#75483f","#4c5e50","#4c5868","#a3916a","#8c8578","#5f493e"], SGN = ["#7c4b43","#4c6271","#a08b5c","#566d5e","#bcb8aa","#635a68","#45474a"], DK = "#2b2f32", ASP = "#4b4d4f", PV = "#98948a", WDN = "#7c5f45", GRY = ["#9a9e9d","#8b8f90","#a9a69c","#777c7e"];
+const BRK = ["#865849","#7a4f43","#966b55","#a07f66","#6a4a40","#a88f74"], CON = ["#aeaaa0","#9d9c96","#bab5a8","#8f918f","#c2bdb0"], SST = ["#cfc4ac","#c4b698","#d3cab6","#b9ad95"], SLA = ["#4d555c","#5a6066","#474c4f","#655d56"], MET = ["#8d979c","#828f8c","#a39a86","#76858d","#8f9488","#8f6f60"], AWN = ["#75483f","#4c5e50","#4c5868","#a3916a","#8c8578","#5f493e"], DK = "#2b2f32", ASP = "#4b4d4f", PV = "#98948a", WDN = "#7c5f45", GRY = ["#9a9e9d","#8b8f90","#a9a69c","#777c7e"];
 const S = (h,m=0,shop=0,k=0) => m+4*shop+h.r(90+k)*.96, grass = C => C.dry?"#948a58":is({C},"nord")||is({C},"alp")?"#66794a":"#6b7f49";
 const lawn = (h,c) => h.B(0,0,0,h.w,.08,h.d,c||grass(h.C)), pave = (h,c=PV) => h.B(0,0,0,h.w,.09,h.d,c);
 const hc = (h,i=1) => h.pick(h.C.house,i), tc = (h,i=2) => h.pick(h.C.tile,i), fc = (h,i=1) => h.pick(h.C.flat,i), oc = (h,i=1) => h.pick(h.C.office,i);

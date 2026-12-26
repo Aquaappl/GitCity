@@ -13,7 +13,7 @@ const areaOf = p => abs(p.reduce((n,a,i) => { const b = p[(i+1)%p.length]; retur
 const within = (x,z,p) => { let o = false; for(let i=0,j=p.length-1;i<p.length;j=i++) if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) o = !o; return o; };
 function planThing(k,x,z){
   const T = THINGS[k]; if(!T) return no("gone"); if(!inside(x,z,2)) return no("edge"); const h = height(x,z); if(T.wet?h<-1.6:h<-.45) return no("wet");
-  for(const id of D.roads.near(x,z,5)){ const e = edge(id), n = nearest(e,x,z), y = on(e,n.s)[4]; if(y-height(x,z)>2.2) continue; if(n.d<e.hw+(ROADS[e.k].lanes?T.on?.16:ROADS[e.k].side:0)+min(T.rad,.4)) return no("onroad"); }
+  for(const id of D.roads.near(x,z,5)){ const e = edge(id), n = nearest(e,x,z), y = on(e,n.s)[4]; if(y-height(x,z)>2.2||height(x,z)-y>COVER) continue; if(n.d<e.hw+(ROADS[e.k].lanes?T.on?.16:ROADS[e.k].side:0)+min(T.rad,.4)) return no("onroad"); }
   for(const id of D.lots.near(x,z,T.rad+.5)){ const l = lot(id); if(!l.b) continue; const c = cos(l.rot), s = sin(l.rot), a = x-l.x, b = z-l.z; if(abs(c*a-s*b)<l.w/2+T.rad*.5&&abs(s*a+c*b)<l.d/2+T.rad*.5&&l.use!=="green") return no("taken"); }
   for(const id of D.things.near(x,z,3)){ const t = S.things.get(id), q = THINGS[t.k]; if(hypot(t.x-x,t.z-z)<(T.line&&q.line?.55:(T.rad+q.rad)*.85)) return no("taken"); } return {ok:true,cost:T.price};
 }
@@ -37,7 +37,7 @@ function planArea(k,p){
 const crossing = (a,b,c,d) => { const f = (p,q,r) => (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); return f(a,b,c)*f(a,b,d)<0&&f(c,d,a)*f(c,d,b)<0; };
 const middle = p => { const x = p.map(q => q[0]), z = p.map(q => q[1]), a = (min(...x)+max(...x))/2, b = (min(...z)+max(...z))/2; return [a,b,max(max(...x)-a,max(...z)-b)+2]; };
 function layArea(k,p){
-  const r = planArea(k,p); if(!r.ok) return r; if(!canPay(r.cost)) return no("money",{cost:r.cost}); const a = {id:newId(),k,p:p.map(q => q.map(v => rint(v*100)/100))}; S.areas.set(a.id,a); const [x,z,m] = middle(p); if(GROUNDS[k].fell) for(const i of wildNear(x,z,m*1.5)){ const t = wildTree(i); if(within(t.x,t.z,p)) S.felled.add(i); } touch("w",x,z,m); pay(r.cost,"build"); return {ok:true,id:a.id,cost:r.cost};
+  const r = planArea(k,p); if(!r.ok) return r; if(!canPay(r.cost)) return no("money",{cost:r.cost}); const a = {id:newId(),k,p:p.map(q => q.map(v => rint(v*100)/100))}; S.areas.set(a.id,a); const [x,z,m] = middle(p); if(GROUNDS[k].fell) for(const i of wildNear(x,z,m*1.5)){ const t = wildTree(i); if(within(t.x,t.z,p)) S.felled.add(i); } touch("w",x,z,m); touch("s",x,z,m); pay(r.cost,"build"); return {ok:true,id:a.id,cost:r.cost};
 }
 const areaAt = (x,z) => [...S.areas.values()].findLast(a => within(x,z,a.p));
-function dropArea(id){ const a = S.areas.get(id); if(!a) return no("gone"); S.areas.delete(id); touch("w",...middle(a.p)); return {ok:true}; }
+function dropArea(id){ const a = S.areas.get(id); if(!a) return no("gone"); S.areas.delete(id); touch("w",...middle(a.p)); touch("s",...middle(a.p)); return {ok:true}; }

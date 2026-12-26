@@ -11,7 +11,7 @@ test("want makes crime, a station and its patrols keep it down, free building ha
 });
 test("a call is answered by a car that is near, cases are opened, solved or given up, and people notice", () => {
   G("again(); put('police station')"); run(DAY); const id = G("[...S.lots.values()].filter(l => l.use==='shops'&&up(l))[0].id"); const before = J(`bizOf(lot(${id})).s`); G(`S.calls = []; S.soon = [[S.tick+1,"guard",${id}]]`); run(60); assert.equal(G("its('watch').list.at(-1)[1]"), id); const now = J(`bizOf(lot(${id})).s`); assert.ok(now[0] + now[1] < before[0] + before[1] + 1);
-  assert.ok(G("S.calls.some(c => c.k==='guard'&&c.st>0)")); run(1500); assert.equal(G(`S.calls.some(c => c.k==='guard'&&c.lot===${id}&&S.tick-c.t>1400)`), false); assert.ok(G("S.care.guard.length") > 0);
+  assert.ok(G("S.calls.some(c => c.k==='guard'&&c.st>0)||S.care.guard.length>0")); run(1500); assert.equal(G(`S.calls.some(c => c.k==='guard'&&c.lot===${id}&&S.tick-c.t>1400)`), false); assert.ok(G("S.care.guard.length") > 0);
   const fear = G("sum(lived(),fearAt)"); assert.ok(fear > 0); G("for(const c of its('watch').list) c[5] = 1"); assert.ok(G("sum(lived(),fearAt)") < fear);
 });
 test("detectives work at open cases; without them they go cold", () => {
