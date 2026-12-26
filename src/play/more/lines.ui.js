@@ -6,7 +6,21 @@ PAVE.node.push((P,n,J) => { if(J.list.filter(a => ROADS[edge(a.e).k].tram).lengt
 // Poles on both pavements, wires across and along
 FURNISH.push((g,mine) => {
   const L = [], steel = lin("#4a5357"), wire_ = lin("#22282b"), bar_ = (a,b,w,c) => { const dx = b[0]-a[0], dz = b[2]-a[2], d = hypot(dx,dz)||.01; L.push([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,atan2(dx,dz),w,w,d,c,.3,0,(b[1]-a[1])/d]); }, along = (P_,up) => { for(let i=1;i<P_.length;i++) bar_([P_[i-1][0],P_[i-1][2]+up,P_[i-1][1]],[P_[i][0],P_[i][2]+up,P_[i][1]],.022,wire_); };
-  for(const e of S.edges.values()){ const R = ROADS[e.k]; if(!R.tram) continue; const m = e.p[e.p.length>>1]; if(!mine(m[0],m[1])) continue; const a = backOf(e,e.a), b = e.len-backOf(e,e.b), n = max(1,rint((b-a)/12)), w = R.hw+.26; for(let i=0;i<=n;i++){ const s = clamp(lerp(a,b,i/n),a+.8,max(a+.8,b-.8)), o = on(e,s), P_ = [-1,1].map(q => [o[0]-o[3]*w*q,o[4],o[1]+o[2]*w*q]); for(const p of P_){ L.push([p[0],p[1]+KERB,p[2],0,.1,TRAM_W+.36,.1,steel,.3,0,0]); L.push([p[0],p[1]+KERB,p[2],0,.17,.24,.17,steel,.3,0,0]); } bar_([P_[0][0],P_[0][1]+TRAM_W+.42,P_[0][2]],[P_[1][0],P_[1][1]+TRAM_W+.42,P_[1][2]],.02,wire_); }
+  for(const e of S.edges.values()){ const R = ROADS[e.k]; if(!R.tram) continue; const m = e.p[e.p.length>>1]; if(!mine(m[0],m[1])) continue; const a = backOf(e,e.a), b = e.len-backOf(e,e.b), n = b-a<3?0:max(1,rint((b-a)/12)), w = R.hw+.26; if(b<=a) continue; for(let i=0;i<=n;i++){ const s = !n?(a+b)/2:clamp(lerp(a,b,i/n),a+.8,max(a+.8,b-.8)), o = on(e,s), P_ = [-1,1].map(q => [o[0]-o[3]*w*q,o[4],o[1]+o[2]*w*q]); if(buriedAt(o[0],o[1],o[4])) continue; for(const p of P_){
+      const post = (h,w,d,c) => L.push([p[0],p[1]+h,p[2],atan2(o[2],o[3]),w,d,w,c,.3,0,0]);
+      post(KERB,.18,.1,lin("#817f77"));
+      post(KERB+.1,.125,.32,steel);
+      post(KERB+.42,.083,TRAM_W+.51-KERB-.42,steel);
+      post(KERB+.39,.14,.044,lin("#889496"));
+      post(TRAM_W+.38,.13,.08,lin("#b6aaa0"));
+      post(TRAM_W+.5,.105,.04,wire_);
+    }
+    // Hang the contact wires from the span at both track centres.
+    for(const q of [-1,1]){
+      const c = laneSide(e.k,0)*q;
+      L.push([o[0]-o[3]*c,o[4]+TRAM_W+.33,o[1]+o[2]*c,0,.032,.1,.032,wire_,.3,0,0]);
+    }
+    bar_([P_[0][0],P_[0][1]+TRAM_W+.42,P_[0][2]],[P_[1][0],P_[1][1]+TRAM_W+.42,P_[1][2]],.02,wire_); }
     const k = max(1,ceil((b-a)/3)); for(const q of [1,-1]) along(Array.from({length:k+1},(_,i) => { const o = on(e,lerp(a,b,i/k)), c = laneSide(e.k,0)*q; return [o[0]-o[3]*c,o[1]+o[2]*c,o[4]]; }),TRAM_W+.34); }
   for(const n of S.nodes.values()) if(mine(n.x,n.z)&&arms(n.id).filter(i => ROADS[edge(i).k].tram).length>1&&!joint(n.id).smooth) for(const t of tramTurns(n)) along(t.p.map((p,i) => [p[0],p[1],lerp(t.y0,t.y1,i/8)]),TRAM_W+.34);
   if(L.length){ const I = new Inst(g,unitBox(),wallMat,L.length,true,false); for(const p of L) I.put(...p); I.done(); }
