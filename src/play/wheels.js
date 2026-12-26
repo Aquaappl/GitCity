@@ -28,17 +28,20 @@ let looseWheels = null; const fineGeo = k => (V.fine ||= {})[k] ||= (() => { if(
 // Colours as they are seen on a street: white, black and greys first, the others here and there
 const PAINT = [["#eceded",24],["#17191b",18],["#8e9498",13],["#5d6266",9],["#c3c7c9",8],["#34383b",5],["#1f3c66",5],["#7d1a18",4],["#3c6286",3],["#b3a999",2],["#2e4438",2],["#5a4a3e",2],["#a5281f",2],["#6d8288",1],["#c98a1e",1],["#7f9a6d",1]].map(([c,n]) => [lin(c),n]);
 const byShare = (L,h) => { let t = h*sum(L,q => q[1]); for(const q of L) if((t -= q[1])<0) return q[0]; return L[0][0]; }, KINDS_ = Object.entries(AUTOS), kindOf = id => byShare(KINDS_,hash(id,82)), paintOf = id => kindOf(id)==="panel"?PAINT[hash(id,81)<.75?0:4][0]:byShare(PAINT,hash(id,81));
+const underMat = () => { if(V.under_) return V.under_; const n = 64, a = new Uint8Array(n*n*4); for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const u = min(i,n-1-i)/n, v = min(j,n-1-j)/n, k = smooth(0,.2,u)*smooth(0,.09,v); a.set([0,0,0,rint(255*.78*k)],(j*n+i)*4); } const t = new THREE.DataTexture(a,n,n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return V.under_ = new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); };
 // ── A yard of vehicles: near ones fine and with wheels of their own, the others light, the far ones as specks
 class Garage{
   constructor(g,cap){ this.g = g; this.cap = cap; this.far = {}; this.fine = {}; this.rims = []; }
   list(k){ return this.far[k] ||= new Inst(this.g,fleetGeo(k).clone(),V.wheelMat ||= wheelMat(),/^lorry|^bus|^train|^wagon|^box/.test(k)?min(400,this.cap):AUTOS[k]?this.cap:120); }
-  clear(){ for(const o of [this.far,this.fine]) for(const k in o) o[k].n = 0; for(const w of this.rims) if(w) w.n = 0; this.left = quality>1?70:quality?36:14; }
+  // The dark on the ground below a vehicle, which no map of shadows shows
+  shade(k,x,y,z,r,p){ const b = this.sizes ||= {}, [w,l,m] = b[k] ||= (() => { const g = fleetGeo(k); g.computeBoundingBox(); const B = g.boundingBox; return [(AUTO_[k]?AUTO_[k].w/3:min(B.max.x-B.min.x,1.1))+.16,B.max.z-B.min.z+.16,(B.max.z+B.min.z)/2]; })(); (this.dark ||= new Inst(this.g,quad(),underMat(),this.cap+300,false,false)).put(x+sin(r)*m,y+.012+p*m,z+cos(r)*m,r,w,1,l,[1,1,1],0,0,p); }
+  clear(){ if(this.dark) this.dark.n = 0; for(const o of [this.far,this.fine]) for(const k in o) o[k].n = 0; for(const w of this.rims) if(w) w.n = 0; this.left = quality>1?70:quality?36:14; }
   // run: how far it has rolled, steer: angle of the front wheels, p: slope
   put(k,x,y,z,r,col,run = 0,steer = 0,p = 0){
-    const c = camera.position, d = hypot(x-c.x,y-c.y,z-c.z); if(d>(quality?34:20)||this.left<=0||!KIT[k]) return this.list(k).put(x,y,z,r,1,1,1,col,0,0,p); this.left--; const G = fineGeo(k); (this.fine[k] ||= new Inst(this.g,G.geo.clone(),V.wheelMat ||= wheelMat(),60)).put(x,y,z,r,1,1,1,col,0,0,p);
+    const c = camera.position, d = hypot(x-c.x,y-c.y,z-c.z); if(d<130&&!/^train|^loco|^wagon|^box/.test(k)) this.shade(k,x,y,z,r,p); if(d>(quality?34:20)||this.left<=0||!KIT[k]) return this.list(k).put(x,y,z,r,1,1,1,col,0,0,p); this.left--; const G = fineGeo(k); (this.fine[k] ||= new Inst(this.g,G.geo.clone(),V.wheelMat ||= wheelMat(),60)).put(x,y,z,r,1,1,1,col,0,0,p);
     const s = sin(r), n = cos(r); for(const [a,b,e,R,w,rim,side] of G.wheels){ const I = this.rims[rim] ||= new Inst(this.g,(() => { const q = new Skin(); wheelSkin(q,0,0,0,1,.65,rim,near_(quality)); return q.done(1); })(),V.wheelMat,700); if(I.n>=I.cap) continue; const i = I.n++, o = i*16, A = I.a, t = r+(e>0?steer:0), S_ = sin(t)*side, C_ = cos(t)*side, f = -run/R*side, sf = sin(f)*R, cf = cos(f)*R, W = w/.65;
       // turn about the upright, then about the axle: the columns are the axle, the wheel's up and its forwards
       A[o] = C_*W; A[o+1] = 0; A[o+2] = -S_*W; A[o+3] = 0; A[o+4] = S_*sf; A[o+5] = cf; A[o+6] = C_*sf; A[o+7] = 0; A[o+8] = S_*cf; A[o+9] = -sf; A[o+10] = C_*cf; A[o+11] = 0; A[o+12] = x+n*a+s*e; A[o+13] = y+b+p*e; A[o+14] = z-s*a+n*e; A[o+15] = 1; I.c.set([.5,.5,.5],i*3); } }
-  done(){ for(const o of [this.far,this.fine]) for(const k in o) o[k].done(); for(const w of this.rims) if(w) w.done(); }
+  done(){ this.dark?.done(); for(const o of [this.far,this.fine]) for(const k in o) o[k].done(); for(const w of this.rims) if(w) w.done(); }
 }
 const near_ = q => q>1?26:16;
