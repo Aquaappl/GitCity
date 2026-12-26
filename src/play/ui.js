@@ -7,6 +7,23 @@ const CSS = `
 .playing :is(#info,#bar,#town,#lab,#photo,#cap,#credit){display:none!important}
 #play{position:fixed;inset:0;pointer-events:none;font-size:.875rem;--gap:max(10px,env(safe-area-inset-left))}
 .playing{-webkit-user-select:none;user-select:none}.playing input{-webkit-user-select:text;user-select:text}#play .hud{position:absolute;pointer-events:auto}#play [hidden]{display:none!important}#play button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:2.5rem;min-width:2.5rem}
+#play .hud{background:rgba(18,31,43,.94);border:1px solid #d6eeff26;box-shadow:0 4px 18px #07172636;border-radius:14px}
+#play :is(button,select,input):focus-visible{outline:2px solid #ffe19a;outline-offset:-3px}
+#play button:hover:not(:disabled,[aria-pressed=true]){background-color:#506278}
+#play #pMenu .maps{margin:14px 0;gap:10px}
+#play #pMenu .maps button{align-items:stretch;justify-content:flex-start;gap:5px;padding:8px;text-align:left;border:1px solid #ffffff14;border-radius:12px}
+#play #pMenu .maps [aria-pressed=true]{background:#273a47;color:#fff;border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+#play #pMenu .maps [aria-pressed=true] b{color:var(--ac)}
+#play #pMenu .maps [aria-pressed=true] small{color:#dae4e9}
+#play #pBar .strip{display:flex;min-width:0;gap:4px}
+#play #pBar .strip:has(.row[hidden]){display:none}
+#play #pBar .strip .row{min-width:0;flex:1;scroll-snap-type:x proximity}
+#play #pBar .strip .row>button{scroll-snap-align:start}
+#play #pBar .slide{min-width:32px;padding:0;background:#314759;color:#ffcf68;font-size:1.55rem}
+#play #pBar .slide:disabled{color:#91a3b3;background:#243541}
+#play #pTools button{font-size:.75rem;gap:3px}
+#play #pTools svg{width:1.22rem;height:1.22rem}
+#play #pTools button[aria-pressed=true]{box-shadow:inset 0 -3px #da9327}
 #play svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #play button[aria-pressed=true]{background:var(--ac);color:#141d26}
 #pTop{left:var(--gap);top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 12px;max-width:calc(100vw - 20px)}
@@ -50,8 +67,22 @@ let barOf = null;
 function bar(){
   const was = [P.tools.scrollLeft,barOf===P.now?P.opts.scrollLeft:0]; barOf = P.now; P.tools.replaceChildren(...["view","road","zone","place","green","land","bus","rail","plan","doze"].map(k => button(k,say(k),() => take(k),{"aria-pressed":P.now===k||k==="zone"&&P.now==="part"||k==="road"&&P.now==="nudge"}))); const o = tool?.options()||[]; P.opts.replaceChildren(...o); P.opts.hidden = !o.length; hint(); requestAnimationFrame(() => { if(!P) return; measure(); [P.tools,P.opts].forEach((r,i) => { r.scrollLeft = was[i]; const b = r.querySelector("[aria-pressed=true]"), q = b?.getBoundingClientRect(), t = r.getBoundingClientRect(); if(b&&(q.left<t.left||q.right>t.right)) r.scrollLeft += q.left-t.left-(t.width-q.width)/2; ends(r); }); });
 }
-// A row that goes on beyond its edge fades out there
-const ends = r => { const l = r.scrollLeft>4, q = r.scrollLeft<r.scrollWidth-r.clientWidth-4; r.style.maskImage = l||q?`linear-gradient(90deg,${l?"#0000,#000 2.2rem":"#000,#000"},${q?"#000 calc(100% - 2.2rem),#0000":"#000"})`:""; };
+// Keep the row width stable while paging, including at the two ends.
+function toolStrip(row){
+  const page = d => el("button",{className:"slide",hidden:true,
+    "aria-label":say(d<0?"pageLeft":"pageRight"),textContent:d<0?"‹":"›",
+    on:() => row.scrollBy({left:d*max(100,row.clientWidth*.78),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})});
+  return el("div",{className:"strip"},page(-1),row,page(1));
+}
+function ends(r){
+  if(!r.isConnected||r.hidden) return;
+  const a=r.previousElementSibling,b=r.nextElementSibling;
+  const room=r.parentElement.clientWidth;
+  const overflow=r.scrollWidth>room+1;
+  a.hidden=b.hidden=!overflow;
+  a.disabled=r.scrollLeft<=2;
+  b.disabled=r.scrollLeft>=r.scrollWidth-r.clientWidth-2;
+}
 const measure = () => { for(const [k,e] of [["--pbar",P.bar],["--ptop",P.top]]) if(e.offsetHeight) document.body.style.setProperty(k,e.offsetHeight+"px"); };
 const clockText = () => { const m = month(), h = S.tick%DAY/HOUR; return [say("when",{m:new Date(Date.UTC(2000,m%12,1)).toLocaleDateString(lang,{month:"short",timeZone:"UTC"}),y:floor(m/12)+1}),`${String(floor(h)).padStart(2,"0")}:${String(floor(h%1*6)*10).padStart(2,"0")}`]; };
 function hud(){ const [d,t] = clockText(); P.money.textContent = free()?say("freeMode"):cash(S.money/100); P.date.textContent = d; P.time.textContent = t; P.undo.disabled = !past.length||settled(); }
@@ -63,7 +94,7 @@ function openPage(){
   Object.assign(ICON,ICONS); document.head.append(P.css = el("style",{textContent:CSS+LOOKS.join("")})); document.body.classList.add("playing"); const h = c => el("div",{className:"hud",...c});
   P.root = el("div",{id:"play"},P.top = h({id:"pTop",hidden:true}),P.bar = h({id:"pBar",hidden:true}),P.hint = h({id:"pHint",role:"status",hidden:true}),P.tip = h({id:"pTip",hidden:true}),P.ask = h({id:"pAsk",hidden:true}),P.info = h({className:"hud side",hidden:true}),P.books = h({className:"hud side",hidden:true}),P.why = h({className:"hud side",hidden:true}),P.more = h({className:"hud side",hidden:true}),P.guide = h({id:"pGuide",hidden:true}),P.alerts = h({id:"pAlerts",role:"status",hidden:true}),P.map = h({className:"hud side",hidden:true}),P.trial = h({id:"pTrial",role:"region",hidden:true}),P.cat = h({id:"pCat",hidden:true}),P.labels = el("div",{id:"pLabels","aria-hidden":"true"}),P.aim = el("div",{id:"pAim",hidden:true,"aria-hidden":"true"}),...SIDES.map(k => P[k] = h({className:"hud side",hidden:true})),P.menu = el("div",{id:"pMenu",hidden:true}),P.veil = el("div",{id:"pVeil",hidden:true}));
   P.top.append(P.wallet = el("button",{title:say("accounts"),on:() => { P.books.hidden = !P.books.hidden; if(!P.books.hidden){ inspect(null); drawBooks(); } }},P.money = el("b"),P.net = el("span")),el("span",{title:say("population")},document.createTextNode("⌂ "),P.pop = el("b")),...TOPS.map(f => f()),P.asks = el("div",{id:"pAsks"},...ASKS.map(([k]) => el("button",{on:() => { asked = asked===k?null:k; P.why.hidden = !asked; if(asked) drawWhy(); }},el("i")))),el("span",{},P.date = el("span"),document.createTextNode(" "),P.time = el("b")),P.speed = el("div",{className:"speed",role:"group"},...SPEEDS.map((v,i) => el("button",{on:() => setSpeed(i),title:v?say("speed",{n:v}):say("pause"),"aria-label":v?say("speed",{n:v}):say("pause"),html:v?"▸".repeat(i):svg("pause")}))),P.pace = el("small",{className:"pace",hidden:true}),P.undo = button("undo",say("undo"),() => doUndo(),{label:false}),button("home",say("home"),() => wholeTown(),{label:false,"data-k":"home"}),button("menu",say("menu"),() => { P.more.hidden = !P.more.hidden; if(!P.more.hidden){ inspect(null); drawMore(); } },{label:false,"data-k":"menu"}),P.saved = el("span",{className:"minus",hidden:true}));
-  P.bar.append(P.opts = el("div",{className:"row"}),P.tools = el("div",{className:"row",id:"pTools",role:"toolbar"})); P.ask.append(button("ok",say("build"),() => tool.go(),{label:false}),button("no",say("cancel"),() => tool.cancel()||ask(false),{label:false})); document.body.append(P.root); holdFocus(P.tools,P.opts,P.info,P.books,P.why,P.more,P.guide,P.map,P.trial,P.alerts,P.menu,...SIDES.map(k => P[k])); oneSide(); P.sizes = new ResizeObserver(() => P&&measure()); P.sizes.observe(P.top); P.sizes.observe(P.bar); for(const r of [P.tools,P.opts]) r.addEventListener("scroll",() => ends(r),{passive:true});
+  P.bar.append(toolStrip(P.opts = el("div",{className:"row"})),toolStrip(P.tools = el("div",{className:"row",id:"pTools",role:"toolbar"}))); P.ask.append(button("ok",say("build"),() => tool.go(),{label:false}),button("no",say("cancel"),() => tool.cancel()||ask(false),{label:false})); document.body.append(P.root); holdFocus(P.tools,P.opts,P.info,P.books,P.why,P.more,P.guide,P.map,P.trial,P.alerts,P.menu,...SIDES.map(k => P[k])); oneSide(); P.sizes = new ResizeObserver(() => { if(P){ measure(); ends(P.opts); ends(P.tools); } }); P.sizes.observe(P.top); P.sizes.observe(P.bar); for(const r of [P.tools,P.opts]) r.addEventListener("scroll",() => ends(r),{passive:true});
 }
 const doUndo = () => { const r = undo(); if(r.ok){ tool.end(); drawPlan(); mark(null); } };
 function wholeTown(){ const e = [...S.edges.values()].filter(e => !e.lock), l = e.length?e.map(e => e.p[e.p.length>>1]):[S.start||[0,0]], x = sum(l,p => p[0])/l.length, z = sum(l,p => p[1])/l.length; let r = 26; for(const p of l) r = max(r,min(150,hypot(p[0]-x,p[1]-z))); const d = r*1.7+30; fly = {t:0,a:camera.position.clone(),b:new THREE.Vector3(x+d*.35,d*.72,z+d*.75),c:ctl.target.clone(),d:new THREE.Vector3(x,0,z)}; if(still){ camera.position.copy(fly.b); ctl.target.copy(fly.d); fly = null; } }

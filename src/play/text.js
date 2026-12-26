@@ -1,6 +1,7 @@
 // ───────── Words of the game ─────────
 // One row a text: English, Japanese. The other languages stand in lang.js; a text that is missing there appears in English
 const WORDS = {
+  pageLeft:["Previous tools","前の道具"], pageRight:["More tools","次の道具"],
   title:["Build a town","街をつくる"],
   when:["{m}, year {y}","{y}年目 {m}"],
   back:["Back to my town","元の街へ"],
